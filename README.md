@@ -43,8 +43,9 @@ The system scores patients based on the global **Emergency Severity Index (ESI v
 | OOP Concept | Implementation in Code | Description |
 |---|---|---|
 | **Encapsulation & Data Hiding** | `class Vitals` | Biological variables (`heartRate`, `systolicBP`, `spo2`) are private. Public setters enforce medical invariants (e.g. $\text{SpO}_2 \in [0, 100]\%$) and throw `invalid_argument` exceptions on violation. |
-| **Inheritance** | `class Person` $\rightarrow$ `class Patient` | Base class `Person` encapsulates identity (`id`, `name`, `age`, `phone`). Derived class `Patient` inherits publicly and adds emergency complaints, vitals, and queue timestamps. |
+| **Inheritance** | `class Person` $\rightarrow$ `class Patient`, `class Doctor` | Base class `Person` encapsulates identity (`id`, `name`, `age`, `phone`). Both `Patient` and `Doctor` inherit publicly from `Person`, sharing core attributes without redundancy. |
 | **Hierarchical Inheritance** | `class Patient` $\rightarrow$ `CardiacPatient`, `TraumaPatient` | Specialized patient classes add sub-domain parameters (`severeChestPain`, `ecgStatus`, `injuryType`, `activeBleeding`). |
+| **Object Composition** | `class BedManager` in `HospitalSystem` | System controller composes a real-time hospital resource manager to dynamically track ICU beds, trauma resuscitation bays, and observation units. |
 | **Runtime Polymorphism** | `virtual void displayDetails() const override` | Virtual functions and destructors (`virtual ~Person()`) resolved at runtime through vtables for specialized clinical cards. |
 | **Compile-Time Polymorphism** | `bool operator<(const Patient& other) const` | Overloaded `<` operator to rank patients in the waiting queue by urgency priority first, with FIFO arrival tie-breaking. |
 | **Exception Handling** | `try`, `throw`, `catch` | Defensive boundary checking catches invalid input parameters without crashing the program. |
@@ -59,25 +60,29 @@ The system scores patients based on the global **Emergency Severity Index (ESI v
                        │       class Vitals      │  (Encapsulation)
                        └────────────┬────────────┘
                                     │ has-a (Composition)
- ┌──────────────────────┐           │
- │     class Person     │           │  (Base Entity)
- └──────────┬───────────┘           │
-            │ is-a (Inheritance)    │
- ┌──────────▼───────────────────────▼────────────┐
- │                class Patient                  │  (Operator Overloading <)
- └──────────┬───────────────────────┬────────────┘
-            │ is-a                  │ is-a
- ┌──────────▼───────────┐ ┌─────────▼────────────┐
- │ class CardiacPatient │ │ class TraumaPatient  │  (Polymorphism)
- └──────────────────────┘ └──────────────────────┘
-            │                       │
- ┌──────────▼───────────────────────▼────────────┐
- │             class HospitalSystem              │  (Controller Facade)
- └──────────────────────┬────────────────────────┘
-                        │
- ┌──────────────────────▼────────────────────────┐
- │                   int main()                  │  (Interactive CLI)
- └───────────────────────────────────────────────┘
+        ┌───────────────────────────┴───────────────────────────┐
+        │                      class Person                     │  (Base Entity)
+        └─────────────┬───────────────────────────┬─────────────┘
+                      │ is-a                      │ is-a
+        ┌─────────────▼─────────────┐   ┌─────────▼─────────────┐
+        │       class Patient       │   │      class Doctor     │  (Staff Management)
+        └─────────────┬─────────────┘   └───────────────────────┘
+                      │ is-a
+        ┌─────────────┴─────────────┐
+        │                           │
+  ┌─────▼────────────────┐    ┌─────▼──────────────┐   ┌───────────────────────┐
+  │ class CardiacPatient │    │ class TraumaPatient│   │    class BedManager   │ (ICU / Bays)
+  └──────────────────────┘    └────────────────────┘   └───────────┬───────────┘
+                 │                      │                          │
+                 └──────────────┬───────┴──────────────────────────┘
+                                │ has-a (Controller)
+                 ┌──────────────▼────────────────────────┐
+                 │          class HospitalSystem         │
+                 └──────────────────────┬────────────────┘
+                                        │
+                 ┌──────────────────────▼────────────────┐
+                 │                  int main()           │  (Interactive CLI)
+                 └───────────────────────────────────────┘
 ```
 
 ---
@@ -114,13 +119,14 @@ g++ -Wall -Wextra simple_emergency_triage.cpp -o simple_triage.exe
 ## 🎮 Interactive Menu Options
 ```
 ---------------------------- MENU OPTIONS ----------------------------
- 1. [DEMO] Load 4 Sample Patients (Fast Demonstration)
- 2. Register New Patient (Manual Entry with Vitals Validation)
+ 1. [DEMO] Load 4 Sample Patients (Fast Viva Demo)
+ 2. Register New Patient (Manual Entry)
  3. Show Live Waiting Queue (Sorted by Priority)
- 4. Admit / Call Next Patient to Doctor Bay
+ 4. Admit Next Patient (Auto-Match Doctor & Bed)
  5. Dynamic Re-Triage (Simulate Patient Condition Getting Worse)
- 6. Save Triage Report to Text File (File Handling)
- 7. Future Scope & Next Steps
+ 6. Hospital Resource Dashboard (Beds & On-Duty Doctors)
+ 7. Save Triage & Resource Audit Report to File
+ 8. Future Scope & Architecture Summary
  0. Exit System
 ----------------------------------------------------------------------
 ```

@@ -1,0 +1,31 @@
+======================================================================
+               HOSPITAL EMERGENCY TRIAGE & BED AUDIT REPORT           
+======================================================================
+
+1. BED OCCUPANCY STATUS:
+   ICU Beds Available        : 1
+   Trauma Emergency Bays     : 2
+   General Observation Beds  : 6
+
+2. ON-DUTY DOCTOR ROSTER:
+   - Dr. A. Kulkarni (Cardiology) | BUSY with P103 | Room: Bay C-1
+   - Dr. P. Deshmukh (Trauma Surgery) | AVAILABLE | Room: Bay T-1
+   - Dr. S. Mehta (General Emergency) | AVAILABLE | Room: Bay G-1
+   - Dr. N. Patil (General Emergency) | AVAILABLE | Room: Bay G-2
+
+3. LIVE PATIENTS IN WAITING QUEUE:
+   Rank #1 | ID: P104 | Name: Vikram Malhotra | Type: Trauma | Age: 32
+   Priority : [LEVEL 1 - CRITICAL (RED)]
+   Complaint: Bike accident with severe bleeding
+   Vitals   : HR=135 bpm, BP=78 mmHg, SpO2=86%
+   -------------------------------------------------------------------
+   Rank #2 | ID: P102 | Name: Ananya Sen | Type: General | Age: 24
+   Priority : [LEVEL 2 - URGENT (YELLOW)]
+   Complaint: High fever with breathing difficulty
+   Vitals   : HR=108 bpm, BP=125 mmHg, SpO2=93%
+   -------------------------------------------------------------------
+   Rank #3 | ID: P101 | Name: Siddharth Verma | Type: General | Age: 29
+   Priority : [LEVEL 3 - NORMAL (GREEN)]
+   Complaint: Mild ankle sprain
+   Vitals   : HR=72 bpm, BP=118 mmHg, SpO2=99%
+   -------------------------------------------------------------------
