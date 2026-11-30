@@ -10,77 +10,97 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
 <body class="light-theme">
-    <!-- Top Modern Navigation Bar -->
-    <header class="app-header">
-        <div class="header-left">
-            <div class="brand-logo">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top Enterprise Navigation Bar -->
+    <header class="main-navbar">
+        <div class="nav-brand">
+            <div class="brand-symbol">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 2v20M2 12h20"/>
                 </svg>
             </div>
-            <div class="brand-info">
-                <h1>HOSPITAL EMERGENCY TRIAGE & ACUITY SYSTEM</h1>
-                <p class="brand-sub">Clinical Command Center &bull; High-Performance C++17 REST Engine &bull; Automated NEWS2 Acuity</p>
+            <div class="brand-text">
+                <div class="brand-title">HOSPITAL EMERGENCY TRIAGE & ACUITY</div>
+                <div class="brand-subtitle">Clinical Command Center &bull; C++17 Crow Engine &bull; Automated NEWS2</div>
             </div>
         </div>
 
-        <div class="header-telemetry">
-            <div class="metric-card">
-                <span class="metric-label">WAITING QUEUE</span>
-                <div class="metric-value-row">
-                    <span class="metric-num text-amber" id="stat-waiting">0</span>
-                    <span class="metric-sub">Patients</span>
-                </div>
+        <!-- Central Navigation Tabs for Proper Organizing -->
+        <nav class="nav-tabs-group">
+            <button class="nav-tab-btn active" id="tab-command" onclick="switchView('command')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                Command Center
+            </button>
+            <button class="nav-tab-btn" id="tab-report" onclick="switchView('report')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                Clinical Audit Report
+            </button>
+            <button class="nav-tab-btn" id="tab-bays" onclick="switchView('bays')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7"></path><path d="M21 7l-9-4-9 4"></path><path d="M9 21v-8a3 3 0 0 1 6 0v8"></path></svg>
+                Bays & Specialists
+            </button>
+        </nav>
+
+        <!-- Right Quick Actions & Live Telemetry -->
+        <div class="nav-right-actions">
+            <div class="er-live-clock">
+                <span class="pulse-beacon"></span>
+                <span class="clock-label">ER TIME</span>
+                <span class="clock-display mono" id="stat-clock">00:00:00</span>
             </div>
 
-            <div class="metric-card">
-                <span class="metric-label">BAY OCCUPANCY</span>
-                <div class="metric-value-row">
-                    <span class="metric-num text-indigo" id="stat-beds">0/7</span>
-                    <span class="metric-sub" id="stat-beds-pct">0%</span>
-                </div>
+            <div class="action-buttons-row">
+                <button class="btn btn-primary" onclick="openRegisterModal()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Register Patient
+                </button>
+                <button class="btn btn-secondary" onclick="autoAdmitRank1()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    Auto-Admit #1
+                </button>
+                <button class="btn btn-danger-soft" onclick="triggerDeterioration()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line></svg>
+                    Simulate Crash
+                </button>
+                <button class="btn btn-outline" onclick="loadDemoCases()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                    5 Demo Cases
+                </button>
             </div>
-
-            <div class="metric-card">
-                <span class="metric-label">SPECIALISTS READY</span>
-                <div class="metric-value-row">
-                    <span class="metric-num text-emerald" id="stat-docs">4/4</span>
-                    <span class="metric-sub">On Duty</span>
-                </div>
-            </div>
-
-            <div class="metric-card clock-card">
-                <span class="metric-label">ER MILITARY CLOCK</span>
-                <div class="metric-value-row">
-                    <span class="live-dot-green"></span>
-                    <span class="metric-num mono" id="stat-clock">00:00:00</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="header-actions">
-            <button class="btn btn-primary" onclick="openRegisterModal()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                Register Patient
-            </button>
-            <button class="btn btn-secondary" onclick="autoAdmitRank1()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                Auto-Admit #1
-            </button>
-            <button class="btn btn-danger-soft" onclick="triggerDeterioration()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                Simulate Crash
-            </button>
-            <button class="btn btn-outline" onclick="loadDemoCases()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                5 Demo Cases
-            </button>
-            <button class="btn btn-outline" onclick="viewAuditReport()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                Audit Report
-            </button>
         </div>
     </header>
+
+    <!-- Sub-Header Quick KPI Bar -->
+    <div class="kpi-ticker-bar">
+        <div class="kpi-item">
+            <span class="kpi-label">WAITING QUEUE:</span>
+            <span class="kpi-val text-amber" id="stat-waiting">0</span>
+            <span class="kpi-sub">Patients</span>
+        </div>
+        <div class="kpi-divider"></div>
+        <div class="kpi-item">
+            <span class="kpi-label">BAY OCCUPANCY:</span>
+            <span class="kpi-val text-indigo" id="stat-beds">0/7</span>
+            <span class="kpi-sub" id="stat-beds-pct">(0%)</span>
+        </div>
+        <div class="kpi-divider"></div>
+        <div class="kpi-item">
+            <span class="kpi-label">SPECIALISTS READY:</span>
+            <span class="kpi-val text-emerald" id="stat-docs">4/4</span>
+            <span class="kpi-sub">On Duty</span>
+        </div>
+        <div class="kpi-divider"></div>
+        <div class="kpi-item">
+            <span class="kpi-label">BACKEND ENGINE:</span>
+            <span class="kpi-val text-emerald">C++17 Crow Active</span>
+            <span class="kpi-sub">Port 8080</span>
+        </div>
+        <div class="kpi-divider"></div>
+        <div class="kpi-item" style="margin-left: auto;">
+            <button class="quick-link-btn" onclick="switchView('report')">
+                View Full Audit Report &rarr;
+            </button>
+        </div>
+    </div>
 
     <!-- Code Blue Alert Banner -->
     <div id="code-blue-banner" class="alert-banner hidden">
@@ -91,8 +111,10 @@
         <button class="alert-close" onclick="dismissAlert()">&times;</button>
     </div>
 
-    <!-- Main Command Center Grid -->
-    <main class="dashboard-layout">
+    <!-- =================================================================== -->
+    <!-- VIEW 1: LIVE COMMAND CENTER (3-Column Layout)                       -->
+    <!-- =================================================================== -->
+    <main class="page-view active" id="view-command">
         <!-- Column 1: Live Priority Triage Queue -->
         <section class="panel queue-section">
             <div class="panel-header">
@@ -253,7 +275,7 @@
             </div>
         </section>
 
-        <!-- Column 3: Rich Patient Clinical Dossier & STAT Labs Hub (No ECG) -->
+        <!-- Column 3: Rich Patient Clinical Dossier & STAT Labs Hub -->
         <section class="panel dossier-section">
             <div class="panel-header">
                 <div>
@@ -407,6 +429,186 @@
             </div>
         </section>
     </main>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: DEDICATED CLINICAL AUDIT REPORT (Formatted Tables & KPIs)   -->
+    <!-- =================================================================== -->
+    <main class="page-view" id="view-report">
+        <div class="report-container">
+            <!-- Report Document Header -->
+            <div class="report-doc-header">
+                <div class="report-header-left">
+                    <div class="report-hospital-title">CITY CENTRAL EMERGENCY HOSPITAL</div>
+                    <div class="report-doc-title">EMERGENCY DEPARTMENT CLINICAL AUDIT & OCCUPANCY REPORT</div>
+                    <div class="report-meta-text">
+                        Automated Serialization &bull; Generated by C++17 <code>HospitalSystem</code> &bull; ESI v4 & NEWS2 Standard
+                    </div>
+                </div>
+                <div class="report-header-right">
+                    <div class="report-timestamp-badge">
+                        <span>REPORT TIME:</span>
+                        <strong class="mono" id="report-generated-time">--:--:--</strong>
+                    </div>
+                    <div class="report-actions-group">
+                        <button class="btn btn-primary btn-sm" onclick="printReportDocument()">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                            Print / Save PDF
+                        </button>
+                        <button class="btn btn-outline btn-sm" onclick="copyFormattedReportText()">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            Copy Text
+                        </button>
+                        <button class="btn btn-outline btn-sm" onclick="downloadAuditTxtFile()">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Download TXT
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Executive KPI Cards -->
+            <div class="report-kpi-grid">
+                <div class="report-kpi-card">
+                    <span class="report-kpi-label">TOTAL REGISTERED</span>
+                    <span class="report-kpi-num" id="rep-kpi-total">0</span>
+                    <span class="report-kpi-sub">Active Patients in ER</span>
+                </div>
+                <div class="report-kpi-card highlight-kpi">
+                    <span class="report-kpi-label">CRITICAL RESUSCITATION</span>
+                    <span class="report-kpi-num text-rose" id="rep-kpi-critical">0</span>
+                    <span class="report-kpi-sub">ESI Tier 1 & 2 Immediate</span>
+                </div>
+                <div class="report-kpi-card">
+                    <span class="report-kpi-label">BAY UTILIZATION</span>
+                    <span class="report-kpi-num text-indigo" id="rep-kpi-occupancy">0%</span>
+                    <span class="report-kpi-sub" id="rep-kpi-beds-detail">0 / 7 Bays In Use</span>
+                </div>
+                <div class="report-kpi-card">
+                    <span class="report-kpi-label">SPECIALISTS ON DUTY</span>
+                    <span class="report-kpi-num text-emerald" id="rep-kpi-docs">4 / 4</span>
+                    <span class="report-kpi-sub">Ready / Assigned</span>
+                </div>
+                <div class="report-kpi-card">
+                    <span class="report-kpi-label">TOTAL DEPARTMENT REVENUE</span>
+                    <span class="report-kpi-num text-emerald mono" id="rep-kpi-billing">$0.00</span>
+                    <span class="report-kpi-sub">Base Triage + STAT Labs</span>
+                </div>
+            </div>
+
+            <!-- Section 1: Active Triage Queue Data Table -->
+            <div class="report-section-card">
+                <div class="report-section-header">
+                    <div class="section-title-group">
+                        <span class="sec-number">SECTION 1</span>
+                        <h3>ACTIVE WAITING TRIAGE QUEUE (RANKED BY CLINICAL ACUITY)</h3>
+                    </div>
+                    <span class="badge-count" id="rep-queue-count">0 Patients</span>
+                </div>
+                <div class="report-table-responsive">
+                    <table class="report-table" id="report-queue-table">
+                        <thead>
+                            <tr>
+                                <th>RANK</th>
+                                <th>PATIENT ID & NAME</th>
+                                <th>AGE / SEX</th>
+                                <th>SPECIALTY SUBCLASS</th>
+                                <th>CHIEF COMPLAINT</th>
+                                <th>ESI ACUITY</th>
+                                <th>NEWS2</th>
+                                <th>VITAL SIGNS (HR, BP, SpO2, RR, TEMP)</th>
+                                <th>WAIT TIME</th>
+                                <th>RECOMMENDED WARD</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-queue-tbody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 2: 2D Emergency Bay Occupancy & Diagnostics Table -->
+            <div class="report-section-card">
+                <div class="report-section-header">
+                    <div class="section-title-group">
+                        <span class="sec-number">SECTION 2</span>
+                        <h3>EMERGENCY BAY OCCUPANCY, ASSIGNED SPECIALISTS & STAT LABS</h3>
+                    </div>
+                    <span class="badge-count" id="rep-beds-count">7 Critical Bays</span>
+                </div>
+                <div class="report-table-responsive">
+                    <table class="report-table" id="report-beds-table">
+                        <thead>
+                            <tr>
+                                <th>BAY ID</th>
+                                <th>WARD SUITE</th>
+                                <th>OCCUPANCY STATUS</th>
+                                <th>ADMITTED PATIENT</th>
+                                <th>ATTENDING PHYSICIAN</th>
+                                <th>ORDERED STAT DIAGNOSTICS</th>
+                                <th>TOTAL ITEMIZED BILL</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-beds-tbody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 3: On-Duty Specialist Roster Table -->
+            <div class="report-section-card">
+                <div class="report-section-header">
+                    <div class="section-title-group">
+                        <span class="sec-number">SECTION 3</span>
+                        <h3>ON-DUTY MEDICAL SPECIALISTS & ATTENDING COVERAGE</h3>
+                    </div>
+                    <span class="badge-count">4 Specialists</span>
+                </div>
+                <div class="report-table-responsive">
+                    <table class="report-table" id="report-doctors-table">
+                        <thead>
+                            <tr>
+                                <th>STAFF ID</th>
+                                <th>DOCTOR NAME</th>
+                                <th>CLINICAL SPECIALIZATION</th>
+                                <th>CURRENT LOCATION</th>
+                                <th>AVAILABILITY STATUS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-doctors-tbody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: BAYS & SPECIALISTS HUB (Focused Operational Management)      -->
+    <!-- =================================================================== -->
+    <main class="page-view" id="view-bays">
+        <div class="bays-view-container">
+            <div class="bays-view-header">
+                <div>
+                    <h2>EMERGENCY ROOM CRITICAL BAYS & STAFF MANAGEMENT</h2>
+                    <p class="panel-subtitle">Real-Time Bed Logistics &bull; Specialist Assignments &bull; Discharge Processing</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="autoAdmitRank1()">
+                    🩺 Auto-Admit Next Critical Patient
+                </button>
+            </div>
+
+            <div class="bays-grid-expanded" id="bays-expanded-container">
+                <!-- Dynamically rendered detailed bay cards -->
+            </div>
+        </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- MODALS (Intake, Re-Triage, Bay Actions, Audit Report Modal)         -->
+    <!-- =================================================================== -->
 
     <!-- Modal 1: Register Patient -->
     <div class="modal-backdrop" id="register-modal">
@@ -646,19 +848,22 @@
         </div>
     </div>
 
-    <!-- Modal 4: Audit Report Viewer -->
+    <!-- Modal 4: Audit Report Popup (Also styled properly with tables & KPIs) -->
     <div class="modal-backdrop" id="audit-modal">
-        <div class="modal-box modal-wide">
+        <div class="modal-box modal-xl">
             <div class="modal-header">
                 <div>
                     <h3>CLINICAL AUDIT & OCCUPANCY REPORT</h3>
-                    <p class="modal-subtitle">Computerized ER Log Serialized by C++ HospitalSystem</p>
+                    <p class="modal-subtitle">Hospital Executive Summary &bull; ESI / NEWS2 Acuity Breakdown</p>
                 </div>
                 <button class="modal-close-btn" onclick="closeModal('audit-modal')">&times;</button>
             </div>
-            <pre class="audit-viewer" id="audit-text">Loading audit report...</pre>
+            <div class="modal-report-body" id="modal-report-content">
+                <!-- Populated via JS -->
+            </div>
             <div class="modal-footer">
-                <button class="btn btn-outline" onclick="copyAuditReport()">📋 Copy Report</button>
+                <button class="btn btn-outline" onclick="printReportDocument()">🖨️ Print / Save PDF</button>
+                <button class="btn btn-outline" onclick="copyFormattedReportText()">📋 Copy Text</button>
                 <button class="btn btn-primary" onclick="closeModal('audit-modal')">Done</button>
             </div>
         </div>

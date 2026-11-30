@@ -1,31 +1,54 @@
-======================================================================
-               HOSPITAL EMERGENCY TRIAGE & BED AUDIT REPORT           
-======================================================================
+================================================================================
+     HOSPITAL EMERGENCY TRIAGE & ACUITY SYSTEM - CLINICAL AUDIT REPORT          
+================================================================================
+Generated At: 2026-11-30 20:24:20
 
-1. BED OCCUPANCY STATUS:
-   ICU Beds Available        : 1
-   Trauma Emergency Bays     : 2
-   General Observation Beds  : 6
+[1] ACTIVE WAITING QUEUE (5 Patients)
+--------------------------------------------------------------------------------
+Rank #1 | ID: 131 | Vikram Singhania (58y/Male) | Cardiology
+   Complaint : Crushing substernal chest pain radiating to left jaw & diaphoresis
+   Acuity    : ESI Tier 1 | NEWS2 Score: 12/20
+   Vitals    : HR=138 bpm, BP=82/54 mmHg, SpO2=88%, Temp=37.4 C, RR=28 bpm
+   Wait Time : 0 mins | Preferred Bay: ICU
 
-2. ON-DUTY DOCTOR ROSTER:
-   - Dr. A. Kulkarni (Cardiology) | BUSY with P103 | Room: Bay C-1
-   - Dr. P. Deshmukh (Trauma Surgery) | AVAILABLE | Room: Bay T-1
-   - Dr. S. Mehta (General Emergency) | AVAILABLE | Room: Bay G-1
-   - Dr. N. Patil (General Emergency) | AVAILABLE | Room: Bay G-2
+Rank #2 | ID: 133 | Aarav Sharma (4y/Male) | Pediatrics
+   Complaint : Severe subglottic croup with audible inspiratory stridor and sternal retractions
+   Acuity    : ESI Tier 1 | NEWS2 Score: 12/20
+   Vitals    : HR=154 bpm, BP=102/64 mmHg, SpO2=89%, Temp=39.4 C, RR=38 bpm
+   Wait Time : 0 mins | Preferred Bay: PEDIATRICS
 
-3. LIVE PATIENTS IN WAITING QUEUE:
-   Rank #1 | ID: P104 | Name: Vikram Malhotra | Type: Trauma | Age: 32
-   Priority : [LEVEL 1 - CRITICAL (RED)]
-   Complaint: Bike accident with severe bleeding
-   Vitals   : HR=135 bpm, BP=78 mmHg, SpO2=86%
-   -------------------------------------------------------------------
-   Rank #2 | ID: P102 | Name: Ananya Sen | Type: General | Age: 24
-   Priority : [LEVEL 2 - URGENT (YELLOW)]
-   Complaint: High fever with breathing difficulty
-   Vitals   : HR=108 bpm, BP=125 mmHg, SpO2=93%
-   -------------------------------------------------------------------
-   Rank #3 | ID: P101 | Name: Siddharth Verma | Type: General | Age: 29
-   Priority : [LEVEL 3 - NORMAL (GREEN)]
-   Complaint: Mild ankle sprain
-   Vitals   : HR=72 bpm, BP=118 mmHg, SpO2=99%
-   -------------------------------------------------------------------
+Rank #3 | ID: 132 | Aditya Patil (29y/Male) | Trauma Surgery
+   Complaint : High-speed motorcycle collision, compound femur fracture with pulsatile arterial bleed
+   Acuity    : ESI Tier 1 | NEWS2 Score: 11/20
+   Vitals    : HR=126 bpm, BP=88/56 mmHg, SpO2=91%, Temp=35.8 C, RR=24 bpm
+   Wait Time : 0 mins | Preferred Bay: TRAUMA
+
+Rank #4 | ID: 134 | Pooja Deshmukh (34y/Female) | General Medicine
+   Complaint : Right lower quadrant guarding with positive McBurney sign (Suspected Appendicitis)
+   Acuity    : ESI Tier 4 | NEWS2 Score: 2/20
+   Vitals    : HR=96 bpm, BP=128/82 mmHg, SpO2=97%, Temp=38.3 C, RR=19 bpm
+   Wait Time : 0 mins | Preferred Bay: OBSERVATION
+
+Rank #5 | ID: 135 | Rohan Joshi (22y/Male) | General Medicine
+   Complaint : Erythematous contact dermatitis rash on right forearm without systemic signs
+   Acuity    : ESI Tier 5 | NEWS2 Score: 0/20
+   Vitals    : HR=72 bpm, BP=118/76 mmHg, SpO2=99%, Temp=36.8 C, RR=14 bpm
+   Wait Time : 0 mins | Preferred Bay: OBSERVATION
+
+[2] 2D EMERGENCY ROOM BAY OCCUPANCY (7 Critical Bays)
+--------------------------------------------------------------------------------
+Bay [TRAUMA-1] (TRAUMA) : VACANT (Ready for Admission)
+Bay [TRAUMA-2] (TRAUMA) : VACANT (Ready for Admission)
+Bay [   ICU-1] (ICU) : VACANT (Ready for Admission)
+Bay [   ICU-2] (ICU) : VACANT (Ready for Admission)
+Bay [   OBS-1] (OBS) : VACANT (Ready for Admission)
+Bay [   OBS-2] (OBS) : VACANT (Ready for Admission)
+Bay [   OBS-3] (OBS) : VACANT (Ready for Admission)
+
+[3] ON-DUTY SPECIALIST ROSTER
+--------------------------------------------------------------------------------
+ID: 501 |    Dr. A. Kulkarni |         Cardiology | Status: READY
+ID: 502 |    Dr. P. Deshmukh |     Trauma Surgery | Status: READY
+ID: 503 |        Dr. S. Nair |         Pediatrics | Status: READY
+ID: 504 |       Dr. R. Mehta | Emergency Medicine | Status: READY
+================================================================================
