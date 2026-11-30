@@ -1194,14 +1194,14 @@ body.app-layout {
 /* ========================================================================== */
 .command-grid-layout {
     display: grid;
-    grid-template-columns: 240px 1fr 300px;
+    grid-template-columns: 220px 1fr 280px;
     height: 100%;
     overflow: hidden;
 }
 
 @media (max-width: 1366px) {
     .command-grid-layout {
-        grid-template-columns: 220px 1fr 280px;
+        grid-template-columns: 205px 1fr 265px;
     }
 }
 
@@ -1552,7 +1552,7 @@ body.app-layout {
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 14px 18px;
+    padding: 10px 12px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
@@ -1560,14 +1560,14 @@ body.app-layout {
 
 #blueprint-2d-svg {
     width: 100%;
-    max-width: 500px;
+    max-width: 100%;
     height: auto;
     filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.08));
 }
 
 /* Right Blueprint Sidebar (3D Tower + Level Controller Stack + Legend) */
 .blueprint-tower-sidebar {
-    width: 190px;
+    width: 175px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;

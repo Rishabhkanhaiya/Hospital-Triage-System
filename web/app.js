@@ -1186,14 +1186,14 @@ function render2DArchitecturalBlueprint(floorNum) {
     }
 
     // Dynamic Height per floor for tight, clean framing without empty space
-    let svgH = 680;
-    if (floorNum === 1 || floorNum === 2) svgH = 580;
-    else if (floorNum === 3) svgH = 460;
-    else if (floorNum === 4 || floorNum === 0) svgH = 680;
+    let svgH = 490;
+    if (floorNum === 1 || floorNum === 2) svgH = 394;
+    else if (floorNum === 3) svgH = 274;
+    else if (floorNum === 4 || floorNum === 0) svgH = 490;
 
-    svg.setAttribute("viewBox", `0 0 500 ${svgH}`);
+    svg.setAttribute("viewBox", `0 0 720 ${svgH}`);
 
-    // SVG Coordinate Space: 500 x svgH (Optimized width for 1:1 scale rendering)
+    // SVG Coordinate Space: 720 x svgH (Ultra-wide full available width)
     let svgHtml = `
         <defs>
             <filter id="cyan-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -1217,32 +1217,32 @@ function render2DArchitecturalBlueprint(floorNum) {
 
         <g id="blueprint-zoom-group">
             <!-- CAD White Theme Background -->
-            <rect x="0" y="0" width="500" height="${svgH}" fill="#FFFFFF"/>
-            <rect x="0" y="0" width="500" height="${svgH}" fill="url(#cad-grid-pattern-white)"/>
+            <rect x="0" y="0" width="720" height="${svgH}" fill="#FFFFFF"/>
+            <rect x="0" y="0" width="720" height="${svgH}" fill="url(#cad-grid-pattern-white)"/>
 
             <!-- Outer Reinforced Architectural Walls (Clean White Theme Slate Boundary) -->
-            <rect x="10" y="10" width="480" height="${svgH - 20}" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
-            <rect x="14" y="14" width="472" height="${svgH - 28}" rx="6" fill="none" stroke="#00C2CB" stroke-width="0.8" opacity="0.35"/>
+            <rect x="10" y="10" width="700" height="${svgH - 20}" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+            <rect x="14" y="14" width="692" height="${svgH - 28}" rx="6" fill="none" stroke="#00C2CB" stroke-width="0.8" opacity="0.35"/>
 
             <!-- Corner Architectural Dimension Crosshairs & Metric Annotations -->
             <path d="M 10 24 L 10 10 L 24 10" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
-            <path d="M 490 24 L 490 10 L 476 10" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
+            <path d="M 710 24 L 710 10 L 696 10" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
             <path d="M 10 ${svgH - 24} L 10 ${svgH - 10} L 24 ${svgH - 10}" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
-            <path d="M 490 ${svgH - 24} L 490 ${svgH - 10} L 476 ${svgH - 10}" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
+            <path d="M 710 ${svgH - 24} L 710 ${svgH - 10} L 696 ${svgH - 10}" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
 
             <!-- Dimension Labels -->
-            <text x="250" y="8" font-size="7.5" font-family="monospace" fill="#64748B" text-anchor="middle">|◀ &nbsp; 24.00 METERS PERIMETER &nbsp; ▶|</text>
+            <text x="360" y="8" font-size="7.5" font-family="monospace" fill="#64748B" text-anchor="middle">|◀ &nbsp; 36.00 METERS PERIMETER WIDE-SPAN &nbsp; ▶|</text>
 
             <!-- Architectural Title Block at Top -->
-            <text x="22" y="32" font-size="10.5" font-weight="800" fill="#0F172A" letter-spacing="0.5">
+            <text x="22" y="32" font-size="11" font-weight="800" fill="#0F172A" letter-spacing="0.5">
                 2D FLOOR MAP &bull; LEVEL ${floorNum} : ${floor ? escapeHtml(floor.department.toUpperCase()) : 'CLINICAL CARE'}
             </text>
             <text x="22" y="44" font-size="7.5" font-family="monospace" fill="#64748B">
-                BLDG-TOWER-A &bull; SECTOR ${floorNum} &bull; HEPA-14 POSITIVE AIRFLOW &bull; BIM CAD WHITE REV 6.0
+                BLDG-TOWER-A &bull; SECTOR ${floorNum} &bull; HEPA-14 POSITIVE AIRFLOW &bull; BIM CAD WHITE REV 7.0 (FULL-SPAN)
             </text>
 
             <!-- Compass Rose at Top Right -->
-            <g transform="translate(468, 32)">
+            <g transform="translate(686, 32)">
                 <circle cx="0" cy="0" r="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
                 <path d="M 0 -7 L 2.5 0 L 0 -1.5 L -2.5 0 Z" fill="#00C2CB"/>
                 <path d="M 0 7 L 2.5 0 L 0 1.5 L -2.5 0 Z" fill="#94A3B8"/>
@@ -1250,20 +1250,20 @@ function render2DArchitecturalBlueprint(floorNum) {
             </g>
     `;
 
-    // Helper: Suite Section Header in White Theme
+    // Helper: Suite Section Header in White Theme (Full 688px Width)
     function renderSuiteHeader(sy, title, subtitle) {
         return `
             <g class="cad-suite-header" transform="translate(16, ${sy})">
-                <rect x="0" y="0" width="468" height="24" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+                <rect x="0" y="0" width="688" height="24" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
                 <!-- Left Accent Pill -->
                 <rect x="0" y="0" width="4" height="24" rx="2" fill="#00C2CB"/>
-                <text x="12" y="16" font-size="9" font-weight="800" fill="#0F172A" letter-spacing="0.5">${title}</text>
-                <text x="458" y="16" font-size="7.5" font-family="monospace" fill="#64748B" text-anchor="end">${subtitle}</text>
+                <text x="14" y="16" font-size="9" font-weight="800" fill="#0F172A" letter-spacing="0.5">${title}</text>
+                <text x="676" y="16" font-size="7.5" font-family="monospace" fill="#64748B" text-anchor="end">${subtitle}</text>
             </g>
         `;
     }
 
-    // Helper: Ultra-Spacious Vertical Cabin Card (Width = 468px, Height = 86px)
+    // Helper: Ultra-Spacious Vertical Cabin Card (Width = 688px, Height = 88px)
     function renderVerticalCabin(cabin, cy) {
         if (!cabin) return "";
         const bedId = cabin.bedId || `CABIN-${floorNum}`;
@@ -1274,14 +1274,14 @@ function render2DArchitecturalBlueprint(floorNum) {
 
         const bx = 16;
         const by = cy;
-        const bw = 468;
-        const bh = 86;
+        const bw = 688;
+        const bh = 88;
 
         // Small Red Acuity Dot strictly for high-acuity/critical patients
         let redDotSvg = "";
         if (isCrit) {
             redDotSvg = `
-                <circle cx="${bx + bw - 14}" cy="${by + 16}" r="4" fill="#EF4444" filter="url(#red-dot-glow)">
+                <circle cx="${bx + bw - 14}" cy="${by + 16}" r="4.5" fill="#EF4444" filter="url(#red-dot-glow)">
                     <animate attributeName="opacity" values="1;0.4;1" dur="1.2s" repeatCount="indefinite"/>
                 </circle>
             `;
@@ -1289,33 +1289,33 @@ function render2DArchitecturalBlueprint(floorNum) {
 
         // Live Mini ECG Waveform for Cardiac Monitor
         const ecgPoints = isOcc 
-            ? `M ${bx + 76} ${by + 48} l 3 0 l 2 -4 l 2 9 l 2 -7 l 2 2 l 4 0` 
-            : `M ${bx + 76} ${by + 48} l 15 0`;
+            ? `M ${bx + 80} ${by + 48} l 3 0 l 2 -5 l 3 11 l 2 -8 l 2 2 l 5 0` 
+            : `M ${bx + 80} ${by + 48} l 17 0`;
 
         // Medical Bed Graphic on the Left
         const bedGraphicSvg = `
             <!-- Medical Headwall Strip -->
-            <rect x="${bx + 12}" y="${by + 12}" width="48" height="7" rx="2" fill="${isVacant ? '#E0F2FE' : '#E2E8F0'}" stroke="${isVacant ? '#00C2CB' : '#CBD5E1'}" stroke-width="0.8"/>
-            <circle cx="${bx + 20}" cy="${by + 15}" r="1.8" fill="#00C2CB"/>
-            <circle cx="${bx + 36}" cy="${by + 15}" r="1.8" fill="#A855F7"/>
-            <circle cx="${bx + 52}" cy="${by + 15}" r="1.8" fill="#EAB308"/>
+            <rect x="${bx + 14}" y="${by + 12}" width="52" height="7" rx="2" fill="${isVacant ? '#E0F2FE' : '#E2E8F0'}" stroke="${isVacant ? '#00C2CB' : '#CBD5E1'}" stroke-width="0.8"/>
+            <circle cx="${bx + 22}" cy="${by + 15}" r="1.8" fill="#00C2CB"/>
+            <circle cx="${bx + 40}" cy="${by + 15}" r="1.8" fill="#A855F7"/>
+            <circle cx="${bx + 58}" cy="${by + 15}" r="1.8" fill="#EAB308"/>
 
             <!-- Bed Frame & Mattress -->
-            <rect x="${bx + 14}" y="${by + 22}" width="44" height="48" rx="4" 
+            <rect x="${bx + 16}" y="${by + 22}" width="48" height="52" rx="4" 
                   fill="${isVacant ? '#E0F2FE' : '#F1F5F9'}" 
                   stroke="${isVacant ? '#00C2CB' : '#64748B'}" stroke-width="1.5"/>
             <!-- Headboard -->
-            <rect x="${bx + 14}" y="${by + 22}" width="44" height="4" rx="1" fill="${isVacant ? '#00C2CB' : '#334155'}"/>
+            <rect x="${bx + 16}" y="${by + 22}" width="48" height="4.5" rx="1" fill="${isVacant ? '#00C2CB' : '#334155'}"/>
             <!-- Pillow -->
-            <rect x="${bx + 24}" y="${by + 28}" width="24" height="10" rx="3" fill="${isVacant ? '#00C2CB' : '#64748B'}" opacity="${isVacant ? '0.9' : '0.8'}"/>
+            <rect x="${bx + 26}" y="${by + 29}" width="28" height="12" rx="3" fill="${isVacant ? '#00C2CB' : '#64748B'}" opacity="${isVacant ? '0.9' : '0.8'}"/>
 
             <!-- Bedside IV Pole -->
-            <line x1="${bx + 8}" y1="${by + 22}" x2="${bx + 8}" y2="${by + 68}" stroke="#94A3B8" stroke-width="1.2"/>
-            <rect x="${bx + 5}" y="${by + 19}" width="6" height="10" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.7"/>
+            <line x1="${bx + 8}" y1="${by + 20}" x2="${bx + 8}" y2="${by + 72}" stroke="#94A3B8" stroke-width="1.3"/>
+            <rect x="${bx + 5}" y="${by + 17}" width="6" height="10" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.7"/>
 
             <!-- Bedside Monitor Screen -->
-            <rect x="${bx + 72}" y="${by + 34}" width="22" height="24" rx="3" fill="#0F172A" stroke="${isVacant ? '#00C2CB' : '#38BDF8'}" stroke-width="1"/>
-            <path d="${ecgPoints}" stroke="${isOcc ? (isCrit ? '#EF4444' : '#10B981') : '#64748B'}" stroke-width="1.1" fill="none"/>
+            <rect x="${bx + 76}" y="${by + 33}" width="25" height="26" rx="3" fill="#0F172A" stroke="${isVacant ? '#00C2CB' : '#38BDF8'}" stroke-width="1"/>
+            <path d="${ecgPoints}" stroke="${isOcc ? (isCrit ? '#EF4444' : '#10B981') : '#64748B'}" stroke-width="1.2" fill="none"/>
         `;
 
         let contentSvg = "";
@@ -1328,22 +1328,22 @@ function render2DArchitecturalBlueprint(floorNum) {
                 ${bedGraphicSvg}
 
                 <!-- Bed Tag -->
-                <rect x="${bx + 104}" y="${by + 14}" width="68" height="18" rx="3" fill="#00C2CB"/>
-                <text x="${bx + 138}" y="${by + 26}" font-size="9" font-weight="800" fill="#FFFFFF" text-anchor="middle">${bedId}</text>
+                <rect x="${bx + 116}" y="${by + 14}" width="76" height="20" rx="3" fill="#00C2CB"/>
+                <text x="${bx + 154}" y="${by + 28}" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">${bedId}</text>
 
                 <!-- Status Headline & Details -->
-                <text x="${bx + 180}" y="${by + 27}" font-size="11" font-weight="800" fill="#0F766E" letter-spacing="0.4">AVAILABLE FOR ADMISSION</text>
-                <text x="${bx + 104}" y="${by + 46}" font-size="8.5" font-weight="600" fill="#0369A1">
-                    Direct Triage Intake Ready &bull; Priority matching active
+                <text x="${bx + 204}" y="${by + 29}" font-size="12" font-weight="800" fill="#0F766E" letter-spacing="0.4">AVAILABLE FOR ADMISSION</text>
+                <text x="${bx + 116}" y="${by + 49}" font-size="9" font-weight="600" fill="#0369A1">
+                    Direct Triage Intake Ready &bull; Priority matching active &bull; Rapid turnover protocol
                 </text>
-                <text x="${bx + 104}" y="${by + 62}" font-size="7.5" fill="#64748B">
-                    Equipped: Wall O₂ (4.1 bar), Suction, Cardiac Monitor, Infusion Drip Stand
+                <text x="${bx + 116}" y="${by + 67}" font-size="8" fill="#64748B">
+                    Equipped: Wall O₂ (4.1 bar), Suction, Multi-lead Cardiac Telemetry, Infusion Drip Stand
                 </text>
 
                 <!-- Action Button Pill on Right -->
-                <g transform="translate(${bx + bw - 128}, ${by + 26})">
-                    <rect x="0" y="0" width="116" height="32" rx="4" fill="#00C2CB"/>
-                    <text x="58" y="20" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">⚡ ALLOCATE CABIN</text>
+                <g transform="translate(${bx + bw - 146}, ${by + 26})">
+                    <rect x="0" y="0" width="134" height="36" rx="5" fill="#00C2CB"/>
+                    <text x="67" y="23" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="middle">⚡ ALLOCATE CABIN</text>
                 </g>
             `;
         } else {
@@ -1358,52 +1358,52 @@ function render2DArchitecturalBlueprint(floorNum) {
                 ${bedGraphicSvg}
 
                 <!-- Bed Tag -->
-                <rect x="${bx + 104}" y="${by + 12}" width="68" height="18" rx="3" fill="#1E293B"/>
-                <text x="${bx + 138}" y="${by + 25}" font-size="8.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">${bedId}</text>
+                <rect x="${bx + 116}" y="${by + 13}" width="76" height="20" rx="3" fill="#1E293B"/>
+                <text x="${bx + 154}" y="${by + 27}" font-size="9" font-weight="800" fill="#FFFFFF" text-anchor="middle">${bedId}</text>
 
                 <!-- Patient Name -->
-                <text x="${bx + 180}" y="${by + 26}" font-size="11.5" font-weight="800" fill="#0F172A">${escapeHtml(patient.name)}</text>
+                <text x="${bx + 204}" y="${by + 28}" font-size="12.5" font-weight="800" fill="#0F172A">${escapeHtml(patient.name)}</text>
                 
                 <!-- Patient Metadata -->
-                <text x="${bx + 104}" y="${by + 44}" font-size="8.5" font-weight="600" fill="#475569">
-                    Age ${patient.age} ${patient.gender} &bull; ID #${patient.id} &bull; ${patient.assignedDoctor || 'Assigned Specialist'}
+                <text x="${bx + 116}" y="${by + 48}" font-size="9" font-weight="600" fill="#475569">
+                    Age ${patient.age} ${patient.gender} &bull; ID #${patient.id} &bull; ${patient.assignedDoctor || 'Assigned Specialist'} &bull; In: ${patient.admissionTime || 'Just now'}
                 </text>
 
                 <!-- Chief Complaint -->
-                <text x="${bx + 104}" y="${by + 60}" font-size="8" fill="#64748B" font-style="italic">
-                    Complaint: ${escapeHtml((patient.chiefComplaint || 'Under Clinical Evaluation').substring(0, 32))}...
+                <text x="${bx + 116}" y="${by + 67}" font-size="8.5" fill="#64748B" font-style="italic">
+                    Complaint: ${escapeHtml((patient.chiefComplaint || 'Under Clinical Evaluation').substring(0, 48))}...
                 </text>
 
                 <!-- Vitals Pills Grid on Right -->
-                <g transform="translate(${bx + bw - 158}, ${by + 12})">
+                <g transform="translate(${bx + bw - 224}, ${by + 14})">
                     <!-- Pulse -->
-                    <rect x="0" y="0" width="46" height="22" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
-                    <text x="23" y="10" font-size="6" font-weight="700" fill="#64748B" text-anchor="middle">PULSE</text>
-                    <text x="23" y="19" font-size="7.5" font-weight="800" fill="${(vit.heartRate > 100 || vit.heartRate < 55) ? '#DC2626' : '#0F172A'}" text-anchor="middle">${vit.heartRate || '--'}</text>
+                    <rect x="0" y="0" width="46" height="24" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
+                    <text x="23" y="10" font-size="6.5" font-weight="700" fill="#64748B" text-anchor="middle">PULSE</text>
+                    <text x="23" y="20" font-size="8" font-weight="800" fill="${(vit.heartRate > 100 || vit.heartRate < 55) ? '#DC2626' : '#0F172A'}" text-anchor="middle">${vit.heartRate || '--'}</text>
 
                     <!-- BP -->
-                    <rect x="50" y="0" width="56" height="22" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
-                    <text x="78" y="10" font-size="6" font-weight="700" fill="#64748B" text-anchor="middle">BP</text>
-                    <text x="78" y="19" font-size="7.5" font-weight="800" fill="#0F172A" text-anchor="middle">${vit.systolicBP || '--'}/${vit.diastolicBP || '--'}</text>
+                    <rect x="52" y="0" width="58" height="24" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
+                    <text x="81" y="10" font-size="6.5" font-weight="700" fill="#64748B" text-anchor="middle">BP</text>
+                    <text x="81" y="20" font-size="8" font-weight="800" fill="#0F172A" text-anchor="middle">${vit.systolicBP || '--'}/${vit.diastolicBP || '--'}</text>
 
                     <!-- SpO2 -->
-                    <rect x="110" y="0" width="40" height="22" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
-                    <text x="130" y="10" font-size="6" font-weight="700" fill="#64748B" text-anchor="middle">SpO₂</text>
-                    <text x="130" y="19" font-size="7.5" font-weight="800" fill="${(vit.spo2 < 92) ? '#DC2626' : '#0284C7'}" text-anchor="middle">${vit.spo2 || '--'}%</text>
+                    <rect x="116" y="0" width="44" height="24" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
+                    <text x="138" y="10" font-size="6.5" font-weight="700" fill="#64748B" text-anchor="middle">SpO₂</text>
+                    <text x="138" y="20" font-size="8" font-weight="800" fill="${(vit.spo2 < 92) ? '#DC2626' : '#0284C7'}" text-anchor="middle">${vit.spo2 || '--'}%</text>
 
                     <!-- Row 2: NEWS2 & ESI Badge -->
-                    <rect x="0" y="26" width="76" height="22" rx="3" fill="${isHighRisk ? '#FEF2F2' : '#F0F9FF'}" stroke="${isHighRisk ? '#FECACA' : '#BAE6FD'}"/>
-                    <text x="38" y="40" font-size="8" font-weight="800" fill="${isHighRisk ? '#DC2626' : '#0369A1'}" text-anchor="middle">NEWS2: ${patient.news2}/20</text>
+                    <rect x="0" y="30" width="84" height="24" rx="3" fill="${isHighRisk ? '#FEF2F2' : '#F0F9FF'}" stroke="${isHighRisk ? '#FECACA' : '#BAE6FD'}"/>
+                    <text x="42" y="46" font-size="8.5" font-weight="800" fill="${isHighRisk ? '#DC2626' : '#0369A1'}" text-anchor="middle">NEWS2: ${patient.news2}/20</text>
 
-                    <rect x="80" y="26" width="70" height="22" rx="3" fill="${patient.esiTier === 1 ? '#FEE2E2' : '#F1F5F9'}" stroke="${patient.esiTier === 1 ? '#EF4444' : '#CBD5E1'}"/>
-                    <text x="115" y="40" font-size="7.5" font-weight="800" fill="${patient.esiTier === 1 ? '#DC2626' : '#334155'}" text-anchor="middle">ESI TIER ${patient.esiTier}</text>
+                    <rect x="90" y="30" width="70" height="24" rx="3" fill="${patient.esiTier === 1 ? '#FEE2E2' : '#F1F5F9'}" stroke="${patient.esiTier === 1 ? '#EF4444' : '#CBD5E1'}"/>
+                    <text x="125" y="46" font-size="8" font-weight="800" fill="${patient.esiTier === 1 ? '#DC2626' : '#334155'}" text-anchor="middle">ESI TIER ${patient.esiTier}</text>
                 </g>
 
                 ${redDotSvg}
             `;
         }
 
-        // Layer Overlays (Heatmap / Gas / Staff)
+        // Layer Overlays (Heatmap)
         let overlaySvg = "";
         if (blueprintCadState.layer === "heatmap") {
             const hColor = isCrit ? "rgba(239, 68, 68, 0.2)" : (isOcc ? "rgba(234, 179, 8, 0.15)" : "rgba(0, 194, 203, 0.08)");
@@ -1423,10 +1423,10 @@ function render2DArchitecturalBlueprint(floorNum) {
     }
 
     // ========================================================================
-    // VERTICAL DISTRIBUTION FOR ALL 5 FLOORS
+    // VERTICAL DISTRIBUTION FOR ALL 5 FLOORS (FULL-SPAN, NO ANCILLARY CLUTTER)
     // ========================================================================
     if (floorNum === 0) {
-        // Floor 0: Trauma & Acute Resuscitation
+        // Floor 0: Trauma & Acute Resuscitation (4 cabins)
         const cTrauma1 = cabins.find(c => c.bedId === "TRAUMA-1") || cabins[0];
         const cTrauma2 = cabins.find(c => c.bedId === "TRAUMA-2") || cabins[1];
         const cResus1  = cabins.find(c => c.bedId === "RESUS-1")  || cabins[2];
@@ -1435,57 +1435,15 @@ function render2DArchitecturalBlueprint(floorNum) {
         // Suite 1: Trauma Resuscitation Suite
         svgHtml += renderSuiteHeader(54, "TRAUMA RESUSCITATION SUITE", "STAT Hemorrhagic Shock Bays");
         svgHtml += renderVerticalCabin(cTrauma1, 82);
-        svgHtml += renderVerticalCabin(cTrauma2, 172);
+        svgHtml += renderVerticalCabin(cTrauma2, 176);
 
         // Suite 2: Acute Resuscitation Pavilion
-        svgHtml += renderSuiteHeader(262, "ACUTE RESUSCITATION PAVILION", "Emergency Thoracic & Cardiac Care");
-        svgHtml += renderVerticalCabin(cResus1, 290);
-        svgHtml += renderVerticalCabin(cResus2, 380);
-
-        // Ancillary Diagnostic Modules
-        svgHtml += renderSuiteHeader(470, "TRAUMA ANCILLARY DIAGNOSTICS & CENTRAL DESK", "Immediate Life-Support Integration");
-        svgHtml += `
-            <g transform="translate(16, 498)">
-                <!-- CT Pan-Scan Box -->
-                <rect x="0" y="0" width="228" height="84" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="12" y="20" font-size="9" font-weight="800" fill="#0F172A">TRAUMA CT PAN-SCAN SUITE</text>
-                <text x="12" y="32" font-size="7" fill="#64748B">256-Slice Dual Energy &bull; Shielded</text>
-                <!-- CT Ring graphic -->
-                <circle cx="185" cy="52" r="22" fill="#FFFFFF" stroke="#00C2CB" stroke-width="1.8"/>
-                <circle cx="185" cy="52" r="14" fill="#F1F5F9" stroke="#38BDF8" stroke-width="1"/>
-                <text x="185" y="55" font-size="6" font-weight="800" fill="#0284C7" text-anchor="middle">CT READY</text>
-                <rect x="12" y="42" width="130" height="22" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-                <text x="77" y="56" font-size="7" font-weight="700" fill="#0F172A" text-anchor="middle">Pan-Scan Protocol Ready</text>
-
-                <!-- MTP Rapid Blood Bank Box -->
-                <rect x="240" y="0" width="228" height="84" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="252" y="20" font-size="9" font-weight="800" fill="#DC2626">MTP 1:1:1 RAPID BLOOD HUB</text>
-                <text x="252" y="32" font-size="7" fill="#64748B">Belmont Rapid Transfusion &bull; O-Neg</text>
-                <rect x="252" y="42" width="140" height="22" rx="3" fill="#FEF2F2" stroke="#FECACA"/>
-                <text x="322" y="56" font-size="7.5" font-weight="800" fill="#DC2626" text-anchor="middle">O-NEG BLOOD BANK STANDBY</text>
-                <circle cx="425" cy="52" r="18" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.8"/>
-                <text x="425" y="55" font-size="7.5" font-weight="800" fill="#EF4444" text-anchor="middle">MTP</text>
-            </g>
-
-            <!-- Central Nursing Desk Module -->
-            <g transform="translate(16, 588)">
-                <rect x="0" y="0" width="468" height="52" rx="6" fill="#F0FDFA" stroke="#00C2CB" stroke-width="1.2"/>
-                <text x="16" y="19" font-size="9.5" font-weight="800" fill="#0F766E">CENTRAL TRAUMA NURSING COMMAND &amp; CDSS TELEMETRY</text>
-                <text x="16" y="32" font-size="7.5" fill="#475569">High-throughput triage oversight &bull; STAT connection to ICU and CT</text>
-                <!-- Telemetry status chips -->
-                <rect x="16" y="36" width="95" height="12" rx="2" fill="#FFFFFF" stroke="#BAE6FD"/>
-                <text x="63" y="45" font-size="6.5" font-weight="700" fill="#0284C7" text-anchor="middle">Telemetry Online</text>
-
-                <rect x="116" y="36" width="95" height="12" rx="2" fill="#FFFFFF" stroke="#BAE6FD"/>
-                <text x="163" y="45" font-size="6.5" font-weight="700" fill="#0284C7" text-anchor="middle">O₂ Line: 4.1 bar</text>
-
-                <rect x="216" y="36" width="95" height="12" rx="2" fill="#FFFFFF" stroke="#BAE6FD"/>
-                <text x="263" y="45" font-size="6.5" font-weight="700" fill="#0284C7" text-anchor="middle">Air: -2.5 Pa Neg</text>
-            </g>
-        `;
+        svgHtml += renderSuiteHeader(270, "ACUTE RESUSCITATION PAVILION", "Emergency Thoracic & Cardiac Care");
+        svgHtml += renderVerticalCabin(cResus1, 298);
+        svgHtml += renderVerticalCabin(cResus2, 392);
 
     } else if (floorNum === 1) {
-        // Floor 1: Critical Care & Cardiac ICU
+        // Floor 1: Critical Care & Cardiac ICU (3 cabins)
         const cIcu1 = cabins.find(c => c.bedId === "ICU-1") || cabins[0];
         const cIcu2 = cabins.find(c => c.bedId === "ICU-2") || cabins[1];
         const cCcu1 = cabins.find(c => c.bedId === "CCU-1") || cabins[2];
@@ -1493,37 +1451,14 @@ function render2DArchitecturalBlueprint(floorNum) {
         // Suite 1: ICU
         svgHtml += renderSuiteHeader(54, "INTENSIVE CARE UNIT (ICU)", "Negative Pressure Airlock & Dialysis");
         svgHtml += renderVerticalCabin(cIcu1, 82);
-        svgHtml += renderVerticalCabin(cIcu2, 172);
+        svgHtml += renderVerticalCabin(cIcu2, 176);
 
         // Suite 2: CCU
-        svgHtml += renderSuiteHeader(262, "CORONARY CARE UNIT (CCU)", "Intra-Aortic Balloon Pump (IABP)");
-        svgHtml += renderVerticalCabin(cCcu1, 290);
-
-        // Ancillary Modules
-        svgHtml += renderSuiteHeader(380, "CARDIAC CATHETERIZATION & RESPIRATORY PHARMACY", "Emergent PCI Support");
-        svgHtml += `
-            <g transform="translate(16, 408)">
-                <rect x="0" y="0" width="228" height="80" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="12" y="19" font-size="9" font-weight="800" fill="#0F172A">EMERGENT PCI CATH LAB PREP</text>
-                <text x="12" y="31" font-size="7" fill="#64748B">12-Lead Continuous ST Telemetry</text>
-                <rect x="12" y="42" width="160" height="22" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-                <text x="92" y="56" font-size="7" font-weight="700" fill="#0284C7" text-anchor="middle">Heparin / Bivalirudin Infusion Dock</text>
-
-                <rect x="240" y="0" width="228" height="80" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="252" y="19" font-size="9" font-weight="800" fill="#0F172A">SERVO-VENTILATOR UTILITY</text>
-                <text x="252" y="31" font-size="7" fill="#64748B">Puritan Bennett 980 Spare Reserve</text>
-                <rect x="252" y="42" width="160" height="22" rx="3" fill="#ECFDF5" stroke="#A7F3D0"/>
-                <text x="332" y="56" font-size="7.5" font-weight="800" fill="#047857" text-anchor="middle">NITRIC OXIDE READY</text>
-            </g>
-            <g transform="translate(16, 494)">
-                <rect x="0" y="0" width="468" height="48" rx="6" fill="#F0FDFA" stroke="#00C2CB" stroke-width="1.2"/>
-                <text x="16" y="19" font-size="9.5" font-weight="800" fill="#0F766E">CRITICAL CARE NURSING HUB &amp; ARYTHMIA DETECTOR</text>
-                <text x="16" y="33" font-size="7.5" fill="#475569">Continuous central ST mapping &bull; Defibrillator standby &bull; Direct ICU intercom</text>
-            </g>
-        `;
+        svgHtml += renderSuiteHeader(270, "CORONARY CARE UNIT (CCU)", "Intra-Aortic Balloon Pump (IABP)");
+        svgHtml += renderVerticalCabin(cCcu1, 298);
 
     } else if (floorNum === 2) {
-        // Floor 2: Pediatrics & Special Care
+        // Floor 2: Pediatrics & Special Care (3 cabins)
         const cPicu1 = cabins.find(c => c.bedId === "PICU-1") || cabins[0];
         const cPeds1 = cabins.find(c => c.bedId === "PEDS-1") || cabins[1];
         const cPeds2 = cabins.find(c => c.bedId === "PEDS-2") || cabins[2];
@@ -1533,68 +1468,22 @@ function render2DArchitecturalBlueprint(floorNum) {
         svgHtml += renderVerticalCabin(cPicu1, 82);
 
         // Suite 2: Pediatric Ward
-        svgHtml += renderSuiteHeader(172, "PEDIATRIC GENERAL WARD", "Child-Safe Monitored Bedside Suites");
-        svgHtml += renderVerticalCabin(cPeds1, 200);
-        svgHtml += renderVerticalCabin(cPeds2, 290);
-
-        // Ancillary Modules
-        svgHtml += renderSuiteHeader(380, "PEDIATRIC SAFETY, FORMULA & RESUSCITATION", "Code Pink Security Protected");
-        svgHtml += `
-            <g transform="translate(16, 408)">
-                <rect x="0" y="0" width="228" height="80" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="12" y="19" font-size="9" font-weight="800" fill="#0F172A">BROSELOW EMERGENCY CART</text>
-                <text x="12" y="31" font-size="7" fill="#64748B">Weight-Based Color Resuscitation</text>
-                <rect x="12" y="42" width="160" height="22" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-                <text x="92" y="56" font-size="7" font-weight="700" fill="#0284C7" text-anchor="middle">Micro-Infusion Drivers Ready</text>
-
-                <rect x="240" y="0" width="228" height="80" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="252" y="19" font-size="9" font-weight="800" fill="#0F172A">CODE PINK CHILD SECURITY</text>
-                <text x="252" y="31" font-size="7" fill="#64748B">RFID Newborn Perimeter Protection</text>
-                <rect x="252" y="42" width="160" height="22" rx="3" fill="#FDF2F8" stroke="#FBCFE8"/>
-                <text x="332" y="56" font-size="7.5" font-weight="800" fill="#DB2777" text-anchor="middle">ACTIVE MONITORING</text>
-            </g>
-            <g transform="translate(16, 494)">
-                <rect x="0" y="0" width="468" height="48" rx="6" fill="#F0FDFA" stroke="#00C2CB" stroke-width="1.2"/>
-                <text x="16" y="19" font-size="9.5" font-weight="800" fill="#0F766E">PEDIATRIC NURSING POST &amp; MILK PREPARATION LAB</text>
-                <text x="16" y="33" font-size="7.5" fill="#475569">Family counseling zone &bull; 24/7 Neonatologist on-call station</text>
-            </g>
-        `;
+        svgHtml += renderSuiteHeader(176, "PEDIATRIC GENERAL WARD", "Child-Safe Monitored Bedside Suites");
+        svgHtml += renderVerticalCabin(cPeds1, 204);
+        svgHtml += renderVerticalCabin(cPeds2, 298);
 
     } else if (floorNum === 3) {
-        // Floor 3: Stroke & Neuroscience Center
+        // Floor 3: Stroke & Neuroscience Center (2 cabins)
         const cStroke1 = cabins.find(c => c.bedId === "STROKE-1") || cabins[0];
         const cNeuro1  = cabins.find(c => c.bedId === "NEURO-1")  || cabins[1];
 
         // Suite 1: Stroke Acute
         svgHtml += renderSuiteHeader(54, "ACUTE STROKE & NEUROVASCULAR UNIT", "Continuous NIHSS & Cerebral Oximetry");
         svgHtml += renderVerticalCabin(cStroke1, 82);
-        svgHtml += renderVerticalCabin(cNeuro1, 172);
-
-        // Ancillary Modules
-        svgHtml += renderSuiteHeader(262, "NEURO INTERVENTIONAL & EEG HUB", "STAT Thrombectomy Suite Integration");
-        svgHtml += `
-            <g transform="translate(16, 290)">
-                <rect x="0" y="0" width="228" height="80" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="12" y="19" font-size="9" font-weight="800" fill="#0F172A">tPA THROMBECTOMY SUITE</text>
-                <text x="12" y="31" font-size="7" fill="#64748B">Door-to-Needle &lt; 30 Min Protocol</text>
-                <rect x="12" y="42" width="160" height="22" rx="3" fill="#EFF6FF" stroke="#BFDBFE"/>
-                <text x="92" y="56" font-size="7" font-weight="800" fill="#1D4ED8" text-anchor="middle">ALTEPLASE / TNK READY</text>
-
-                <rect x="240" y="0" width="228" height="80" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="252" y="19" font-size="9" font-weight="800" fill="#0F172A">32-CHANNEL CONTINUOUS EEG</text>
-                <text x="252" y="31" font-size="7" fill="#64748B">Subclinical Seizure Surveillance</text>
-                <rect x="252" y="42" width="160" height="22" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-                <text x="332" y="56" font-size="7.5" font-weight="700" fill="#0F172A" text-anchor="middle">qEEG Spike Detection Active</text>
-            </g>
-            <g transform="translate(16, 376)">
-                <rect x="0" y="0" width="468" height="48" rx="6" fill="#F0FDFA" stroke="#00C2CB" stroke-width="1.2"/>
-                <text x="16" y="19" font-size="9.5" font-weight="800" fill="#0F766E">NEUROLOGY COMMAND DESK &amp; STROKE CODE TEAM</text>
-                <text x="16" y="33" font-size="7.5" fill="#475569">Direct angiogram PACS uplink &bull; Glasgow Coma Scale automated tracking</text>
-            </g>
-        `;
+        svgHtml += renderVerticalCabin(cNeuro1, 176);
 
     } else if (floorNum === 4) {
-        // Floor 4: Step-Down & Observation Wards
+        // Floor 4: Step-Down & Observation Wards (4 cabins)
         const cObs1 = cabins.find(c => c.bedId === "OBS-1") || cabins[0];
         const cObs2 = cabins.find(c => c.bedId === "OBS-2") || cabins[1];
         const cObs3 = cabins.find(c => c.bedId === "OBS-3") || cabins[2];
@@ -1603,35 +1492,12 @@ function render2DArchitecturalBlueprint(floorNum) {
         // Suite 1: Rapid Assessment
         svgHtml += renderSuiteHeader(54, "RAPID ASSESSMENT & EXTENDED OBSERVATION", "Continuous Telemetry Monitoring");
         svgHtml += renderVerticalCabin(cObs1, 82);
-        svgHtml += renderVerticalCabin(cObs2, 172);
+        svgHtml += renderVerticalCabin(cObs2, 176);
 
         // Suite 2: Short-Stay
-        svgHtml += renderSuiteHeader(262, "SHORT-STAY MEDICAL TELEMETRY", "Pre-Discharge Optimization Units");
-        svgHtml += renderVerticalCabin(cObs3, 290);
-        svgHtml += renderVerticalCabin(cObs4, 380);
-
-        // Ancillary Modules
-        svgHtml += renderSuiteHeader(470, "TRANSIT CARE, AMBULATION & DISCHARGE LOUNGE", "Post-Admission Clearance Coordination");
-        svgHtml += `
-            <g transform="translate(16, 498)">
-                <rect x="0" y="0" width="228" height="84" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="12" y="20" font-size="9" font-weight="800" fill="#0F172A">TRANSIT DISCHARGE LOUNGE</text>
-                <text x="12" y="32" font-size="7" fill="#64748B">Prescription pick-up &bull; Transport</text>
-                <rect x="12" y="42" width="160" height="22" rx="3" fill="#ECFDF5" stroke="#A7F3D0"/>
-                <text x="92" y="56" font-size="7.5" font-weight="800" fill="#047857" text-anchor="middle">DISCHARGE READY (L4)</text>
-
-                <rect x="240" y="0" width="228" height="84" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
-                <text x="252" y="20" font-size="9" font-weight="800" fill="#0F172A">AMBULATION CORRIDOR</text>
-                <text x="252" y="32" font-size="7" fill="#64748B">Physical Therapy &bull; Fall Prevention</text>
-                <rect x="252" y="42" width="160" height="22" rx="3" fill="#FFFFFF" stroke="#CBD5E1"/>
-                <text x="332" y="56" font-size="7.5" font-weight="700" fill="#0F172A" text-anchor="middle">Assisted Walker Bay Active</text>
-            </g>
-            <g transform="translate(16, 588)">
-                <rect x="0" y="0" width="468" height="52" rx="6" fill="#F0FDFA" stroke="#00C2CB" stroke-width="1.2"/>
-                <text x="16" y="19" font-size="9.5" font-weight="800" fill="#0F766E">STEP-DOWN NURSING COMMAND &amp; CASE MANAGEMENT</text>
-                <text x="16" y="32" font-size="7.5" fill="#475569">Social work liaison &bull; Home health dispatch &bull; Follow-up booking station</text>
-            </g>
-        `;
+        svgHtml += renderSuiteHeader(270, "SHORT-STAY MEDICAL TELEMETRY", "Pre-Discharge Optimization Units");
+        svgHtml += renderVerticalCabin(cObs3, 298);
+        svgHtml += renderVerticalCabin(cObs4, 392);
     }
 
     // ========================================================================
@@ -1642,13 +1508,13 @@ function render2DArchitecturalBlueprint(floorNum) {
             <!-- Medical Gas Main Pipeline Network (White Theme High-Contrast) -->
             <g id="layer-medical-gas-network">
                 <!-- High-Pressure Oxygen (Cyan) -->
-                <path d="M 22 70 L 12 70 L 12 ${svgH - 50} L 22 ${svgH - 50}" 
+                <path d="M 22 70 L 12 70 L 12 ${svgH - 20} L 22 ${svgH - 20}" 
                       stroke="#0284C7" stroke-width="2.5" stroke-dasharray="6 3" fill="none"/>
                 <!-- Vacuum Suction Line (Purple) -->
-                <path d="M 22 74 L 9 74 L 9 ${svgH - 46} L 22 ${svgH - 46}" 
+                <path d="M 22 74 L 9 74 L 9 ${svgH - 16} L 22 ${svgH - 16}" 
                       stroke="#9333EA" stroke-width="2.0" stroke-dasharray="5 2.5" fill="none"/>
                 <!-- Medical Air Line (Yellow) -->
-                <path d="M 22 78 L 6 78 L 6 ${svgH - 42} L 22 ${svgH - 42}" 
+                <path d="M 22 78 L 6 78 L 6 ${svgH - 12} L 22 ${svgH - 12}" 
                       stroke="#CA8A04" stroke-width="1.8" stroke-dasharray="4 2" fill="none"/>
             </g>
         `;
@@ -1656,9 +1522,9 @@ function render2DArchitecturalBlueprint(floorNum) {
         svgHtml += `
             <!-- Nurse Transit Routes from Central Station -->
             <g id="layer-nurse-pathways">
-                <path d="M 470 ${svgH - 50} L 476 ${svgH - 50} L 476 110 L 460 110" stroke="#0284C7" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
-                <rect x="446" y="${Math.floor(svgH / 2) - 10}" width="38" height="16" rx="3" fill="#FFFFFF" stroke="#0284C7" stroke-width="1"/>
-                <text x="465" y="${Math.floor(svgH / 2) + 2}" font-size="7.5" font-weight="800" fill="#0284C7" text-anchor="middle">8.4m</text>
+                <path d="M 690 ${svgH - 20} L 696 ${svgH - 20} L 696 110 L 680 110" stroke="#0284C7" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+                <rect x="668" y="${Math.floor(svgH / 2) - 10}" width="38" height="16" rx="3" fill="#FFFFFF" stroke="#0284C7" stroke-width="1"/>
+                <text x="687" y="${Math.floor(svgH / 2) + 2}" font-size="7.5" font-weight="800" fill="#0284C7" text-anchor="middle">8.4m</text>
             </g>
         `;
     }
