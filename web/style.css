@@ -1366,8 +1366,14 @@ body.app-layout {
     border-bottom: 1px solid var(--color-border);
     padding: 6px 12px;
     gap: 6px;
-    overflow-x: auto;
+    overflow-x: hidden;
+    flex-wrap: nowrap;
     flex-shrink: 0;
+    scrollbar-width: none;
+}
+
+.floor-tab-bar::-webkit-scrollbar {
+    display: none;
 }
 
 .floor-tab-btn {
@@ -1403,7 +1409,7 @@ body.app-layout {
     position: relative;
     flex: 1;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     background-color: #061426;
     background-image: 
         linear-gradient(rgba(0, 194, 203, 0.05) 1px, transparent 1px),
@@ -1411,37 +1417,64 @@ body.app-layout {
     background-size: 24px 24px;
     border-top: 1px solid #142845;
     overflow: hidden;
-    min-height: 480px;
+    min-height: 520px;
 }
 
-/* 3D Hospital Tower Widget (Floating at Top Right) */
-.tower-3d-widget {
-    position: absolute;
-    top: 14px;
-    right: 16px;
-    width: 210px;
-    background: rgba(9, 24, 46, 0.92);
-    backdrop-filter: blur(8px);
+/* 2D Architectural Blueprint Container (Clean & Unobstructed on Left) */
+.blueprint-2d-container {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    overflow: hidden;
+}
+
+#blueprint-2d-svg {
+    width: 100%;
+    height: 100%;
+    max-height: 580px;
+    filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.55));
+}
+
+/* Right Blueprint Sidebar (3D Tower + Level Controller Stack + Legend) */
+.blueprint-tower-sidebar {
+    width: 255px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    background: rgba(7, 20, 38, 0.96);
+    border-left: 1px solid #142845;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+}
+
+.tower-3d-card {
+    background: rgba(10, 26, 48, 0.92);
     border: 1px solid #1E3A5F;
-    border-radius: 10px;
-    padding: 10px 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(0, 240, 255, 0.15);
-    z-index: 25;
-    cursor: default;
+    border-radius: 8px;
+    padding: 8px 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
     transition: all 0.2s ease;
 }
 
-.tower-3d-widget:hover {
+.tower-3d-card:hover {
     border-color: #00F0FF;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 240, 255, 0.28);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 16px rgba(0, 240, 255, 0.2);
 }
 
 .tower-3d-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 6px;
-    padding-bottom: 5px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
     border-bottom: 1px solid rgba(30, 58, 95, 0.6);
 }
 
@@ -1467,34 +1500,135 @@ body.app-layout {
     width: 100%;
     height: auto;
     cursor: pointer;
+    border-radius: 4px;
 }
 
 .tower-3d-hint {
-    font-size: 9px;
+    font-size: 8.5px;
     color: #64748B;
     text-align: center;
-    margin-top: 4px;
+    margin-top: 3px;
     letter-spacing: 0.3px;
 }
 
-/* 2D Architectural Blueprint Container */
-.blueprint-2d-container {
-    position: relative;
-    width: 100%;
-    height: 100%;
+/* Floor Level Controller Stack */
+.tower-level-controller {
+    background: rgba(10, 26, 48, 0.75);
+    border: 1px solid #142845;
+    border-radius: 8px;
+    padding: 8px 10px;
     display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 14px 230px 14px 16px;
-    overflow: hidden;
+    flex-direction: column;
+    gap: 6px;
 }
 
-#blueprint-2d-svg {
-    width: 100%;
-    max-width: 880px;
-    height: 100%;
-    max-height: 600px;
-    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.55));
+.level-controller-title {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #94A3B8;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.level-controller-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tower-level-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    background: rgba(14, 34, 62, 0.75);
+    border: 1px solid #1E3A5F;
+    border-radius: 6px;
+    color: #E2E8F0;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+}
+
+.tower-level-btn:hover {
+    background: rgba(20, 52, 92, 0.9);
+    border-color: #00F0FF;
+    transform: translateX(2px);
+}
+
+.tower-level-btn.active {
+    background: rgba(0, 194, 203, 0.18);
+    border-color: #00F0FF;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+}
+
+.tower-level-btn .level-num {
+    font-size: 11px;
+    font-weight: 800;
+    color: #00F0FF;
+    background: rgba(0, 240, 255, 0.1);
+    padding: 2px 5px;
+    border-radius: 4px;
+    min-width: 22px;
+    text-align: center;
+}
+
+.tower-level-btn.active .level-num {
+    background: #00F0FF;
+    color: #061426;
+}
+
+.tower-level-btn .level-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.tower-level-btn .level-name {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #FFFFFF;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tower-level-btn .level-meta {
+    font-size: 8.5px;
+    color: #94A3B8;
+}
+
+.tower-level-btn .level-pill {
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(0, 240, 255, 0.12);
+    color: #00F0FF;
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    white-space: nowrap;
+}
+
+.tower-level-btn .level-pill.occupied {
+    background: rgba(148, 163, 184, 0.12);
+    color: #94A3B8;
+    border-color: rgba(148, 163, 184, 0.25);
+}
+
+/* Architectural Telemetry Legend in Sidebar */
+.blueprint-architectural-legend {
+    background: rgba(10, 26, 48, 0.75);
+    border: 1px solid #142845;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
+    color: #94A3B8;
 }
 
 /* SVG Blueprint Styles */

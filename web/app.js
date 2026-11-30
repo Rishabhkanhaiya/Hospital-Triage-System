@@ -29,19 +29,34 @@ let state = {
 // 1. LIFECYCLE & POLLING
 // ============================================================================
 document.addEventListener("DOMContentLoaded", () => {
-    const hash = window.location.hash.replace("#", "") || "dashboard";
-    if (hash === "register") {
+    let rawHash = window.location.hash.replace("#", "") || "dashboard";
+    let floorParam = null;
+    if (rawHash.includes("?floor=")) {
+        const parts = rawHash.split("?floor=");
+        rawHash = parts[0];
+        floorParam = parseInt(parts[1], 10);
+    }
+
+    if (floorParam !== null && !isNaN(floorParam)) {
+        state.activeFloorIndex = floorParam;
+    }
+
+    if (rawHash === "register") {
         switchView("patients");
         setTimeout(() => openModal("register-modal"), 300);
-    } else if (hash === "optimizer") {
+    } else if (rawHash === "optimizer") {
         switchView("patients");
         setTimeout(() => previewAndAutoFillCabins(), 300);
     } else {
-        switchView(hash);
+        switchView(rawHash);
     }
     fetchSystemTelemetry();
     setInterval(fetchSystemTelemetry, 1500); // Live poll every 1.5s
-    fetchFloorsData();
+    fetchFloorsData().then(() => {
+        if (floorParam !== null && !isNaN(floorParam)) {
+            switchCommandFloor(floorParam);
+        }
+    });
     fetchDoctorsRoster();
     fetchDiseasesTaxonomy();
     attachRegisterLiveCalcListeners();
@@ -49,9 +64,18 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 window.addEventListener("hashchange", () => {
-    const hash = window.location.hash.replace("#", "") || "dashboard";
-    if (hash !== state.activeView) {
-        switchView(hash);
+    let rawHash = window.location.hash.replace("#", "") || "dashboard";
+    let floorParam = null;
+    if (rawHash.includes("?floor=")) {
+        const parts = rawHash.split("?floor=");
+        rawHash = parts[0];
+        floorParam = parseInt(parts[1], 10);
+    }
+    if (rawHash !== state.activeView) {
+        switchView(rawHash);
+    }
+    if (floorParam !== null && !isNaN(floorParam)) {
+        setTimeout(() => switchCommandFloor(floorParam), 50);
     }
 });
 
@@ -125,7 +149,7 @@ function switchView(viewName) {
     }
 
     state.activeView = viewName;
-    if (window.location.hash !== `#${viewName}`) {
+    if (!window.location.hash.startsWith(`#${viewName}`)) {
         try { history.replaceState(null, "", `#${viewName}`); } catch (e) {}
     }
 
@@ -609,6 +633,16 @@ const tower3DState = {
     floorPolygons: [] // [{floor: 0, path: Path2D}]
 };
 
+function get3DFloorFromCoords(mx, my) {
+    if (mx < 10 || mx > 210) return null;
+    if (my >= 15 && my < 68) return 4;
+    if (my >= 68 && my < 108) return 3;
+    if (my >= 108 && my < 148) return 2;
+    if (my >= 148 && my < 188) return 1;
+    if (my >= 188 && my <= 230) return 0;
+    return null;
+}
+
 function init3DHospitalTower() {
     const canvas = document.getElementById("hospital-3d-canvas");
     if (!canvas) return;
@@ -616,24 +650,20 @@ function init3DHospitalTower() {
     tower3DState.ctx = canvas.getContext("2d");
 
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = 200 * dpr;
-    canvas.height = 240 * dpr;
-    tower3DState.ctx.scale(dpr, dpr);
+    canvas.width = 220 * dpr;
+    canvas.height = 230 * dpr;
+    tower3DState.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const getCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (220 / (rect.width || 220));
+        const my = (e.clientY - rect.top) * (230 / (rect.height || 230));
+        return { mx, my };
+    };
 
     canvas.addEventListener("mousemove", (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-
-        let found = null;
-        for (let i = tower3DState.floorPolygons.length - 1; i >= 0; i--) {
-            const fp = tower3DState.floorPolygons[i];
-            if (tower3DState.ctx.isPointInPath(fp.path, mx * dpr, my * dpr)) {
-                found = fp.floor;
-                break;
-            }
-        }
-
+        const { mx, my } = getCoords(e);
+        const found = get3DFloorFromCoords(mx, my);
         if (found !== tower3DState.hoveredFloor) {
             tower3DState.hoveredFloor = found;
             canvas.style.cursor = found !== null ? "pointer" : "default";
@@ -647,9 +677,11 @@ function init3DHospitalTower() {
         draw3DHospitalTower(state.activeFloorIndex, null);
     });
 
-    canvas.addEventListener("click", () => {
-        if (tower3DState.hoveredFloor !== null) {
-            switchCommandFloor(tower3DState.hoveredFloor);
+    canvas.addEventListener("click", (e) => {
+        const { mx, my } = getCoords(e);
+        const found = get3DFloorFromCoords(mx, my);
+        if (found !== null) {
+            switchCommandFloor(found);
         }
     });
 
@@ -665,19 +697,17 @@ function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
     const ctx = tower3DState.ctx;
     if (!ctx) return;
 
-    ctx.clearRect(0, 0, 200, 240);
+    ctx.clearRect(0, 0, 220, 230);
 
-    const W = 64;  // width along x-axis
-    const D = 64;  // depth along y-axis
+    const W = 66;  // width along x-axis
+    const D = 66;  // depth along y-axis
     const H = 25;  // height per floor
     const gap = 5; // vertical gap between floors
-    const X0 = 100; // screen X center origin
-    const Y0 = 195; // screen Y base origin (ground floor)
+    const X0 = 110; // screen X center origin
+    const Y0 = 192; // screen Y base origin (ground floor)
 
     const isoX = (x, y) => X0 + (x - y) * 0.866;
     const isoY = (x, y, z) => Y0 + (x + y) * 0.5 - z;
-
-    tower3DState.floorPolygons = [];
 
     // Draw from bottom to top: Floor 0 to Floor 4
     for (let f = 0; f < 5; f++) {
@@ -697,23 +727,10 @@ function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
         const isActive = (f === activeFloor);
         const isHovered = (f === hoveredFloor);
 
-        // Path for hit testing
-        const dpr = window.devicePixelRatio || 1;
-        const hitPath = new Path2D();
-        hitPath.moveTo(p3.x * dpr, p3.y * dpr);
-        hitPath.lineTo(p2.x * dpr, p2.y * dpr);
-        hitPath.lineTo(p1.x * dpr, p1.y * dpr);
-        hitPath.lineTo(t1.x * dpr, t1.y * dpr);
-        hitPath.lineTo(t0.x * dpr, t0.y * dpr);
-        hitPath.lineTo(t3.x * dpr, t3.y * dpr);
-        hitPath.closePath();
-
-        tower3DState.floorPolygons.push({ floor: f, path: hitPath });
-
         ctx.save();
 
         if (isActive) {
-            // ACTIVE SLICE: GLOWING CUTAWAY BLUEPRINT (MATCHING USER REFERENCE IMAGE)
+            // ACTIVE SLICE: GLOWING CUTAWAY BLUEPRINT (PURE PROCEDURAL VECTOR CANVAS)
             const glowPulse = 0.85 + Math.sin(tower3DState.pulseTime) * 0.15;
 
             ctx.shadowColor = "#00F0FF";
@@ -745,7 +762,7 @@ function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
             ctx.lineWidth = 1.8;
             ctx.stroke();
 
-            // 3. Cutaway Open Interior Slab (Look inside the floor!)
+            // 3. Cutaway Open Interior Slab (Look inside the active floor)
             ctx.beginPath();
             ctx.moveTo(t0.x, t0.y);
             ctx.lineTo(t1.x, t1.y);
@@ -770,14 +787,14 @@ function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
             ctx.lineTo(isoX(W, D * 0.5), isoY(W, D * 0.5, z1));
             ctx.stroke();
 
-            // Tiny 3D isometric glowing beds inside the cutaway
+            // Tiny 3D isometric glowing cabins inside cutaway
             const floorData = (state.floors && state.floors[f]) ? state.floors[f] : null;
             const cabins = floorData ? floorData.cabins : [];
             const bedPositions = [
                 { x: 12, y: 12 },
-                { x: 42, y: 12 },
-                { x: 12, y: 42 },
-                { x: 42, y: 42 }
+                { x: 44, y: 12 },
+                { x: 12, y: 44 },
+                { x: 44, y: 44 }
             ];
 
             bedPositions.forEach((pos, idx) => {
@@ -817,8 +834,8 @@ function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
             });
 
             ctx.fillStyle = "#00F0FF";
-            ctx.font = "bold 9px Plus Jakarta Sans, sans-serif";
-            ctx.fillText(`FL ${f}`, t1.x + 8, t1.y + 4);
+            ctx.font = "bold 9.5px Plus Jakarta Sans, sans-serif";
+            ctx.fillText(`L${f}`, t1.x + 5, t1.y + 3);
 
         } else {
             // NON-ACTIVE FLOOR: ARCHITECTURAL WIREFRAME
@@ -872,8 +889,8 @@ function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
             ctx.stroke();
 
             ctx.fillStyle = isHovered ? "#38BDF8" : "#64748B";
-            ctx.font = "8px Plus Jakarta Sans, sans-serif";
-            ctx.fillText(`Fl ${f}`, t1.x + 6, t1.y + 3);
+            ctx.font = "bold 8.5px Plus Jakarta Sans, sans-serif";
+            ctx.fillText(`L${f}`, t1.x + 5, t1.y + 3);
         }
 
         ctx.restore();
@@ -882,20 +899,61 @@ function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
 
 function switchCommandFloor(floorNum) {
     state.activeFloorIndex = floorNum;
-    const tabButtons = document.querySelectorAll("#command-floor-tabs .floor-tab-btn");
-    tabButtons.forEach((btn, idx) => {
-        if (idx === floorNum) btn.classList.add("active");
-        else btn.classList.remove("active");
-    });
     renderCommandFloor(floorNum);
 }
 
 function renderCommandFloor(floorNum) {
     if (floorNum === undefined || floorNum === null) floorNum = state.activeFloorIndex || 0;
+    floorNum = parseInt(floorNum, 10);
+    if (isNaN(floorNum)) floorNum = 0;
+    state.activeFloorIndex = floorNum;
+
+    // 1. Synchronize top floor tabs
+    for (let f = 0; f < 5; f++) {
+        const tabBtn = document.getElementById(`floor-tab-btn-${f}`);
+        if (tabBtn) {
+            if (f === floorNum) tabBtn.classList.add("active");
+            else tabBtn.classList.remove("active");
+        }
+    }
+
+    // 2. Synchronize vertical sidebar level buttons
+    for (let f = 0; f < 5; f++) {
+        const levelBtn = document.getElementById(`level-btn-${f}`);
+        if (levelBtn) {
+            if (f === floorNum) levelBtn.classList.add("active");
+            else levelBtn.classList.remove("active");
+        }
+    }
+
+    // 3. Synchronize live occupancy counts on sidebar level pills
+    if (state.floors && state.floors.length > 0) {
+        state.floors.forEach(f => {
+            const pill = document.getElementById(`level-pill-${f.floorNumber}`);
+            const meta = document.getElementById(`level-meta-${f.floorNumber}`);
+            if (meta) {
+                meta.textContent = `${f.totalCabins} Cabins`;
+            }
+            if (pill) {
+                const occ = f.occupiedCabins || 0;
+                const tot = f.totalCabins || 0;
+                const vac = Math.max(0, tot - occ);
+                if (occ > 0) {
+                    pill.textContent = `${occ}/${tot} Occ`;
+                    pill.className = "level-pill occupied";
+                } else {
+                    pill.textContent = `${vac} Vacant`;
+                    pill.className = "level-pill";
+                }
+            }
+        });
+    }
+
     render2DArchitecturalBlueprint(floorNum);
     draw3DHospitalTower(floorNum, tower3DState.hoveredFloor);
 }
 
+// Procedural Vector Blueprint Generator - Dynamically tailored to each floor's authentic clinical architecture
 function render2DArchitecturalBlueprint(floorNum) {
     const svg = document.getElementById("blueprint-2d-svg");
     if (!svg) return;
@@ -931,18 +989,18 @@ function render2DArchitecturalBlueprint(floorNum) {
         towerBadge.textContent = `FL ${floorNum} ACTIVE`;
     }
 
-    // SVG Coordinate Space: 840 x 600
+    // SVG Coordinate Space: 840 x 580 (Crisp Procedural CAD Vector Rendering)
     let svgHtml = `
         <defs>
             <filter id="cyan-glow" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feGaussianBlur stdDeviation="4" result="blur" />
                 <feMerge>
                     <feMergeNode in="blur" />
                     <feMergeNode in="SourceGraphic" />
                 </feMerge>
             </filter>
             <filter id="red-dot-glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
                 <feMerge>
                     <feMergeNode in="blur" />
                     <feMergeNode in="SourceGraphic" />
@@ -950,134 +1008,391 @@ function render2DArchitecturalBlueprint(floorNum) {
             </filter>
         </defs>
 
-        <!-- Outer Double Wall Boundary -->
-        <rect x="20" y="20" width="800" height="560" rx="10" fill="#06162B" stroke="#163860" stroke-width="3"/>
-        <rect x="25" y="25" width="790" height="550" rx="8" fill="none" stroke="#00F0FF" stroke-width="1" opacity="0.3"/>
+        <!-- Outer Double Wall Architectural Boundary -->
+        <rect x="16" y="16" width="808" height="548" rx="8" fill="#06162B" stroke="#163860" stroke-width="2.5"/>
+        <rect x="20" y="20" width="800" height="540" rx="6" fill="none" stroke="#00F0FF" stroke-width="0.8" opacity="0.3"/>
 
-        <!-- Central Corridors & Hallway Guide Lines -->
-        <line x1="280" y1="25" x2="280" y2="575" stroke="#132B4A" stroke-width="1.5" stroke-dasharray="6,4"/>
-        <line x1="25" y1="210" x2="815" y2="210" stroke="#132B4A" stroke-width="1.5" stroke-dasharray="6,4"/>
-        <line x1="25" y1="390" x2="815" y2="390" stroke="#132B4A" stroke-width="1.5" stroke-dasharray="6,4"/>
-        <line x1="560" y1="210" x2="560" y2="575" stroke="#132B4A" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <!-- Architectural Blueprint Coordinate & Compass Markings -->
+        <text x="32" y="38" font-size="9" font-weight="800" fill="#38BDF8" letter-spacing="1">LEVEL ${floorNum} : ${floor ? escapeHtml(floor.department.toUpperCase()) : 'CLINICAL CARE'}</text>
+        <text x="795" y="38" font-size="10" font-weight="800" fill="#38BDF8" text-anchor="end">N ▲</text>
 
-        <!-- ROOM 1: TOP LEFT - ICU / RESUSCITATION BAY -->
-        <rect x="35" y="35" width="235" height="165" rx="6" class="cad-room-rect"/>
-        <text x="152" y="125" class="cad-room-label" style="font-size: 15px; opacity: 0.6;">ICU</text>
-        <path d="M 270 95 A 25 25 0 0 1 270 145" fill="none" stroke="#00F0FF" stroke-width="1" opacity="0.4"/>
+        <!-- Corridors & Structural Wall Grid -->
+        <line x1="390" y1="20" x2="390" y2="560" stroke="#102540" stroke-width="2"/>
+        <line x1="505" y1="20" x2="505" y2="560" stroke="#102540" stroke-width="2"/>
+        <line x1="20" y1="275" x2="820" y2="275" stroke="#102540" stroke-width="2"/>
 
-        <!-- ROOM 2: TOP RIGHT - GENERAL WARD -->
-        <rect x="280" y="35" width="525" height="165" rx="6" class="cad-room-rect"/>
-        <text x="542" y="190" class="cad-room-label" style="font-size: 13px; opacity: 0.7;">General Ward</text>
-
-        <!-- ROOM 3: MIDDLE LEFT - SEMI-PRIVATE CABINS -->
-        <rect x="35" y="210" width="235" height="170" rx="6" class="cad-room-rect"/>
-        <text x="152" y="300" class="cad-room-label">Semi-Private Cabins</text>
-
-        <!-- ROOM 4: MIDDLE CENTER - CENTRAL CARE & CABINS -->
-        <rect x="280" y="210" width="270" height="170" rx="6" class="cad-room-rect"/>
-        <text x="415" y="300" class="cad-room-label">Semi-Private Cabins</text>
-
-        <!-- ROOM 5: MIDDLE RIGHT - SEMI-PRIVATE WING -->
-        <rect x="560" y="210" width="245" height="170" rx="6" class="cad-room-rect"/>
-        <text x="682" y="260" class="cad-room-label">Semi-Private Cabins</text>
-
-        <!-- ROOM 6: BOTTOM LEFT - PRIVATE CABINS -->
-        <rect x="35" y="390" width="235" height="175" rx="6" class="cad-room-rect"/>
-        <text x="152" y="480" class="cad-room-label">Private Cabins</text>
-
-        <!-- ROOM 7: BOTTOM CENTER & RIGHT - PRIVATE CABINS -->
-        <rect x="280" y="390" width="525" height="175" rx="6" class="cad-room-rect"/>
-        <text x="542" y="415" class="cad-room-label">Private Cabins</text>
+        <!-- Central Nursing & CDSS Telemetry Station -->
+        <g id="central-nursing-hub">
+            <rect x="400" y="235" width="95" height="85" rx="6" fill="#091E38" stroke="#00F0FF" stroke-width="1.2" opacity="0.9"/>
+            <rect x="410" y="245" width="75" height="30" rx="3" fill="#0E2D52" stroke="#1E4D82" stroke-width="0.8"/>
+            <text x="447" y="263" font-size="8" font-weight="800" fill="#00F0FF" text-anchor="middle">NURSE DESK</text>
+            <text x="447" y="295" font-size="7.5" font-weight="700" fill="#94A3B8" text-anchor="middle">CDSS STAT</text>
+            <circle cx="447" cy="308" r="3" fill="#00F0FF" filter="url(#cyan-glow)"/>
+        </g>
     `;
 
-    // Architectural Bed Slots matching the user reference image:
-    const bedSlotCoords = [
-        // Top Left: ICU (Bed 0, 1, 2)
-        { x: 45, y: 55, w: 46, h: 28, orient: 'H' },
-        { x: 210, y: 55, w: 46, h: 28, orient: 'H' },
-        { x: 45, y: 155, w: 46, h: 28, orient: 'H' },
-
-        // Top Right: General Ward (Bed 3 to 9)
-        { x: 295, y: 48, w: 26, h: 48, orient: 'V' },
-        { x: 375, y: 48, w: 26, h: 48, orient: 'V' },
-        { x: 455, y: 48, w: 26, h: 48, orient: 'V' },
-        { x: 535, y: 48, w: 26, h: 48, orient: 'V' },
-        { x: 615, y: 48, w: 26, h: 48, orient: 'V' },
-        { x: 695, y: 48, w: 26, h: 48, orient: 'V' },
-        { x: 765, y: 48, w: 26, h: 48, orient: 'V' },
-
-        // Middle Center: Semi-Private (Bed 10, 11)
-        { x: 385, y: 230, w: 28, h: 50, orient: 'V' },
-        { x: 475, y: 230, w: 28, h: 50, orient: 'V' },
-
-        // Middle Left: Semi-Private (Bed 12, 13, 14)
-        { x: 45, y: 230, w: 48, h: 26, orient: 'H' },
-        { x: 45, y: 275, w: 48, h: 26, orient: 'H' },
-        { x: 45, y: 320, w: 48, h: 26, orient: 'H' },
-
-        // Middle Right: Semi-Private (Bed 15, 16)
-        { x: 745, y: 260, w: 48, h: 26, orient: 'H' },
-        { x: 745, y: 320, w: 48, h: 26, orient: 'H' },
-
-        // Bottom Row: Private Cabins (Bed 17 to 23)
-        { x: 215, y: 495, w: 26, h: 50, orient: 'V' },
-        { x: 285, y: 495, w: 26, h: 50, orient: 'V' },
-        { x: 365, y: 495, w: 26, h: 50, orient: 'V' },
-        { x: 445, y: 495, w: 26, h: 50, orient: 'V' },
-        { x: 525, y: 495, w: 26, h: 50, orient: 'V' },
-        { x: 605, y: 495, w: 26, h: 50, orient: 'V' },
-        { x: 685, y: 495, w: 26, h: 50, orient: 'V' }
-    ];
-
-    bedSlotCoords.forEach((slot, idx) => {
-        const c = (cabins && idx < cabins.length) ? cabins[idx] : null;
-        const bedId = c ? c.bedId : `BAY-F${floorNum}-${idx + 1}`;
-        const isOcc = c ? (c.isOccupied && c.patient) : (idx % 4 === 1);
+    // Helper: Procedural Cabin Renderer with Pure Vector Styling & Red Acuity Dot
+    function renderCabin(cabin, bx, by, bw, bh) {
+        if (!cabin) return "";
+        const bedId = cabin.bedId || `CABIN-${floorNum}`;
+        const isOcc = !!(cabin.isOccupied && cabin.patient);
         const isVacant = !isOcc;
-        const patient = (c && c.patient) ? c.patient : null;
+        const patient = (cabin && cabin.patient) ? cabin.patient : null;
         const isCrit = patient ? (patient.esiTier === 1 || patient.news2 >= 7) : false;
-
-        const bx = slot.x;
-        const by = slot.y;
-        const bw = slot.w;
-        const bh = slot.h;
-        const isV = slot.orient === 'V';
 
         const frameClass = isVacant ? "cad-bed-frame vacant" : "cad-bed-frame occupied";
         const filterAttr = isVacant ? `filter="url(#cyan-glow)"` : "";
 
-        let pillowSvg = "";
-        let textSvg = "";
-        if (isV) {
-            pillowSvg = `<rect x="${bx + 4}" y="${by + 3}" width="${bw - 8}" height="8" rx="2" class="cad-bed-pillow" fill="${isVacant ? '#E0F7FA' : '#1A3A5E'}"/>`;
-            const textFill = isVacant ? "#032B44" : "#94A3B8";
-            const textVal = isOcc ? (patient ? `#${patient.id}` : bedId) : bedId;
-            textSvg = `<text x="${bx + bw/2}" y="${by + bh - 6}" class="cad-bed-text" fill="${textFill}">${textVal}</text>`;
-        } else {
-            pillowSvg = `<rect x="${bx + 3}" y="${by + 4}" width="8" height="${bh - 8}" rx="2" class="cad-bed-pillow" fill="${isVacant ? '#E0F7FA' : '#1A3A5E'}"/>`;
-            const textFill = isVacant ? "#032B44" : "#94A3B8";
-            const textVal = isOcc ? (patient ? `#${patient.id}` : bedId) : bedId;
-            textSvg = `<text x="${bx + bw/2 + 4}" y="${by + bh/2 + 3}" class="cad-bed-text" fill="${textFill}">${textVal}</text>`;
-        }
-
-        // Small red dot strictly for high acuity cases
+        // Small red dot strictly for high acuity / critical cases
         let redDotSvg = "";
         if (isCrit) {
-            redDotSvg = `<circle cx="${bx + bw - 4}" cy="${by + 4}" r="3.5" fill="#EF4444" filter="url(#red-dot-glow)"/>`;
+            redDotSvg = `<circle cx="${bx + bw - 10}" cy="${by + 11}" r="3.5" fill="#EF4444" filter="url(#red-dot-glow)"/><title>High Acuity Patient (●)</title>`;
         }
 
-        svgHtml += `
-            <g class="cad-bed-group ${isVacant ? 'vacant' : 'occupied'}" 
+        let patientInfoSvg = "";
+        if (isOcc && patient) {
+            patientInfoSvg = `
+                <text x="${bx + 48}" y="${by + 40}" font-size="10" font-weight="800" fill="#FFFFFF">${escapeHtml(patient.name)}</text>
+                <text x="${bx + 12}" y="${by + bh - 24}" font-size="8.5" font-weight="700" fill="#38BDF8">HR: ${patient.vitals ? patient.vitals.heartRate : '--'} • SpO2: ${patient.vitals ? patient.vitals.spo2 : '--'}%</text>
+                <text x="${bx + 12}" y="${by + bh - 10}" font-size="8" font-weight="600" fill="#94A3B8">NEWS2: ${patient.news2}/20 • ID #${patient.id}</text>
+            `;
+        } else if (isVacant) {
+            patientInfoSvg = `
+                <text x="${bx + bw/2}" y="${by + bh/2 + 8}" font-size="10" font-weight="800" fill="#00F0FF" text-anchor="middle" letter-spacing="1">AVAILABLE</text>
+                <text x="${bx + bw/2}" y="${by + bh/2 + 22}" font-size="8" font-weight="600" fill="rgba(0, 240, 255, 0.7)" text-anchor="middle">Click to Allocate</text>
+            `;
+        }
+
+        return `
+            <g class="cad-bed-group ${isVacant ? 'vacant' : 'occupied'}"
                onclick="handleCabinClick('${bedId}')"
                onmouseenter="showBedBlueprintTooltip(event, '${bedId}', ${isOcc ? 'true' : 'false'}, '${patient ? escapeHtml(patient.name) : ''}', '${patient ? patient.id : ''}', ${patient ? patient.news2 : 0})"
                onmouseleave="hideBedBlueprintTooltip()">
-                <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" class="${frameClass}" ${filterAttr}/>
-                ${pillowSvg}
-                ${textSvg}
+                <!-- Bed Base Enclosure -->
+                <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" 
+                      fill="${isVacant ? '#061E38' : '#081729'}" 
+                      stroke="${isVacant ? '#00F0FF' : '#1D4A7D'}" 
+                      stroke-width="${isVacant ? '1.8' : '1.2'}" 
+                      ${filterAttr}/>
+                <!-- Mattress Slab -->
+                <rect x="${bx + 8}" y="${by + 24}" width="${bw - 16}" height="${bh - 32}" rx="4" 
+                      fill="${isVacant ? 'rgba(0, 240, 255, 0.18)' : '#0D2542'}" 
+                      stroke="${isVacant ? '#00F0FF' : '#1E4470'}" stroke-width="1"/>
+                <!-- Headboard Pillow -->
+                <rect x="${bx + 14}" y="${by + 28}" width="28" height="12" rx="3" 
+                      fill="${isVacant ? '#E0F7FA' : '#1C3D62'}"/>
+                <!-- Cabin ID Pill -->
+                <rect x="${bx + 8}" y="${by + 5}" width="65" height="15" rx="3" 
+                      fill="${isVacant ? 'rgba(0, 240, 255, 0.2)' : 'rgba(30, 68, 114, 0.5)'}" 
+                      stroke="${isVacant ? '#00F0FF' : '#2C5B96'}" stroke-width="0.8"/>
+                <text x="${bx + 40}" y="${by + 16}" font-size="9" font-weight="800" fill="${isVacant ? '#00F0FF' : '#94A3B8'}" text-anchor="middle">${bedId}</text>
+                ${patientInfoSvg}
                 ${redDotSvg}
             </g>
         `;
-    });
+    }
+
+    // Helper: Procedural Specialized Room Container
+    function renderRoomContainer(rx, ry, rw, rh, title, subtitle) {
+        return `
+            <rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="6" class="cad-room-rect"/>
+            <rect x="${rx + 4}" y="${ry + 4}" width="${rw - 8}" height="${rh - 8}" rx="4" class="cad-room-accent"/>
+            <text x="${rx + 14}" y="${ry + 22}" class="cad-room-label" style="text-anchor: start;">${title}</text>
+            <text x="${rx + 14}" y="${ry + 34}" font-size="8" font-weight="600" fill="#64748B">${subtitle}</text>
+            <!-- Door Swing Arc -->
+            <path d="M ${rx + rw} ${ry + rh - 30} A 24 24 0 0 1 ${rx + rw - 24} ${ry + rh}" fill="none" stroke="#00F0FF" stroke-width="1" opacity="0.4"/>
+        `;
+    }
+
+    // Floor-Specific Architecture Generation
+    if (floorNum === 0) {
+        // ====================================================================
+        // FLOOR 0: GROUND FLOOR: ACUTE RESUSCITATION & TRAUMA CENTER
+        // ====================================================================
+        const cTrauma1 = cabins.find(c => c.bedId === "TRAUMA-1") || cabins[0];
+        const cTrauma2 = cabins.find(c => c.bedId === "TRAUMA-2") || cabins[1];
+        const cResus1 = cabins.find(c => c.bedId === "RESUS-1") || cabins[2];
+        const cResus2 = cabins.find(c => c.bedId === "RESUS-2") || cabins[3];
+
+        // Room 1: Trauma Resuscitation Suite
+        svgHtml += renderRoomContainer(24, 46, 350, 220, "TRAUMA RESUSCITATION SUITE", "Level-1 Trauma & Hemorrhage Control");
+        svgHtml += renderCabin(cTrauma1, 38, 90, 150, 155);
+        svgHtml += renderCabin(cTrauma2, 205, 90, 150, 155);
+
+        // Room 2: Acute Resuscitation Pavilion
+        svgHtml += renderRoomContainer(24, 290, 350, 260, "ACUTE RESUSCITATION PAVILION", "STAT Shock Resuscitation & Rapid Airway");
+        svgHtml += renderCabin(cResus1, 38, 350, 150, 175);
+        svgHtml += renderCabin(cResus2, 205, 350, 150, 175);
+
+        // Room 3: FAST Diagnostic Ultrasound & Fluoroscopy
+        svgHtml += renderRoomContainer(520, 46, 290, 150, "FAST ULTRASOUND & IMAGING", "Point-of-Care Echography & X-Ray");
+        svgHtml += `
+            <g transform="translate(535, 90)">
+                <rect x="0" y="0" width="80" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="40" y="28" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">ULTRASOUND</text>
+                <text x="40" y="40" font-size="7.5" fill="#94A3B8" text-anchor="middle">FAST Console</text>
+                <rect x="95" y="0" width="160" height="50" rx="4" fill="#091A30" stroke="#163860"/>
+                <text x="175" y="28" font-size="8" fill="#64748B" text-anchor="middle">Lead-Shielded Exam Bay</text>
+            </g>
+        `;
+
+        // Room 4: STAT Blood Bank & MTP Depot
+        svgHtml += renderRoomContainer(520, 210, 290, 150, "STAT EMERGENCY BLOOD BANK", "Belmont Rapid Infusers & O-Neg Units");
+        svgHtml += `
+            <g transform="translate(535, 255)">
+                <rect x="0" y="0" width="120" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="60" y="24" font-size="8.5" font-weight="700" fill="#EF4444" text-anchor="middle">MTP DEPOT (1:1:1)</text>
+                <text x="60" y="38" font-size="7.5" fill="#94A3B8" text-anchor="middle">Belmont Rapid Infuser</text>
+                <rect x="135" y="0" width="120" height="50" rx="4" fill="#091A30" stroke="#163860"/>
+                <text x="195" y="28" font-size="8" fill="#64748B" text-anchor="middle">Cryo / FFP Agitator</text>
+            </g>
+        `;
+
+        // Room 5: Ambulance Stretcher Airlock & Decon
+        svgHtml += renderRoomContainer(520, 375, 290, 175, "AMBULANCE AIRLOCK & DECON", "Direct EMS Stretcher Access Ramp");
+        svgHtml += `
+            <g transform="translate(535, 425)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#091A30" stroke="#163860" stroke-dasharray="4,3"/>
+                <text x="127" y="28" font-size="9" font-weight="700" fill="#00F0FF" text-anchor="middle">EMS STRETCHER RAPID RECEIVING DOCK</text>
+                <text x="127" y="42" font-size="8" fill="#64748B" text-anchor="middle">Chemical Scrub &amp; Sterile Decontamination Airlock</text>
+            </g>
+        `;
+
+    } else if (floorNum === 1) {
+        // ====================================================================
+        // FLOOR 1: CARDIAC CRITICAL CARE UNIT (CCU/ICU)
+        // ====================================================================
+        const cIcu1 = cabins.find(c => c.bedId === "ICU-1") || cabins[0];
+        const cIcu2 = cabins.find(c => c.bedId === "ICU-2") || cabins[1];
+        const cCcu1 = cabins.find(c => c.bedId === "CCU-1") || cabins[2];
+
+        // Room 1: Invasive Cardiac ICU
+        svgHtml += renderRoomContainer(24, 46, 350, 220, "INVASIVE CARDIAC ICU (SUITE A)", "Continuous Arterial Line & Hemodynamics");
+        svgHtml += renderCabin(cIcu1, 38, 90, 150, 155);
+        svgHtml += renderCabin(cIcu2, 205, 90, 150, 155);
+
+        // Room 2: Coronary Care Pavilion
+        svgHtml += renderRoomContainer(24, 290, 350, 260, "CORONARY CARE PAVILION (CCU)", "Post-STEMI Recovery & Rhythm Analysis");
+        svgHtml += renderCabin(cCcu1, 38, 350, 150, 175);
+        // Echocardiography Sub-Bay
+        svgHtml += `
+            <g transform="translate(205, 350)">
+                <rect x="0" y="0" width="150" height="175" rx="6" fill="#091E38" stroke="#1D4A7D"/>
+                <text x="75" y="32" font-size="9" font-weight="700" fill="#38BDF8" text-anchor="middle">ECHOCARDIOGRAPHY</text>
+                <text x="75" y="46" font-size="8" fill="#94A3B8" text-anchor="middle">Transthoracic 3D Bay</text>
+                <circle cx="75" cy="85" r="22" fill="none" stroke="#00F0FF" stroke-width="1.2" stroke-dasharray="3,3"/>
+                <text x="75" y="90" font-size="8" fill="#00F0FF" text-anchor="middle">ECHO PROBE</text>
+                <text x="75" y="145" font-size="8" fill="#64748B" text-anchor="middle">Sheath Pull Ready</text>
+            </g>
+        `;
+
+        // Room 3: 12-Lead Continuous ST-Segment Telemetry
+        svgHtml += renderRoomContainer(520, 46, 290, 150, "CENTRAL TELEMETRY COMMAND", "Continuous 12-Lead ECG ST-Tracking");
+        svgHtml += `
+            <g transform="translate(535, 90)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="127" y="24" font-size="9" font-weight="700" fill="#00F0FF" text-anchor="middle">AUTOMATED ARRHYTHMIA ALARM RACK</text>
+                <text x="127" y="38" font-size="8" fill="#94A3B8" text-anchor="middle">Synchronized Multi-Patient Telemetry Console</text>
+            </g>
+        `;
+
+        // Room 4: Balloon Pump & Defibrillation Depot
+        svgHtml += renderRoomContainer(520, 210, 290, 150, "BALLOON PUMP & DEFIB DEPOT", "IABP Consoles & External Pacing");
+        svgHtml += `
+            <g transform="translate(535, 255)">
+                <rect x="0" y="0" width="120" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="60" y="24" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">IABP CONSOLE</text>
+                <text x="60" y="38" font-size="7.5" fill="#94A3B8" text-anchor="middle">Cardiosave Hybrid</text>
+                <rect x="135" y="0" width="120" height="50" rx="4" fill="#091A30" stroke="#163860"/>
+                <text x="195" y="24" font-size="8.5" font-weight="700" fill="#EF4444" text-anchor="middle">BIPHASIC DEFIB</text>
+                <text x="195" y="38" font-size="7.5" fill="#94A3B8" text-anchor="middle">Zoll R-Series Cart</text>
+            </g>
+        `;
+
+        // Room 5: STAT Cardiac Biomarker POC Lab
+        svgHtml += renderRoomContainer(520, 375, 290, 175, "STAT CARDIAC BIOMARKER LAB", "Point-of-Care Troponin-I & ABG Gas");
+        svgHtml += `
+            <g transform="translate(535, 425)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#091A30" stroke="#163860"/>
+                <text x="127" y="26" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">HIGH-SENSITIVITY TROPONIN-I STAT (15 MIN)</text>
+                <text x="127" y="40" font-size="8" fill="#64748B" text-anchor="middle">Radiometer ABL90 FLEX Plus Blood Gas Analyzer</text>
+            </g>
+        `;
+
+    } else if (floorNum === 2) {
+        // ====================================================================
+        // FLOOR 2: PEDIATRIC EMERGENCY & CRITICAL CARE
+        // ====================================================================
+        const cPicu1 = cabins.find(c => c.bedId === "PICU-1") || cabins[0];
+        const cPeds1 = cabins.find(c => c.bedId === "PEDS-1") || cabins[1];
+        const cPeds2 = cabins.find(c => c.bedId === "PEDS-2") || cabins[2];
+
+        // Room 1: Pediatric Intensive Care Unit
+        svgHtml += renderRoomContainer(24, 46, 350, 220, "PEDIATRIC INTENSIVE CARE (PICU)", "Micro-Volume Syringe Pumps & Peds Vent");
+        svgHtml += renderCabin(cPicu1, 38, 90, 150, 155);
+        // Neonatal Warmer Sub-Bay
+        svgHtml += `
+            <g transform="translate(205, 90)">
+                <rect x="0" y="0" width="150" height="155" rx="6" fill="#091E38" stroke="#1D4A7D"/>
+                <text x="75" y="28" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">RADIANT WARMER</text>
+                <text x="75" y="42" font-size="7.5" fill="#94A3B8" text-anchor="middle">Giraffe OmniBed Station</text>
+                <circle cx="75" cy="85" r="20" fill="none" stroke="#00F0FF" stroke-width="1.2" stroke-dasharray="3,3"/>
+                <text x="75" y="90" font-size="8" fill="#00F0FF" text-anchor="middle">ISOLETTE</text>
+                <text x="75" y="135" font-size="8" fill="#64748B" text-anchor="middle">Skin Servo Sensor</text>
+            </g>
+        `;
+
+        // Room 2: Child Emergency Medical Ward
+        svgHtml += renderRoomContainer(24, 290, 350, 260, "CHILD EMERGENCY MEDICAL WARD", "Pediatric Acute Triage & Observation");
+        svgHtml += renderCabin(cPeds1, 38, 350, 150, 175);
+        svgHtml += renderCabin(cPeds2, 205, 350, 150, 175);
+
+        // Room 3: Neonatal Warming & Isolette Bay
+        svgHtml += renderRoomContainer(520, 46, 290, 150, "NEONATAL PHOTOTHERAPY HUB", "Bilirubin Light Arrays & Incubator");
+        svgHtml += `
+            <g transform="translate(535, 90)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="127" y="24" font-size="9" font-weight="700" fill="#00F0FF" text-anchor="middle">BLUE-LIGHT LED PHOTOTHERAPY (460 NM)</text>
+                <text x="127" y="38" font-size="8" fill="#94A3B8" text-anchor="middle">BiliBlanket 360 &amp; Transcutaneous Meter</text>
+            </g>
+        `;
+
+        // Room 4: Broselow Pediatric Code Cart
+        svgHtml += renderRoomContainer(520, 210, 290, 150, "BROSELOW RESUSCITATION CART", "Color-Coded Pediatric Dosing Matrix");
+        svgHtml += `
+            <g transform="translate(535, 255)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="127" y="24" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">BROSELOW LENGTH-WEIGHT RESUS CITADEL</text>
+                <text x="127" y="38" font-size="7.5" fill="#94A3B8" text-anchor="middle">Pediatric IO Drill • Microcuff ETT Airway 2.5-5.5</text>
+            </g>
+        `;
+
+        // Room 5: Child Play Therapy & Clinical Exam
+        svgHtml += renderRoomContainer(520, 375, 290, 175, "CHILD CLINICAL PLAY THERAPY", "Distraction & Parent-Accompanied Bay");
+        svgHtml += `
+            <g transform="translate(535, 425)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#091A30" stroke="#163860"/>
+                <text x="127" y="26" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">PEDIATRIC CALMING &amp; COUNSELING LOUNGE</text>
+                <text x="127" y="40" font-size="8" fill="#64748B" text-anchor="middle">Audiovisual distraction &amp; child life care suite</text>
+            </g>
+        `;
+
+    } else if (floorNum === 3) {
+        // ====================================================================
+        // FLOOR 3: COMPREHENSIVE STROKE & NEURO-TRAUMA WING
+        // ====================================================================
+        const cStroke1 = cabins.find(c => c.bedId === "STROKE-1") || cabins[0];
+        const cNeuro1 = cabins.find(c => c.bedId === "NEURO-1") || cabins[1];
+
+        // Room 1: Acute Stroke Telemetry Suite
+        svgHtml += renderRoomContainer(24, 46, 350, 220, "ACUTE STROKE TELEMETRY SUITE", "STAT NIHSS Checks & Thrombolysis Protocol");
+        svgHtml += renderCabin(cStroke1, 38, 90, 160, 155);
+        // Continuous BP Auto-Titration Station
+        svgHtml += `
+            <g transform="translate(210, 90)">
+                <rect x="0" y="0" width="145" height="155" rx="6" fill="#091E38" stroke="#1D4A7D"/>
+                <text x="72" y="28" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">BP TITRATION HUB</text>
+                <text x="72" y="42" font-size="7.5" fill="#94A3B8" text-anchor="middle">Nicardipine Infusion</text>
+                <circle cx="72" cy="85" r="20" fill="none" stroke="#00F0FF" stroke-width="1.2" stroke-dasharray="3,3"/>
+                <text x="72" y="90" font-size="8" fill="#00F0FF" text-anchor="middle">TARGET &lt; 180</text>
+                <text x="72" y="135" font-size="8" fill="#64748B" text-anchor="middle">q15m Neuro Check</text>
+            </g>
+        `;
+
+        // Room 2: Neuro-Critical Care (NICU)
+        svgHtml += renderRoomContainer(24, 290, 350, 260, "NEURO-CRITICAL CARE (NICU)", "Intracranial Pressure (ICP) Monitoring");
+        svgHtml += renderCabin(cNeuro1, 38, 350, 160, 175);
+        // Camino ICP Transducer Station
+        svgHtml += `
+            <g transform="translate(210, 350)">
+                <rect x="0" y="0" width="145" height="175" rx="6" fill="#091E38" stroke="#1D4A7D"/>
+                <text x="72" y="32" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">ICP CAMINO BOLT</text>
+                <text x="72" y="46" font-size="7.5" fill="#94A3B8" text-anchor="middle">Fiberoptic Transducer</text>
+                <circle cx="72" cy="90" r="22" fill="none" stroke="#EF4444" stroke-width="1.2" stroke-dasharray="3,3"/>
+                <text x="72" y="94" font-size="8" fill="#EF4444" text-anchor="middle">TARGET &lt; 20</text>
+                <text x="72" y="145" font-size="8" fill="#64748B" text-anchor="middle">CPP Target &gt; 60</text>
+            </g>
+        `;
+
+        // Room 3: 32-Channel Digital Video-EEG Lab
+        svgHtml += renderRoomContainer(520, 46, 290, 150, "32-CH DIGITAL VIDEO-EEG LAB", "Continuous Seizure Spike Tracking");
+        svgHtml += `
+            <g transform="translate(535, 90)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="127" y="24" font-size="9" font-weight="700" fill="#00F0FF" text-anchor="middle">CONTINUOUS QUANTITATIVE EEG CONSOLE</text>
+                <text x="127" y="38" font-size="8" fill="#94A3B8" text-anchor="middle">Nihon Kohden Neurofax High-Density System</text>
+            </g>
+        `;
+
+        // Room 4: STAT Thrombolytic (tPA/TNK) Infusion Station
+        svgHtml += renderRoomContainer(520, 210, 290, 150, "STAT THROMBOLYTIC STATION", "Tenecteplase Reconstitution Bench");
+        svgHtml += `
+            <g transform="translate(535, 255)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="127" y="24" font-size="8.5" font-weight="700" fill="#EF4444" text-anchor="middle">TENECTEPLASE (TNKase) 0.25 MG/KG BOLUS</text>
+                <text x="127" y="38" font-size="7.5" fill="#94A3B8" text-anchor="middle">Door-to-Needle Benchmark &lt; 45 Minutes</text>
+            </g>
+        `;
+
+        // Room 5: Transcranial Doppler & Recovery
+        svgHtml += renderRoomContainer(520, 375, 290, 175, "TRANSCRANIAL DOPPLER LAB", "Middle Cerebral Artery Velocity Tracking");
+        svgHtml += `
+            <g transform="translate(535, 425)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#091A30" stroke="#163860"/>
+                <text x="127" y="26" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">TCD VASOSPASM &amp; MICRO-EMBOLI DETECTION</text>
+                <text x="127" y="40" font-size="8" fill="#64748B" text-anchor="middle">Post-Endovascular Thrombectomy Suite Link</text>
+            </g>
+        `;
+
+    } else if (floorNum === 4) {
+        // ====================================================================
+        // FLOOR 4: STEP-DOWN & OBSERVATION WARDS
+        // ====================================================================
+        const cObs1 = cabins.find(c => c.bedId === "OBS-1") || cabins[0];
+        const cObs2 = cabins.find(c => c.bedId === "OBS-2") || cabins[1];
+        const cObs3 = cabins.find(c => c.bedId === "OBS-3") || cabins[2];
+        const cObs4 = cabins.find(c => c.bedId === "OBS-4") || cabins[3];
+
+        // Room 1: Observation Ward A (Subacute)
+        svgHtml += renderRoomContainer(24, 46, 350, 220, "OBSERVATION WARD A (SUBACUTE)", "Serial Cardiac Enzymes & Chest Pain Unit");
+        svgHtml += renderCabin(cObs1, 38, 90, 150, 155);
+        svgHtml += renderCabin(cObs2, 205, 90, 150, 155);
+
+        // Room 2: Observation Ward B (Clinical Hold)
+        svgHtml += renderRoomContainer(24, 290, 350, 260, "OBSERVATION WARD B (CLINICAL HOLD)", "Short-Stay Diagnostic Holding (6-24 Hrs)");
+        svgHtml += renderCabin(cObs3, 38, 350, 150, 175);
+        svgHtml += renderCabin(cObs4, 205, 350, 150, 175);
+
+        // Room 3: Serial Lab & Metabolic Draw Station
+        svgHtml += renderRoomContainer(520, 46, 290, 150, "SERIAL METABOLIC DRAW STATION", "Serial Electrolytes & Lactate Cleared");
+        svgHtml += `
+            <g transform="translate(535, 90)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="127" y="24" font-size="9" font-weight="700" fill="#00F0FF" text-anchor="middle">STAT PHLEBOTOMY &amp; CENTRIFUGE BENCH</text>
+                <text x="127" y="38" font-size="8" fill="#94A3B8" text-anchor="middle">Timed Serial Cardiac Enzyme Panels</text>
+            </g>
+        `;
+
+        // Room 4: Step-Down Ambulatory Telemetry
+        svgHtml += renderRoomContainer(520, 210, 290, 150, "STEP-DOWN AMBULATORY TELEMETRY", "Wireless Transmitters & Recharging Hub");
+        svgHtml += `
+            <g transform="translate(535, 255)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#0C2542" stroke="#1D4A7D"/>
+                <text x="127" y="24" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">WIRELESS TELEMETRY TRANSCEIVER ARRAY</text>
+                <text x="127" y="38" font-size="7.5" fill="#94A3B8" text-anchor="middle">Patient Mobile Ambulation Monitoring (SpO2/ECG)</text>
+            </g>
+        `;
+
+        // Room 5: Discharge Transition & Patient Lounge
+        svgHtml += renderRoomContainer(520, 375, 290, 175, "DISCHARGE TRANSITION LOUNGE", "Post-Discharge Medication Reconciliation");
+        svgHtml += `
+            <g transform="translate(535, 425)">
+                <rect x="0" y="0" width="255" height="50" rx="4" fill="#091A30" stroke="#163860"/>
+                <text x="127" y="26" font-size="8.5" font-weight="700" fill="#38BDF8" text-anchor="middle">OUTPATIENT FOLLOW-UP &amp; DISCHARGE EDUCATION</text>
+                <text x="127" y="40" font-size="8" fill="#64748B" text-anchor="middle">Transport Wheelchair &amp; Care Coordination Desk</text>
+            </g>
+        `;
+    }
 
     svg.innerHTML = svgHtml;
 }

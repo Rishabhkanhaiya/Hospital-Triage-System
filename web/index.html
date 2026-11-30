@@ -598,40 +598,90 @@
 
                     <!-- Floor Selector Switcher -->
                     <div class="floor-tab-bar" id="command-floor-tabs">
-                        <button class="floor-tab-btn active" onclick="switchCommandFloor(0)">Floor 0 (Trauma)</button>
-                        <button class="floor-tab-btn" onclick="switchCommandFloor(1)">Floor 1 (Cardiac ICU)</button>
-                        <button class="floor-tab-btn" onclick="switchCommandFloor(2)">Floor 2 (Pediatrics)</button>
-                        <button class="floor-tab-btn" onclick="switchCommandFloor(3)">Floor 3 (Stroke/Neuro)</button>
-                        <button class="floor-tab-btn" onclick="switchCommandFloor(4)">Floor 4 (Observation)</button>
+                        <button class="floor-tab-btn active" id="floor-tab-btn-0" onclick="switchCommandFloor(0)">Floor 0 (Trauma)</button>
+                        <button class="floor-tab-btn" id="floor-tab-btn-1" onclick="switchCommandFloor(1)">Floor 1 (Cardiac ICU)</button>
+                        <button class="floor-tab-btn" id="floor-tab-btn-2" onclick="switchCommandFloor(2)">Floor 2 (Pediatrics)</button>
+                        <button class="floor-tab-btn" id="floor-tab-btn-3" onclick="switchCommandFloor(3)">Floor 3 (Stroke/Neuro)</button>
+                        <button class="floor-tab-btn" id="floor-tab-btn-4" onclick="switchCommandFloor(4)">Floor 4 (Observation)</button>
                     </div>
 
-                    <!-- Blueprint Workspace: 2D Floor Map + Top-Right 3D Building Tower -->
+                    <!-- Blueprint Workspace: Side-by-Side Clean Architectural 2D Map + 3D Facility Tower Sidebar -->
                     <div class="blueprint-workspace" id="blueprint-workspace">
-                        <!-- Top-Right: 3D Hospital Tower Widget (Pure Procedural Isometric Canvas) -->
-                        <div class="tower-3d-widget" id="tower-3d-widget" title="Interactive 3D Multi-Floor Hospital Tower - Click any floor to select">
-                            <div class="tower-3d-header">
-                                <span class="tower-3d-title">3D HOSPITAL TOWER</span>
-                                <span class="tower-3d-badge" id="tower-active-floor-badge">FL 0 ACTIVE</span>
-                            </div>
-                            <canvas id="hospital-3d-canvas" width="200" height="240"></canvas>
-                            <div class="tower-3d-hint">Click floor to inspect 3D slice</div>
-                        </div>
-
                         <!-- Main 2D Architectural CAD Blueprint Map (Pure Procedural Vector SVG) -->
                         <div class="blueprint-2d-container" id="blueprint-2d-container">
                             <svg id="blueprint-2d-svg" viewBox="0 0 840 600" preserveAspectRatio="xMidYMid meet">
-                                <!-- Generated procedurally by JS -->
+                                <!-- Dynamically generated procedurally per floor by JS -->
                             </svg>
 
                             <!-- Dynamic CDSS Floating Hover Tooltip -->
                             <div class="blueprint-bed-tooltip" id="blueprint-bed-tooltip" style="display: none;"></div>
+                        </div>
 
-                            <!-- Architectural Blueprint Legend (Matching User's Reference Image) -->
+                        <!-- Right Sidebar: 3D Hospital Facility Tower + Interactive Level Controller + Legend -->
+                        <div class="blueprint-tower-sidebar" id="blueprint-tower-sidebar">
+                            <!-- 3D Hospital Tower Card (Pure Procedural Isometric Canvas) -->
+                            <div class="tower-3d-card" id="tower-3d-widget" title="Interactive 3D Multi-Floor Hospital Tower - Click any floor or level button">
+                                <div class="tower-3d-header">
+                                    <span class="tower-3d-title">3D HOSPITAL TOWER</span>
+                                    <span class="tower-3d-badge" id="tower-active-floor-badge">FL 0 ACTIVE</span>
+                                </div>
+                                <canvas id="hospital-3d-canvas" width="220" height="230"></canvas>
+                                <div class="tower-3d-hint">Click floor to inspect 3D slice</div>
+                            </div>
+
+                            <!-- Interactive Vertical Floor Level Controller Stack (L4 to L0) -->
+                            <div class="tower-level-controller" id="tower-level-controller">
+                                <div class="level-controller-title">FACILITY LEVELS</div>
+                                <div class="level-controller-stack">
+                                    <button class="tower-level-btn" id="level-btn-4" onclick="switchCommandFloor(4)">
+                                        <span class="level-num">L4</span>
+                                        <div class="level-info">
+                                            <span class="level-name">Observation Ward</span>
+                                            <span class="level-meta" id="level-meta-4">4 Cabins</span>
+                                        </div>
+                                        <span class="level-pill" id="level-pill-4">4 Vacant</span>
+                                    </button>
+                                    <button class="tower-level-btn" id="level-btn-3" onclick="switchCommandFloor(3)">
+                                        <span class="level-num">L3</span>
+                                        <div class="level-info">
+                                            <span class="level-name">Stroke / Neuro</span>
+                                            <span class="level-meta" id="level-meta-3">2 Cabins</span>
+                                        </div>
+                                        <span class="level-pill" id="level-pill-3">2 Vacant</span>
+                                    </button>
+                                    <button class="tower-level-btn" id="level-btn-2" onclick="switchCommandFloor(2)">
+                                        <span class="level-num">L2</span>
+                                        <div class="level-info">
+                                            <span class="level-name">Pediatrics</span>
+                                            <span class="level-meta" id="level-meta-2">3 Cabins</span>
+                                        </div>
+                                        <span class="level-pill" id="level-pill-2">3 Vacant</span>
+                                    </button>
+                                    <button class="tower-level-btn" id="level-btn-1" onclick="switchCommandFloor(1)">
+                                        <span class="level-num">L1</span>
+                                        <div class="level-info">
+                                            <span class="level-name">Cardiac ICU</span>
+                                            <span class="level-meta" id="level-meta-1">3 Cabins</span>
+                                        </div>
+                                        <span class="level-pill" id="level-pill-1">3 Vacant</span>
+                                    </button>
+                                    <button class="tower-level-btn active" id="level-btn-0" onclick="switchCommandFloor(0)">
+                                        <span class="level-num">L0</span>
+                                        <div class="level-info">
+                                            <span class="level-name">Trauma Resus</span>
+                                            <span class="level-meta" id="level-meta-0">4 Cabins</span>
+                                        </div>
+                                        <span class="level-pill" id="level-pill-0">4 Vacant</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Architectural Telemetry Legend -->
                             <div class="blueprint-architectural-legend">
-                                <div class="legend-title">Legend</div>
+                                <div class="legend-title">Telemetry Legend</div>
                                 <div class="legend-row">
                                     <span class="legend-chip chip-occupied"></span>
-                                    <span>Occupied</span>
+                                    <span>Occupied Cabin</span>
                                 </div>
                                 <div class="legend-row">
                                     <span class="legend-chip chip-available"></span>
