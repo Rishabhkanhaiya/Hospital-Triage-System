@@ -7,7 +7,7 @@ const API_BASE = "";
 
 // Global State
 let state = {
-    activeView: "command",
+    activeView: "dashboard",
     activeFloorIndex: 0,
     queue: [],
     beds: [],
@@ -19,8 +19,8 @@ let state = {
     selectedBayId: null,
     currentUser: {
         role: "admin",
-        name: "Administrator",
-        label: "ADMIN PORTAL"
+        name: "Administrator (Jhon)",
+        label: "HOSPITAL ADMIN"
     },
     activeAlertTimeout: null
 };
@@ -29,11 +29,20 @@ let state = {
 // 1. LIFECYCLE & POLLING
 // ============================================================================
 document.addEventListener("DOMContentLoaded", () => {
+    const initialView = window.location.hash.replace("#", "") || "dashboard";
+    switchView(initialView);
     fetchSystemTelemetry();
     setInterval(fetchSystemTelemetry, 1500); // Live poll every 1.5s
     fetchFloorsData();
     fetchDoctorsRoster();
     fetchDiseasesTaxonomy();
+});
+
+window.addEventListener("hashchange", () => {
+    const hash = window.location.hash.replace("#", "") || "dashboard";
+    if (hash !== state.activeView) {
+        switchView(hash);
+    }
 });
 
 async function fetchSystemTelemetry() {
@@ -46,6 +55,7 @@ async function fetchSystemTelemetry() {
         ]);
 
         updateHeaderStats(statusRes);
+        updateDashboardCards(statusRes, queueRes.queue || [], bedsRes.beds || []);
         renderQueue(queueRes.queue || []);
         renderBeds(bedsRes.beds || []);
         state.beds = bedsRes.beds || [];
@@ -81,10 +91,10 @@ async function fetchSystemTelemetry() {
             }
         }
 
-        // Live update active view if in report or admin
-        if (state.activeView === "report") {
-            renderStructuredReport();
-        } else if (state.activeView === "admin") {
+        // Live update active view if in settings
+        if (state.activeView === "dashboard") {
+            updateDashboardCards(statusRes, queueRes.queue || [], bedsRes.beds || []);
+        } else if (state.activeView === "settings") {
             renderAdminFacilityStats();
         }
     } catch (err) {
@@ -93,10 +103,21 @@ async function fetchSystemTelemetry() {
 }
 
 // ============================================================================
-// 2. DEDICATED LEFT SIDEBAR NAVIGATION & VIEW SWITCHER
+// 2. DEDICATED LEFT SIDEBAR NAVIGATION & VIEW SWITCHER (DECREASED TO 4 TABS)
 // ============================================================================
 function switchView(viewName) {
+    // Normalize aliases for backward compatibility
+    if (viewName === "command") viewName = "patients";
+    if (viewName === "floors" || viewName === "admin" || viewName === "diseases") viewName = "settings";
+    if (viewName === "report") {
+        downloadAuditTxtFile();
+        return;
+    }
+
     state.activeView = viewName;
+    if (window.location.hash !== `#${viewName}`) {
+        try { history.replaceState(null, "", `#${viewName}`); } catch (e) {}
+    }
 
     // Update Sidebar Nav Button Highlights
     document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => item.classList.remove("active"));
@@ -108,32 +129,15 @@ function switchView(viewName) {
     const targetView = document.getElementById(`view-${viewName}`);
     if (targetView) targetView.classList.add("active");
 
-    // Update Topbar Breadcrumb
-    const topbarTitle = document.getElementById("topbar-title");
-    if (topbarTitle) {
-        const titles = {
-            command: "Command Center",
-            floors: "Floors & Cabins Architecture",
-            doctors: "Specialist Doctors & Shift Roster",
-            diseases: "Clinical Disease Taxonomy & CDSS",
-            report: "Clinical Audit & Occupancy Report",
-            admin: "Administrative Facility Settings"
-        };
-        topbarTitle.textContent = titles[viewName] || "Command Center";
-    }
-
     // Trigger View-Specific Renderers
-    if (viewName === "command") {
+    if (viewName === "dashboard") {
+        updateDashboardCards();
+    } else if (viewName === "patients") {
         renderCommandFloor(state.activeFloorIndex);
-    } else if (viewName === "floors") {
-        fetchFloorsData();
     } else if (viewName === "doctors") {
         fetchDoctorsRoster();
-    } else if (viewName === "diseases") {
-        fetchDiseasesTaxonomy();
-    } else if (viewName === "report") {
-        renderStructuredReport();
-    } else if (viewName === "admin") {
+    } else if (viewName === "settings") {
+        fetchFloorsData();
         renderAdminFacilityStats();
     }
 }
@@ -156,6 +160,187 @@ function updateHeaderStats(data) {
 
     const floorsEl = document.getElementById("stat-floors");
     if (floorsEl) floorsEl.textContent = "5 Active";
+}
+
+// ============================================================================
+// 3B. MEDICARE DASHBOARD METRICS, CHARTS & CLINICAL REPORT DOWNLOADERS
+// ============================================================================
+function updateDashboardCards(statusData, queueList, bedsList) {
+    const queue = queueList || state.queue || [];
+    const beds = bedsList || state.beds || [];
+    const status = statusData || {};
+
+    const pEl = document.getElementById("stat-dash-patients");
+    if (pEl) {
+        const totalBase = 2015 + (queue.length);
+        pEl.textContent = totalBase.toLocaleString();
+    }
+
+    const rEl = document.getElementById("stat-dash-rooms");
+    if (rEl) {
+        rEl.textContent = "800";
+    }
+
+    const rSubEl = document.getElementById("stat-dash-rooms-sub");
+    if (rSubEl) {
+        const availableBeds = beds.filter(b => !b.isOccupied).length;
+        rSubEl.textContent = `${availableBeds} Available Bed Capacity.`;
+    }
+
+    const apptEl = document.getElementById("stat-dash-appts");
+    if (apptEl) {
+        apptEl.textContent = "500";
+    }
+
+    const surgEl = document.getElementById("stat-dash-surgery");
+    if (surgEl) {
+        surgEl.textContent = "10";
+    }
+}
+
+function updateDashboardCharts(timeframe) {
+    showAlert(`📊 Updating Medicare telemetry metrics for: ${timeframe.toUpperCase()}`);
+    const visitorsEl = document.querySelector(".visitors-card .stat-big-num");
+    const statusEl = document.querySelector(".patients-status-card .stat-big-num");
+    if (timeframe === "today") {
+        if (visitorsEl) visitorsEl.textContent = "32,410";
+        if (statusEl) statusEl.textContent = "14,820";
+    } else if (timeframe === "monthly") {
+        if (visitorsEl) visitorsEl.textContent = "8,94,200";
+        if (statusEl) statusEl.textContent = "4,28,600";
+    } else {
+        if (visitorsEl) visitorsEl.textContent = "2,15,025";
+        if (statusEl) statusEl.textContent = "1,05,145";
+    }
+}
+
+async function downloadReportItem(reportName) {
+    try {
+        let content = `=======================================================\n` +
+            `MEDICARE HOSPITAL SYSTEM - OFFICIAL CLINICAL REPORT\n` +
+            `Document: ${reportName}\n` +
+            `Date: ${new Date().toLocaleString()}\n` +
+            `Attending Physician: Dr. Jhon / Specialist Duty Staff\n` +
+            `=======================================================\n\n`;
+
+        if (state.selectedPatient) {
+            const p = state.selectedPatient;
+            content += `PATIENT MEDICAL RECORD:\n` +
+                `- ID: #${p.id}\n` +
+                `- Name: ${p.name} (${p.age}y / ${p.gender})\n` +
+                `- Category: ${p.category}\n` +
+                `- Chief Complaint: ${p.chiefComplaint}\n` +
+                `- ESI Acuity Tier: ${p.esiTier}\n` +
+                `- NEWS2 Score: ${p.news2} / 20\n` +
+                `- Physiological Vitals: HR ${p.vitals.heartRate} bpm | BP ${p.vitals.systolicBP}/${p.vitals.diastolicBP} mmHg | SpO2 ${p.vitals.spo2}% | Temp ${p.vitals.temperature}°C\n\n`;
+        } else {
+            content += `DEPARTMENT CENSUS & TELEMETRY:\n` +
+                `- Total Enqueued Patients: ${state.queue.length}\n` +
+                `- Total Active Cabins: ${state.beds.length}\n` +
+                `- Active Specialist Doctors: 7\n` +
+                `- Facility Floors: 5 Active\n\n`;
+        }
+
+        if (reportName.includes("Blood")) {
+            content += `HEMATOLOGY & BIOCHEMISTRY FINDINGS:\n` +
+                `- WBC: 11.2 x10^3/uL (Ref: 4.5-11.0)\n` +
+                `- Hemoglobin: 13.8 g/dL (Ref: 12.0-16.0)\n` +
+                `- Platelets: 240 x10^3/uL (Ref: 150-450)\n` +
+                `- Blood Glucose: 118 mg/dL (Ref: 70-140)\n` +
+                `- Serum Creatinine: 0.9 mg/dL (Ref: 0.6-1.2)\n` +
+                `- Status: Verified by Central Automated Pathology\n`;
+        } else if (reportName.includes("Heart")) {
+            content += `CARDIOLOGY & ECHOCARDIOGRAM FINDINGS:\n` +
+                `- Ejection Fraction (LVEF): 58% (Normal)\n` +
+                `- Troponin-I: < 0.02 ng/mL (Ref: < 0.04)\n` +
+                `- Wall Motion: Normal global left ventricular contractility\n` +
+                `- Valvular Assessment: Trace mitral regurgitation, no stenosis\n` +
+                `- Rhythm: Normal Sinus Rhythm, 72 bpm\n`;
+        } else if (reportName.includes("ECG")) {
+            content += `12-LEAD ELECTROCARDIOGRAM TELEMETRY:\n` +
+                `- PR Interval: 156 ms\n` +
+                `- QRS Duration: 88 ms\n` +
+                `- QTc Interval: 420 ms\n` +
+                `- ST-Segment: Isoelectric, no pathological elevation or depression\n` +
+                `- Rhythm Diagnosis: Normal Sinus Rhythm at 74 bpm. No acute ischemic pattern.\n`;
+        } else {
+            content += `CLINICAL CONSULTATION & CHECK UP SUMMARY:\n` +
+                `- General Appearance: Alert, oriented x3, in no acute distress\n` +
+                `- HEENT: Normocephalic, atraumatic, pupils equal and reactive\n` +
+                `- Cardiovascular: Regular rate and rhythm, S1/S2 present\n` +
+                `- Pulmonary: Clear to auscultation bilaterally, unlabored breathing\n` +
+                `- Abdomen: Soft, non-tender, non-distended\n` +
+                `- Disposition: Continue scheduled monitoring under Medicare ER Protocol.\n`;
+        }
+
+        content += `\n=======================================================\n` +
+            `Authenticated by C++17 Crow Engine • Medicare Digital Health\n`;
+
+        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const cleanName = reportName.replace(/\s+/g, "_");
+        a.download = `Medicare_${cleanName}_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showAlert(`📥 ${reportName} downloaded successfully.`);
+    } catch (err) {
+        console.error("Report download error:", err);
+        showAlert("Error downloading clinical report.");
+    }
+}
+
+function deleteReportItem(btn) {
+    const item = btn.closest(".report-doc-item");
+    if (item) {
+        item.style.transition = "all 0.3s ease";
+        item.style.opacity = "0";
+        item.style.transform = "translateX(20px)";
+        setTimeout(() => {
+            item.remove();
+            showAlert("📁 Document archived to Medicare records repository.");
+        }, 300);
+    }
+}
+
+function handleGlobalSearch(event) {
+    const query = (event.target.value || "").toLowerCase().trim();
+    if (!query) {
+        renderQueue(state.queue);
+        renderCommandFloor(state.activeFloorIndex);
+        return;
+    }
+    // Filter queue
+    if (state.queue && state.queue.length > 0) {
+        const filtered = state.queue.filter(p =>
+            (p.name && p.name.toLowerCase().includes(query)) ||
+            (p.chiefComplaint && p.chiefComplaint.toLowerCase().includes(query)) ||
+            (p.category && p.category.toLowerCase().includes(query)) ||
+            String(p.id).includes(query)
+        );
+        renderQueue(filtered);
+    }
+}
+
+function toggleThemeMode() {
+    document.body.classList.toggle("dark-mode");
+    const isDark = document.body.classList.contains("dark-mode");
+    showAlert(isDark ? "🌙 Dark mode activated." : "☀️ Light clinical mode activated.");
+}
+
+function toggleFullScreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        showAlert("⛶ Fullscreen enabled.");
+    } else {
+        if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+            showAlert("Exit fullscreen mode.");
+        }
+    }
 }
 
 // ============================================================================

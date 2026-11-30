@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hospital Emergency Command Center & Clinical Architecture</title>
+    <title>Medicare - Hospital Command Center & Clinical Dashboard</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,30 +12,32 @@
 <body class="app-layout">
 
     <!-- =================================================================== -->
-    <!-- DEDICATED LEFT NAVIGATION BAR                                       -->
+    <!-- DEDICATED LEFT NAVIGATION BAR (CLEAN & DECREASED AS REQUESTED)      -->
     <!-- =================================================================== -->
     <aside class="app-sidebar">
-        <!-- Hospital Branding -->
+        <!-- Hospital Branding: Exact Medicare Logo -->
         <div class="sidebar-brand">
             <div class="brand-symbol">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2v20M2 12h20"/>
+                <!-- Teal heart/house medical logo -->
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                    <path d="M12 9v6M9 12h6"/>
                 </svg>
             </div>
             <div class="brand-info">
-                <div class="brand-name">HOSPITAL SYSTEM</div>
-                <div class="brand-tag">Clinical Command Center</div>
+                <div class="brand-name">Medicare</div>
+                <div class="brand-tag">Hospital System</div>
             </div>
         </div>
 
         <!-- Role Profile Card & Session Switcher -->
-        <div class="sidebar-user-card" onclick="openLoginModal()">
-            <div class="user-avatar" id="sidebar-user-avatar">AD</div>
+        <div class="sidebar-user-card" onclick="openLoginModal()" title="Click to Switch Role">
+            <div class="user-avatar" id="sidebar-user-avatar">JH</div>
             <div class="user-meta">
-                <div class="user-name" id="sidebar-user-name">Administrator</div>
+                <div class="user-name" id="sidebar-user-name">Jhon (Admin)</div>
                 <div class="user-role-badge" id="sidebar-user-role">
-                    <span class="dot dot-slate"></span>
-                    <span id="sidebar-role-label">ADMIN PORTAL</span>
+                    <span class="dot dot-ready"></span>
+                    <span id="sidebar-role-label">HOSPITAL ADMIN</span>
                 </div>
             </div>
             <button class="user-switch-btn" title="Switch Role / Log In">
@@ -43,46 +45,44 @@
             </button>
         </div>
 
-        <!-- Navigation Menus -->
+        <!-- Decreased & Clean Navigation Menu -->
         <nav class="sidebar-nav">
-            <div class="nav-section-label">OPERATIONS</div>
+            <div class="nav-section-label">DASHBOARD</div>
 
-            <button class="nav-item active" id="nav-command" onclick="switchView('command')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                <span>Command Center</span>
+            <!-- 1. Exact Hospital Dashboard from Image -->
+            <button class="nav-item active" id="nav-dashboard" onclick="switchView('dashboard')">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                <span>Dashboard</span>
+                <span class="nav-badge-pill">Live</span>
             </button>
 
-            <button class="nav-item" id="nav-floors" onclick="switchView('floors')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9h1M9 13h1M9 17h1"></path></svg>
-                <span>Floors & Cabins</span>
+            <div class="nav-section-label">MANAGEMENT</div>
+
+            <!-- 2. Patients (Live Triage Queue, 2D Floor Bay Allocation, Clinical Dossier) -->
+            <button class="nav-item" id="nav-patients" onclick="switchView('patients')">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Patients</span>
+                <svg class="nav-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
 
+            <!-- 3. Doctors (On-Duty Directory & Working Shifts) -->
             <button class="nav-item" id="nav-doctors" onclick="switchView('doctors')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                <span>Doctors & Roster</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <span>Doctors</span>
+                <svg class="nav-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
 
-            <div class="nav-section-label">CLINICAL & GOVERNANCE</div>
-
-            <button class="nav-item" id="nav-diseases" onclick="switchView('diseases')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-                <span>Disease Taxonomy</span>
-            </button>
-
-            <button class="nav-item" id="nav-report" onclick="switchView('report')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                <span>Clinical Audit Report</span>
-            </button>
-
-            <button class="nav-item" id="nav-admin" onclick="switchView('admin')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                <span>Facility Settings</span>
+            <!-- 4. Hospital Settings (All Floor Settings, Cabins Count, Section Allocation, Maintenance) -->
+            <button class="nav-item" id="nav-settings" onclick="switchView('settings')">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <span>Hospital Settings</span>
+                <svg class="nav-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
         </nav>
 
         <!-- Quick Launch Actions in Sidebar -->
         <div class="sidebar-quick-actions">
-            <button class="btn btn-primary btn-block" onclick="openRegisterModal()">
+            <button class="btn btn-teal btn-block" onclick="openRegisterModal()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 Register Patient
             </button>
@@ -110,15 +110,20 @@
     <!-- MAIN WORKSPACE                                                      -->
     <!-- =================================================================== -->
     <div class="app-main">
-        <!-- Top Minimalist Utility Bar -->
+        <!-- Top Medicare Header matching image -->
         <header class="app-topbar">
-            <div class="topbar-breadcrumbs">
-                <span class="crumb-root">HOSPITAL</span>
-                <span class="crumb-sep">/</span>
-                <span class="crumb-current" id="topbar-title">Command Center</span>
+            <!-- Left: Menu hamburger & Search Input -->
+            <div class="topbar-left-group">
+                <button class="topbar-icon-btn" title="Toggle Sidebar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+                <div class="topbar-search-box">
+                    <input type="text" placeholder="Search" id="global-search-input" oninput="handleGlobalSearch(event)">
+                    <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </div>
             </div>
 
-            <!-- Global Minimalist KPI Ticker -->
+            <!-- Global KPI Ticker -->
             <div class="topbar-kpis">
                 <div class="kpi-chip">
                     <span class="kpi-chip-label">WAITING:</span>
@@ -138,17 +143,30 @@
                 </div>
             </div>
 
-            <!-- Topbar Actions -->
-            <div class="topbar-actions">
-                <button class="btn btn-outline btn-sm" onclick="autoAdmitRank1()">
-                    Auto-Admit #1
+            <!-- Right: Exact Utility Icons from Image (Dark, Bell, Chat, Flag, Fullscreen, Settings, Avatar) -->
+            <div class="topbar-right-group">
+                <button class="topbar-icon-btn" title="Dark / Light Mode" onclick="toggleThemeMode()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                 </button>
-                <button class="btn btn-outline btn-sm" onclick="triggerDeterioration()">
-                    Crash Sim
+                <button class="topbar-icon-btn has-badge" title="Notifications" onclick="showAlert('🔔 System operational: 5 Floors, 16 Cabins, 7 Specialists active')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    <span class="topbar-badge-dot"></span>
                 </button>
-                <button class="btn btn-outline btn-sm" onclick="loadDemoCases()">
-                    Load 7 Demo Cases
+                <button class="topbar-icon-btn" title="Messages" onclick="showAlert('💬 Clinical triage chat online')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                 </button>
+                <div class="topbar-flag-badge" title="Region: US / International Standard">
+                    <span>🇺🇸</span>
+                </div>
+                <button class="topbar-icon-btn" title="Toggle Fullscreen" onclick="toggleFullScreen()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                </button>
+                <button class="topbar-icon-btn" title="Hospital Settings" onclick="switchView('settings')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+                </button>
+                <div class="topbar-doctor-avatar" onclick="openLoginModal()" title="Dr. Jhon / Administrator">
+                    <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=100&auto=format&fit=crop&q=80" alt="Avatar">
+                </div>
             </div>
         </header>
 
@@ -162,11 +180,433 @@
         </div>
 
         <!-- =============================================================== -->
-        <!-- VIEW 1: LIVE COMMAND CENTER (3-Column Layout)                   -->
+        <!-- VIEW 1: EXACT MEDICARE HOSPITAL DASHBOARD (DEFAULT VIEW)        -->
         <!-- =============================================================== -->
-        <main class="page-view active" id="view-command">
+        <main class="page-view active" id="view-dashboard">
+            <div class="dashboard-scroll-wrap">
+                <!-- Greeting Header Banner -->
+                <div class="dashboard-banner-row">
+                    <div class="banner-greeting">
+                        <h2>Welcome Back, Jhon! <span class="wave-emoji">👋</span></h2>
+                        <p class="banner-subtext">Latest updates for last 7 days. <a href="javascript:void(0)" onclick="switchView('patients')">Check Now</a></p>
+                    </div>
+                    <div class="banner-actions">
+                        <div class="custom-select-wrap">
+                            <select class="select-pill" id="dashboard-timeframe" onchange="updateDashboardCharts(this.value)">
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="today">Today</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-teal btn-import" onclick="loadDemoCases()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            <span>Import</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Top Grid: 4 Stat Cards (Left) + Visitors Card (Right) -->
+                <div class="dashboard-top-grid">
+                    <!-- Left: 2x2 Stat Cards -->
+                    <div class="stats-2x2-grid">
+                        <!-- Stat Card 1: Total Patients -->
+                        <div class="med-stat-card">
+                            <div class="med-card-header">
+                                <span class="stat-card-title">Total Patients</span>
+                                <button class="btn-card-link" onclick="switchView('patients')">View Details</button>
+                            </div>
+                            <div class="stat-metric-row">
+                                <div class="stat-icon-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                </div>
+                                <div class="stat-number-wrap">
+                                    <span class="stat-big-num" id="stat-dash-patients">2,015</span>
+                                    <span class="badge-growth-green">+125</span>
+                                </div>
+                            </div>
+                            <div class="stat-card-sub">10% Increas Patients This Week.</div>
+                            <!-- Teal Curved Sparkline -->
+                            <div class="sparkline-wrap">
+                                <svg class="sparkline-svg" viewBox="0 0 260 55">
+                                    <path d="M 0 42 C 30 45, 50 15, 80 30 C 110 45, 130 10, 160 22 C 190 35, 210 5, 240 18 C 250 22, 255 20, 260 15" fill="none" stroke="#00C2CB" stroke-width="3" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat Card 2: Total Rooms -->
+                        <div class="med-stat-card">
+                            <div class="med-card-header">
+                                <span class="stat-card-title">Total Rooms</span>
+                                <button class="btn-card-link" onclick="switchView('settings')">View Details</button>
+                            </div>
+                            <div class="stat-metric-row">
+                                <div class="stat-icon-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9h1M9 13h1M9 17h1"></path></svg>
+                                </div>
+                                <div class="stat-number-wrap">
+                                    <span class="stat-big-num" id="stat-dash-rooms">800</span>
+                                    <span class="badge-growth-green">+15</span>
+                                </div>
+                            </div>
+                            <div class="stat-card-sub"><span id="stat-dash-rooms-sub">2000 Available Bed Capacity.</span></div>
+                            <!-- Teal Bar Chart Sparkline -->
+                            <div class="sparkline-wrap">
+                                <svg class="sparkline-svg" viewBox="0 0 260 50">
+                                    <rect x="15" y="32" width="12" height="18" rx="2" fill="#00C2CB"/>
+                                    <rect x="45" y="26" width="12" height="24" rx="2" fill="#00C2CB"/>
+                                    <rect x="75" y="16" width="12" height="34" rx="2" fill="#00C2CB"/>
+                                    <rect x="105" y="10" width="12" height="40" rx="2" fill="#00C2CB"/>
+                                    <rect x="135" y="18" width="12" height="32" rx="2" fill="#00C2CB"/>
+                                    <rect x="165" y="24" width="12" height="26" rx="2" fill="#00C2CB"/>
+                                    <rect x="195" y="8" width="12" height="42" rx="2" fill="#00C2CB"/>
+                                    <rect x="225" y="14" width="12" height="36" rx="2" fill="#00C2CB"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat Card 3: Appointment -->
+                        <div class="med-stat-card">
+                            <div class="med-card-header">
+                                <span class="stat-card-title">Appointment</span>
+                                <button class="btn-card-link" onclick="switchView('patients')">View Details</button>
+                            </div>
+                            <div class="stat-metric-row">
+                                <div class="stat-icon-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                </div>
+                                <div class="stat-number-wrap">
+                                    <span class="stat-big-num" id="stat-dash-appts">500</span>
+                                    <span class="badge-growth-green">+200</span>
+                                </div>
+                            </div>
+                            <div class="stat-card-sub">20% Increased in This Week.</div>
+                            <!-- Dense Cyan Bars Sparkline -->
+                            <div class="sparkline-wrap">
+                                <svg class="sparkline-svg" viewBox="0 0 260 50">
+                                    <rect x="8" y="28" width="6" height="22" rx="2" fill="#00C2CB"/>
+                                    <rect x="22" y="22" width="6" height="28" rx="2" fill="#00C2CB"/>
+                                    <rect x="36" y="32" width="6" height="18" rx="2" fill="#00C2CB"/>
+                                    <rect x="50" y="16" width="6" height="34" rx="2" fill="#00C2CB"/>
+                                    <rect x="64" y="25" width="6" height="25" rx="2" fill="#00C2CB"/>
+                                    <rect x="78" y="10" width="6" height="40" rx="2" fill="#00C2CB"/>
+                                    <rect x="92" y="18" width="6" height="32" rx="2" fill="#00C2CB"/>
+                                    <rect x="106" y="30" width="6" height="20" rx="2" fill="#00C2CB"/>
+                                    <rect x="120" y="12" width="6" height="38" rx="2" fill="#00C2CB"/>
+                                    <rect x="134" y="22" width="6" height="28" rx="2" fill="#00C2CB"/>
+                                    <rect x="148" y="15" width="6" height="35" rx="2" fill="#00C2CB"/>
+                                    <rect x="162" y="8" width="6" height="42" rx="2" fill="#00C2CB"/>
+                                    <rect x="176" y="20" width="6" height="30" rx="2" fill="#00C2CB"/>
+                                    <rect x="190" y="26" width="6" height="24" rx="2" fill="#00C2CB"/>
+                                    <rect x="204" y="14" width="6" height="36" rx="2" fill="#00C2CB"/>
+                                    <rect x="218" y="20" width="6" height="30" rx="2" fill="#00C2CB"/>
+                                    <rect x="232" y="10" width="6" height="40" rx="2" fill="#00C2CB"/>
+                                    <rect x="246" y="18" width="6" height="32" rx="2" fill="#00C2CB"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat Card 4: Surgery -->
+                        <div class="med-stat-card">
+                            <div class="med-card-header">
+                                <span class="stat-card-title">Surgery</span>
+                                <button class="btn-card-link" onclick="switchView('patients')">View Details</button>
+                            </div>
+                            <div class="stat-metric-row">
+                                <div class="stat-icon-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                                </div>
+                                <div class="stat-number-wrap">
+                                    <span class="stat-big-num" id="stat-dash-surgery">10</span>
+                                    <span class="badge-growth-green">+5</span>
+                                </div>
+                            </div>
+                            <div class="stat-card-sub">5 Surgeries scheduled Today</div>
+                            <!-- Surgery Progress Bar Track -->
+                            <div class="progress-bar-wrap">
+                                <div class="progress-track">
+                                    <div class="progress-fill-teal" style="width: 52%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Large Visitors Chart Card -->
+                    <div class="med-chart-card visitors-card">
+                        <div class="med-card-header">
+                            <span class="stat-card-title">Visitors</span>
+                            <div class="custom-select-wrap">
+                                <select class="select-pill-sm">
+                                    <option>Weekly</option>
+                                    <option>Monthly</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="visitors-headline-row">
+                            <div class="stat-metric-row">
+                                <div class="stat-icon-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                                </div>
+                                <div class="stat-number-wrap">
+                                    <span class="stat-big-num">2,15,025</span>
+                                    <span class="badge-growth-green">+1,415</span>
+                                </div>
+                            </div>
+                            <div class="visitors-legend">
+                                <span class="legend-box male"><span class="color-sq sq-cyan"></span> Male</span>
+                                <span class="legend-box female"><span class="color-sq sq-teal"></span> Female</span>
+                            </div>
+                        </div>
+
+                        <!-- Bar Chart Mon-Sun matching image -->
+                        <div class="visitors-barchart-container">
+                            <svg class="barchart-svg" viewBox="0 0 440 220" preserveAspectRatio="none">
+                                <!-- Mon -->
+                                <rect x="30" y="140" width="12" height="60" rx="3" fill="#38BDF8"/>
+                                <rect x="46" y="90" width="12" height="110" rx="3" fill="#00C2CB"/>
+
+                                <!-- Tue -->
+                                <rect x="85" y="150" width="12" height="50" rx="3" fill="#38BDF8"/>
+                                <rect x="101" y="110" width="12" height="90" rx="3" fill="#00C2CB"/>
+
+                                <!-- Wed -->
+                                <rect x="140" y="170" width="12" height="30" rx="3" fill="#38BDF8"/>
+                                <rect x="156" y="80" width="12" height="120" rx="3" fill="#00C2CB"/>
+
+                                <!-- Thu -->
+                                <rect x="195" y="110" width="12" height="90" rx="3" fill="#38BDF8"/>
+                                <rect x="211" y="60" width="12" height="140" rx="3" fill="#00C2CB"/>
+
+                                <!-- Fri -->
+                                <rect x="250" y="100" width="12" height="100" rx="3" fill="#38BDF8"/>
+                                <rect x="266" y="30" width="12" height="170" rx="3" fill="#00C2CB"/>
+
+                                <!-- Sat -->
+                                <rect x="305" y="120" width="12" height="80" rx="3" fill="#38BDF8"/>
+                                <rect x="321" y="45" width="12" height="155" rx="3" fill="#00C2CB"/>
+
+                                <!-- Sun -->
+                                <rect x="360" y="105" width="12" height="95" rx="3" fill="#38BDF8"/>
+                                <rect x="376" y="70" width="12" height="130" rx="3" fill="#00C2CB"/>
+
+                                <!-- Baseline -->
+                                <line x1="20" y1="200" x2="420" y2="200" stroke="#F1F5F9" stroke-width="2"/>
+                            </svg>
+                            <div class="barchart-x-labels">
+                                <span>Mon</span>
+                                <span>Tue</span>
+                                <span>Wed</span>
+                                <span>Thu</span>
+                                <span>Fri</span>
+                                <span>Sat</span>
+                                <span>Sun</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Bottom Grid: Reports & Document (Left) + Patients Status (Right) -->
+                <div class="dashboard-bottom-grid">
+                    <!-- Left: Reports & Document Card -->
+                    <div class="med-card reports-card">
+                        <div class="med-card-header">
+                            <span class="stat-card-title">Reports &amp; Document</span>
+                            <div class="custom-select-wrap">
+                                <select class="select-pill-sm">
+                                    <option>Today</option>
+                                    <option>Weekly</option>
+                                    <option>Monthly</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="reports-doc-list">
+                            <!-- Blood Report -->
+                            <div class="report-doc-item">
+                                <div class="doc-icon-badge badge-teal">W</div>
+                                <div class="doc-item-meta">
+                                    <div class="doc-item-title">Blood Report</div>
+                                    <div class="doc-item-size">5kb &bull; Hematology Panel</div>
+                                </div>
+                                <div class="doc-item-actions">
+                                    <button class="doc-act-btn" title="Download Blood Report" onclick="downloadReportItem('Blood Report')">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    </button>
+                                    <button class="doc-act-btn text-muted" title="Archive" onclick="deleteReportItem(this)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Heart Report -->
+                            <div class="report-doc-item">
+                                <div class="doc-icon-badge badge-coral">PDF</div>
+                                <div class="doc-item-meta">
+                                    <div class="doc-item-title">Heart Report</div>
+                                    <div class="doc-item-size">15kb &bull; Echocardiogram &amp; Troponin</div>
+                                </div>
+                                <div class="doc-item-actions">
+                                    <button class="doc-act-btn" title="Download Heart Report" onclick="downloadReportItem('Heart Report')">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    </button>
+                                    <button class="doc-act-btn text-muted" title="Archive" onclick="deleteReportItem(this)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- ECG Report -->
+                            <div class="report-doc-item">
+                                <div class="doc-icon-badge badge-green">PDF</div>
+                                <div class="doc-item-meta">
+                                    <div class="doc-item-title">ECG Report</div>
+                                    <div class="doc-item-size">25kb &bull; 12-Lead Rhythm Telemetry</div>
+                                </div>
+                                <div class="doc-item-actions">
+                                    <button class="doc-act-btn" title="Download ECG Report" onclick="downloadReportItem('ECG Report')">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    </button>
+                                    <button class="doc-act-btn text-muted" title="Archive" onclick="deleteReportItem(this)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Check Up Report -->
+                            <div class="report-doc-item">
+                                <div class="doc-icon-badge badge-blue">DOC</div>
+                                <div class="doc-item-meta">
+                                    <div class="doc-item-title">Check Up Report</div>
+                                    <div class="doc-item-size">8kb &bull; General Consultation</div>
+                                </div>
+                                <div class="doc-item-actions">
+                                    <button class="doc-act-btn" title="Download Check Up Report" onclick="downloadReportItem('Check Up Report')">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    </button>
+                                    <button class="doc-act-btn text-muted" title="Archive" onclick="deleteReportItem(this)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Clinical Audit TXT -->
+                            <div class="report-doc-item">
+                                <div class="doc-icon-badge badge-indigo">TXT</div>
+                                <div class="doc-item-meta">
+                                    <div class="doc-item-title">Clinical Audit Report</div>
+                                    <div class="doc-item-size">12kb &bull; C++ Serialized Log</div>
+                                </div>
+                                <div class="doc-item-actions">
+                                    <button class="doc-act-btn" title="Download Audit Report" onclick="downloadAuditTxtFile()">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    </button>
+                                    <button class="doc-act-btn text-muted" title="View Report" onclick="switchView('patients')">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Patients Status Multi-Bar Chart -->
+                    <div class="med-card patients-status-card">
+                        <div class="med-card-header">
+                            <span class="stat-card-title">Patients Status</span>
+                            <div class="custom-select-wrap">
+                                <select class="select-pill-sm">
+                                    <option>Weekly</option>
+                                    <option>Monthly</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="status-headline-row">
+                            <div class="stat-metric-row">
+                                <div class="stat-icon-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                                </div>
+                                <div class="stat-number-wrap">
+                                    <span class="stat-big-num">1,05,145</span>
+                                    <span class="badge-growth-green">+1,102</span>
+                                </div>
+                            </div>
+                            <div class="status-legend">
+                                <span class="legend-box"><span class="color-sq sq-coral"></span> Patient In</span>
+                                <span class="legend-box"><span class="color-sq sq-teal"></span> Patient Out</span>
+                                <span class="legend-box"><span class="color-sq sq-cyan"></span> Discharged</span>
+                                <span class="legend-box"><span class="color-sq sq-green"></span> Emergency</span>
+                            </div>
+                        </div>
+
+                        <!-- 4-Bar Multi Chart Mon-Sun matching image -->
+                        <div class="patients-barchart-container">
+                            <svg class="barchart-svg" viewBox="0 0 460 210" preserveAspectRatio="none">
+                                <!-- Baseline -->
+                                <line x1="20" y1="190" x2="440" y2="190" stroke="#F1F5F9" stroke-width="2"/>
+
+                                <!-- Mon (4 bars) -->
+                                <rect x="30" y="80" width="8" height="110" rx="2" fill="#F87171"/>
+                                <rect x="40" y="110" width="8" height="80" rx="2" fill="#2DD4BF"/>
+                                <rect x="50" y="130" width="8" height="60" rx="2" fill="#38BDF8"/>
+                                <rect x="60" y="150" width="8" height="40" rx="2" fill="#34D399"/>
+
+                                <!-- Tue -->
+                                <rect x="88" y="95" width="8" height="95" rx="2" fill="#F87171"/>
+                                <rect x="98" y="125" width="8" height="65" rx="2" fill="#2DD4BF"/>
+                                <rect x="108" y="140" width="8" height="50" rx="2" fill="#38BDF8"/>
+                                <rect x="118" y="160" width="8" height="30" rx="2" fill="#34D399"/>
+
+                                <!-- Wed -->
+                                <rect x="146" y="110" width="8" height="80" rx="2" fill="#F87171"/>
+                                <rect x="156" y="100" width="8" height="90" rx="2" fill="#2DD4BF"/>
+                                <rect x="166" y="135" width="8" height="55" rx="2" fill="#38BDF8"/>
+                                <rect x="176" y="145" width="8" height="45" rx="2" fill="#34D399"/>
+
+                                <!-- Thu -->
+                                <rect x="204" y="85" width="8" height="105" rx="2" fill="#F87171"/>
+                                <rect x="214" y="115" width="8" height="75" rx="2" fill="#2DD4BF"/>
+                                <rect x="224" y="130" width="8" height="60" rx="2" fill="#38BDF8"/>
+                                <rect x="234" y="155" width="8" height="35" rx="2" fill="#34D399"/>
+
+                                <!-- Fri -->
+                                <rect x="262" y="120" width="8" height="70" rx="2" fill="#F87171"/>
+                                <rect x="272" y="135" width="8" height="55" rx="2" fill="#2DD4BF"/>
+                                <rect x="282" y="145" width="8" height="45" rx="2" fill="#38BDF8"/>
+                                <rect x="292" y="165" width="8" height="25" rx="2" fill="#34D399"/>
+
+                                <!-- Sat -->
+                                <rect x="320" y="70" width="8" height="120" rx="2" fill="#F87171"/>
+                                <rect x="330" y="90" width="8" height="100" rx="2" fill="#2DD4BF"/>
+                                <rect x="340" y="120" width="8" height="70" rx="2" fill="#38BDF8"/>
+                                <rect x="350" y="140" width="8" height="50" rx="2" fill="#34D399"/>
+
+                                <!-- Sun -->
+                                <rect x="378" y="60" width="8" height="130" rx="2" fill="#F87171"/>
+                                <rect x="388" y="80" width="8" height="110" rx="2" fill="#2DD4BF"/>
+                                <rect x="398" y="115" width="8" height="75" rx="2" fill="#38BDF8"/>
+                                <rect x="408" y="135" width="8" height="55" rx="2" fill="#34D399"/>
+                            </svg>
+                            <div class="barchart-x-labels">
+                                <span>Mon</span>
+                                <span>Tue</span>
+                                <span>Wed</span>
+                                <span>Thu</span>
+                                <span>Fri</span>
+                                <span>Sat</span>
+                                <span>Sun</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: PATIENTS (LIVE TRIAGE & CLINICAL COMMAND CENTER)         -->
+        <!-- =============================================================== -->
+        <main class="page-view" id="view-patients">
             <div class="command-grid-layout">
-                <!-- Column 1: Live Priority Triage Queue -->
+                <!-- Column 1: Live Priority Triage Queue (Strict Two-Color + Red Dot) -->
                 <section class="panel queue-section">
                     <div class="panel-header">
                         <div>
@@ -316,17 +756,6 @@
                             </div>
                         </div>
 
-                        <!-- Vitals Physiological Trend History (Time-Series) -->
-                        <div class="dossier-card">
-                            <div class="card-section-title">
-                                <span>PHYSIOLOGICAL TREND TRAJECTORY (-20m to 0m)</span>
-                                <span class="trend-meta mono">5 Checkpoints</span>
-                            </div>
-                            <div class="trend-timeline-grid" id="dossier-trends-container">
-                                <!-- Populated dynamically -->
-                            </div>
-                        </div>
-
                         <!-- Specialized Subclass Properties -->
                         <div class="dossier-card" id="special-subclass-card">
                             <div class="card-section-title">SPECIALTY CLINICAL INDICATORS (HIERARCHICAL OOP)</div>
@@ -350,7 +779,7 @@
                             </div>
                         </div>
 
-                        <!-- Clinical Decision Support (CDSS): Evidence-Based Care Pathways -->
+                        <!-- Clinical Decision Support (CDSS) -->
                         <div class="dossier-card">
                             <div class="card-section-title">
                                 <span id="cdss-protocol-title">CLINICAL CARE PATHWAY & PROTOCOL MILESTONES</span>
@@ -358,11 +787,11 @@
                             </div>
                             <p class="cdss-subtitle">Interactive guideline milestones backed by polymorphic C++ algorithms. Click any item to check.</p>
                             <div class="cdss-protocol-list" id="cdss-protocol-list">
-                                <!-- Populated dynamically with checkable milestones -->
+                                <!-- Populated dynamically -->
                             </div>
                         </div>
 
-                        <!-- Weight-Based Emergency Pharmacology & Broselow Dosing -->
+                        <!-- Emergency Pharmacology -->
                         <div class="dossier-card">
                             <div class="card-section-title">
                                 <span>EMERGENCY PHARMACOLOGY & WEIGHT-BASED DOSING</span>
@@ -386,7 +815,7 @@
                             </div>
                         </div>
 
-                        <!-- STAT Diagnostic Labs & Running Bill -->
+                        <!-- STAT Diagnostics -->
                         <div class="dossier-card">
                             <div class="card-section-title">
                                 <span>ORDER STAT DIAGNOSTIC LABS</span>
@@ -416,12 +845,12 @@
                             </div>
                         </div>
 
-                        <!-- Dossier Action Toolbar -->
+                        <!-- Dossier Actions -->
                         <div class="dossier-actions-bar">
                             <button class="btn btn-outline" id="btn-retriage-dossier" onclick="openRetriageModalForSelected()" disabled>
                                 🚨 Inject Crash Vitals
                             </button>
-                            <button class="btn btn-primary" id="btn-admit-dossier" onclick="admitSelectedPatient()" disabled>
+                            <button class="btn btn-teal" id="btn-admit-dossier" onclick="admitSelectedPatient()" disabled>
                                 🛏️ Admit to Recommended Bay
                             </button>
                         </div>
@@ -431,29 +860,7 @@
         </main>
 
         <!-- =============================================================== -->
-        <!-- VIEW 2: HOSPITAL FLOORS & CABINS FACILITY ARCHITECTURE           -->
-        <!-- =============================================================== -->
-        <main class="page-view" id="view-floors">
-            <div class="page-container">
-                <div class="page-header-row">
-                    <div>
-                        <h2>HOSPITAL FLOORS & CABINS ARCHITECTURE</h2>
-                        <p class="panel-subtitle">Comprehensive Facility Map &bull; Live Cabin Occupancy &bull; Section Allocation</p>
-                    </div>
-                    <button class="btn btn-outline btn-sm" onclick="openCabinConfigModal()">
-                        ⚙️ Configure Floor Cabins
-                    </button>
-                </div>
-
-                <!-- Floors Hierarchy Accordion/Cards -->
-                <div class="floors-container" id="floors-container">
-                    <!-- Populated dynamically via JS from /api/floors -->
-                </div>
-            </div>
-        </main>
-
-        <!-- =============================================================== -->
-        <!-- VIEW 3: DOCTORS DIRECTORY & DUTY ROSTER                         -->
+        <!-- VIEW 3: DOCTORS (SPECIALIST DIRECTORY & DUTY SHIFTS)            -->
         <!-- =============================================================== -->
         <main class="page-view" id="view-doctors">
             <div class="page-container">
@@ -462,7 +869,7 @@
                         <h2>SPECIALIST MEDICAL DIRECTORY & SHIFT ROSTER</h2>
                         <p class="panel-subtitle">On-Duty Physicians &bull; Working Hours &bull; Floor Assignment &bull; Contact Extensions</p>
                     </div>
-                    <button class="btn btn-outline btn-sm" onclick="openDoctorScheduleModal()">
+                    <button class="btn btn-teal btn-sm" onclick="openDoctorScheduleModal()">
                         📅 Update Duty Schedule
                     </button>
                 </div>
@@ -474,195 +881,23 @@
         </main>
 
         <!-- =============================================================== -->
-        <!-- VIEW 4: CLINICAL DISEASE TAXONOMY & CDSS GUIDE                  -->
+        <!-- VIEW 4: HOSPITAL SETTINGS (ALL FLOOR SETTINGS & CABIN CONTROLS)  -->
         <!-- =============================================================== -->
-        <main class="page-view" id="view-diseases">
+        <main class="page-view" id="view-settings">
             <div class="page-container">
                 <div class="page-header-row">
                     <div>
-                        <h2>CLINICAL DISEASE TAXONOMY & EMERGENCY PROTOCOLS</h2>
-                        <p class="panel-subtitle">8 Specialized Clinical Categories &bull; Evidence-Based Care Bundles &bull; Pharmacopeia</p>
-                    </div>
-                </div>
-
-                <div class="diseases-grid" id="diseases-grid">
-                    <!-- Populated dynamically via JS from /api/diseases -->
-                </div>
-            </div>
-        </main>
-
-        <!-- =============================================================== -->
-        <!-- VIEW 5: STRUCTURED CLINICAL AUDIT REPORT                        -->
-        <!-- =============================================================== -->
-        <main class="page-view" id="view-report">
-            <div class="page-container">
-                <div class="report-doc-header">
-                    <div class="report-header-left">
-                        <div class="report-hospital-title">CITY CENTRAL EMERGENCY HOSPITAL</div>
-                        <div class="report-doc-title">CLINICAL AUDIT & OCCUPANCY REPORT</div>
-                        <div class="report-meta-text">
-                            Automated Serialization &bull; C++17 <code>HospitalSystem</code> &bull; ESI v4 & NEWS2 Standard
-                        </div>
-                    </div>
-                    <div class="report-header-right">
-                        <div class="report-timestamp-badge">
-                            <span>REPORT TIME:</span>
-                            <strong class="mono" id="report-generated-time">--:--:--</strong>
-                        </div>
-                        <div class="report-actions-group">
-                            <button class="btn btn-primary btn-sm" onclick="printReportDocument()">
-                                🖨️ Print / Save PDF
-                            </button>
-                            <button class="btn btn-outline btn-sm" onclick="copyFormattedReportText()">
-                                📋 Copy Text
-                            </button>
-                            <button class="btn btn-outline btn-sm" onclick="downloadAuditTxtFile()">
-                                📥 Download TXT
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Executive KPI Cards -->
-                <div class="report-kpi-grid">
-                    <div class="report-kpi-card">
-                        <span class="report-kpi-label">TOTAL REGISTERED</span>
-                        <span class="report-kpi-num" id="rep-kpi-total">0</span>
-                        <span class="report-kpi-sub">Active Patients in ER</span>
-                    </div>
-                    <div class="report-kpi-card">
-                        <span class="report-kpi-label">CRITICAL RESUSCITATION</span>
-                        <span class="report-kpi-num" id="rep-kpi-critical">
-                            <span class="dot dot-red"></span> <span id="rep-kpi-critical-num">0</span>
-                        </span>
-                        <span class="report-kpi-sub">ESI Tier 1 & 2 Immediate</span>
-                    </div>
-                    <div class="report-kpi-card">
-                        <span class="report-kpi-label">CABIN UTILIZATION</span>
-                        <span class="report-kpi-num mono" id="rep-kpi-occupancy">0%</span>
-                        <span class="report-kpi-sub" id="rep-kpi-beds-detail">0 / 16 Cabins In Use</span>
-                    </div>
-                    <div class="report-kpi-card">
-                        <span class="report-kpi-label">SPECIALISTS ON DUTY</span>
-                        <span class="report-kpi-num mono" id="rep-kpi-docs">7 / 7</span>
-                        <span class="report-kpi-sub">Ready / Assigned</span>
-                    </div>
-                    <div class="report-kpi-card">
-                        <span class="report-kpi-label">DEPARTMENT REVENUE</span>
-                        <span class="report-kpi-num mono" id="rep-kpi-billing">$0.00</span>
-                        <span class="report-kpi-sub">Base Triage + STAT Labs</span>
-                    </div>
-                </div>
-
-                <!-- Section 1: Active Triage Queue Data Table -->
-                <div class="report-section-card">
-                    <div class="report-section-header">
-                        <div class="section-title-group">
-                            <span class="sec-number">SECTION 1</span>
-                            <h3>ACTIVE WAITING TRIAGE QUEUE (RANKED BY CLINICAL ACUITY)</h3>
-                        </div>
-                        <span class="badge-count mono" id="rep-queue-count">0 Patients</span>
-                    </div>
-                    <div class="report-table-responsive">
-                        <table class="report-table" id="report-queue-table">
-                            <thead>
-                                <tr>
-                                    <th>RANK</th>
-                                    <th>PATIENT ID & NAME</th>
-                                    <th>AGE / SEX</th>
-                                    <th>SPECIALTY SUBCLASS</th>
-                                    <th>CHIEF COMPLAINT</th>
-                                    <th>ACUITY TIER</th>
-                                    <th>NEWS2</th>
-                                    <th>VITALS (HR, BP, SpO2, RR, TEMP)</th>
-                                    <th>WAIT TIME</th>
-                                    <th>WARD</th>
-                                </tr>
-                            </thead>
-                            <tbody id="report-queue-tbody">
-                                <!-- Populated via JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Section 2: Hospital Cabins Occupancy Table -->
-                <div class="report-section-card">
-                    <div class="report-section-header">
-                        <div class="section-title-group">
-                            <span class="sec-number">SECTION 2</span>
-                            <h3>HOSPITAL CABIN OCCUPANCY, ASSIGNED SPECIALISTS & STAT LABS</h3>
-                        </div>
-                        <span class="badge-count mono" id="rep-beds-count">16 Cabins</span>
-                    </div>
-                    <div class="report-table-responsive">
-                        <table class="report-table" id="report-beds-table">
-                            <thead>
-                                <tr>
-                                    <th>CABIN ID</th>
-                                    <th>FLOOR & SECTION</th>
-                                    <th>OCCUPANCY</th>
-                                    <th>ADMITTED PATIENT</th>
-                                    <th>ATTENDING PHYSICIAN</th>
-                                    <th>ORDERED STAT DIAGNOSTICS</th>
-                                    <th>TOTAL BILL</th>
-                                </tr>
-                            </thead>
-                            <tbody id="report-beds-tbody">
-                                <!-- Populated via JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Section 3: Specialist Attending Coverage Table -->
-                <div class="report-section-card">
-                    <div class="report-section-header">
-                        <div class="section-title-group">
-                            <span class="sec-number">SECTION 3</span>
-                            <h3>ON-DUTY MEDICAL SPECIALISTS & SHIFT COVERAGE</h3>
-                        </div>
-                        <span class="badge-count mono">7 Specialists</span>
-                    </div>
-                    <div class="report-table-responsive">
-                        <table class="report-table" id="report-doctors-table">
-                            <thead>
-                                <tr>
-                                    <th>STAFF ID</th>
-                                    <th>DOCTOR NAME</th>
-                                    <th>SPECIALIZATION</th>
-                                    <th>SHIFT & WORKING HOURS</th>
-                                    <th>EXTENSION</th>
-                                    <th>STATUS</th>
-                                </tr>
-                            </thead>
-                            <tbody id="report-doctors-tbody">
-                                <!-- Populated via JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </main>
-
-        <!-- =============================================================== -->
-        <!-- VIEW 6: ADMIN FACILITY & FLOOR SETTINGS PANEL                   -->
-        <!-- =============================================================== -->
-        <main class="page-view" id="view-admin">
-            <div class="page-container">
-                <div class="page-header-row">
-                    <div>
-                        <h2>ADMINISTRATIVE FACILITY SETTINGS & CONFIGURATION</h2>
-                        <p class="panel-subtitle">Manage Floor Cabins &bull; Section Allocation &bull; System Audits</p>
+                        <h2>HOSPITAL SETTINGS & FLOOR ARCHITECTURE</h2>
+                        <p class="panel-subtitle">Configure Hospital Floors, Cabins per Section, Maintenance Status &amp; Infrastructure</p>
                     </div>
                     <span class="admin-badge">ADMINISTRATOR PRIVILEGES ACTIVE</span>
                 </div>
 
-                <div class="admin-grid-layout">
-                    <!-- Left: Floor Cabins Config Form -->
+                <!-- Section 1: Floor & Cabin Configurator Form -->
+                <div class="admin-grid-layout" style="margin-bottom: 20px;">
                     <div class="admin-card">
-                        <h3>🏢 FLOOR & CABIN ARCHITECTURE CONFIGURATOR</h3>
-                        <p class="panel-subtitle" style="margin-bottom:14px;">Add, remove, or toggle maintenance for cabins on any floor.</p>
+                        <h3>🏢 FLOOR &amp; CABIN ARCHITECTURE CONFIGURATOR</h3>
+                        <p class="panel-subtitle" style="margin-bottom:14px;">Add, remove, or toggle maintenance hold for cabins on any floor.</p>
 
                         <form id="cabin-config-form" onsubmit="handleCabinConfigSubmit(event)">
                             <div class="form-group" style="margin-bottom:12px;">
@@ -696,13 +931,13 @@
                                 </select>
                             </div>
 
-                            <button type="submit" class="btn btn-primary btn-block">Execute Cabin Configuration</button>
+                            <button type="submit" class="btn btn-teal btn-block">Execute Cabin Configuration</button>
                         </form>
                     </div>
 
                     <!-- Right: Quick Facilities Directory & System Log -->
                     <div class="admin-card">
-                        <h3>📋 FACILITY INVENTORY & STATUS LOG</h3>
+                        <h3>📋 FACILITY INVENTORY &amp; STATUS LOG</h3>
                         <p class="panel-subtitle" style="margin-bottom:14px;">Real-time infrastructure summary serialized by C++ engine.</p>
                         
                         <div class="admin-stat-summary" id="admin-facility-stats">
@@ -714,6 +949,20 @@
                             <div class="log-entry mono">[CONFIG] 5 Multi-Floor Infrastructure profiles loaded.</div>
                             <div class="log-entry mono">[ROSTER] 7 Specialist physicians active on duty roster.</div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Full Multi-Floor Facility Architecture & Interactive Blueprint -->
+                <div class="settings-floors-section">
+                    <div class="page-header-row" style="margin-bottom:12px;">
+                        <div>
+                            <h3>HOSPITAL FACILITY BLUEPRINT ACROSS ALL FLOORS</h3>
+                            <p class="panel-subtitle">Comprehensive Map of All 5 Floors &bull; Live Occupancy &bull; Cabins Status</p>
+                        </div>
+                    </div>
+
+                    <div class="floors-container" id="floors-container">
+                        <!-- Populated dynamically via JS from /api/floors -->
                     </div>
                 </div>
             </div>
@@ -729,7 +978,7 @@
         <div class="modal-box">
             <div class="modal-header">
                 <div>
-                    <h3>PORTAL ROLE LOGIN & SESSION SWITCHER</h3>
+                    <h3>PORTAL ROLE LOGIN &amp; SESSION SWITCHER</h3>
                     <p class="modal-subtitle">Authenticate Role-Based Access Control (RBAC)</p>
                 </div>
                 <button class="modal-close-btn" onclick="closeModal('login-modal')">&times;</button>
@@ -739,8 +988,8 @@
                     <label class="role-card-option">
                         <input type="radio" name="auth-role" value="admin" checked>
                         <div class="role-card-inner">
-                            <strong>ADMINISTRATOR</strong>
-                            <small>Floor & Cabin Settings, Shift Scheduler, Taxonomy</small>
+                            <strong>ADMINISTRATOR (JHON)</strong>
+                            <small>Floor &amp; Cabin Settings, Shift Scheduler, System Audit</small>
                         </div>
                     </label>
                     <label class="role-card-option">
@@ -761,7 +1010,7 @@
 
                 <div class="form-group" style="margin-bottom:12px;">
                     <label>Username</label>
-                    <input type="text" id="login-username" value="admin" required>
+                    <input type="text" id="login-username" value="Jhon" required>
                 </div>
                 <div class="form-group" style="margin-bottom:16px;">
                     <label>Password</label>
@@ -770,7 +1019,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="closeModal('login-modal')">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Authenticate Session</button>
+                    <button type="submit" class="btn btn-teal">Authenticate Session</button>
                 </div>
             </form>
         </div>
@@ -814,8 +1063,8 @@
                             <option value="Cardiac">Cardiovascular (CardiacPatient - STEMI/NSTEMI)</option>
                             <option value="Trauma">Polytrauma (TraumaPatient - Hemorrhage/TBI)</option>
                             <option value="Pediatric">Pediatrics (PediatricPatient - Croup/Broselow)</option>
-                            <option value="Neurology">Neurology & Stroke (NeurologyPatient - tPA/NIHSS)</option>
-                            <option value="Respiratory">Pulmonology & Asthma (RespiratoryPatient - ARDS)</option>
+                            <option value="Neurology">Neurology &amp; Stroke (NeurologyPatient - tPA/NIHSS)</option>
+                            <option value="Respiratory">Pulmonology &amp; Asthma (RespiratoryPatient - ARDS)</option>
                         </select>
                     </div>
                     <div class="form-group flex-2">
@@ -930,7 +1179,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="closeModal('register-modal')">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Admit to Triage Queue</button>
+                    <button type="submit" class="btn btn-teal">Admit to Triage Queue</button>
                 </div>
             </form>
         </div>
@@ -941,7 +1190,7 @@
         <div class="modal-box">
             <div class="modal-header">
                 <div>
-                    <h3>🚨 DYNAMIC RE-TRIAGE & CRASH INJECTION</h3>
+                    <h3>🚨 DYNAMIC RE-TRIAGE &amp; CRASH INJECTION</h3>
                     <p class="modal-subtitle">Inject Decompensating Physiological Parameters</p>
                 </div>
                 <button class="modal-close-btn" onclick="closeModal('retriage-modal')">&times;</button>
@@ -996,7 +1245,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="closeModal('retriage-modal')">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Execute Re-Triage</button>
+                    <button type="submit" class="btn btn-teal">Execute Re-Triage</button>
                 </div>
             </form>
         </div>
@@ -1007,8 +1256,8 @@
         <div class="modal-box">
             <div class="modal-header">
                 <div>
-                    <h3 id="bay-modal-title">CLINICAL BAY ACTIONS</h3>
-                    <p class="modal-subtitle">Direct Bed Management & Diagnostics</p>
+                    <h3 id="bay-modal-title">CLINICAL CABIN ACTIONS</h3>
+                    <p class="modal-subtitle">Direct Bed Management &amp; Diagnostics</p>
                 </div>
                 <button class="modal-close-btn" onclick="closeModal('bay-modal')">&times;</button>
             </div>
@@ -1033,7 +1282,7 @@
                 </div>
                 <div class="modal-footer bay-modal-footer">
                     <button type="button" class="btn btn-outline" onclick="closeModal('bay-modal')">Close</button>
-                    <button type="button" class="btn btn-primary" onclick="dischargeActiveBay()">
+                    <button type="button" class="btn btn-teal" onclick="dischargeActiveBay()">
                         Discharge Patient & Generate Bill
                     </button>
                 </div>
@@ -1053,7 +1302,7 @@
             </div>
             <div class="optimizer-modal-body" id="optimizer-modal-body"></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" onclick="closeModal('optimizer-modal')">Accept & Close</button>
+                <button type="button" class="btn btn-teal" onclick="closeModal('optimizer-modal')">Accept &amp; Close</button>
             </div>
         </div>
     </div>
@@ -1084,7 +1333,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="closeModal('mci-modal')">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="executeMciSurge()">Trigger Disaster Surge</button>
+                <button type="button" class="btn btn-teal" onclick="executeMciSurge()">Trigger Disaster Surge</button>
             </div>
         </div>
     </div>
@@ -1095,7 +1344,7 @@
             <div class="modal-header">
                 <div>
                     <h3>UPDATE SPECIALIST SHIFT SCHEDULE</h3>
-                    <p class="modal-subtitle">Configure Duty Shifts & Working Hours</p>
+                    <p class="modal-subtitle">Configure Duty Shifts &amp; Working Hours</p>
                 </div>
                 <button class="modal-close-btn" onclick="closeModal('doctor-schedule-modal')">&times;</button>
             </div>
@@ -1124,7 +1373,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline" onclick="closeModal('doctor-schedule-modal')">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Schedule</button>
+                    <button type="submit" class="btn btn-teal">Save Schedule</button>
                 </div>
             </form>
         </div>
