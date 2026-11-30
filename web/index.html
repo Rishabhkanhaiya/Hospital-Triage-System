@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Medicare - Hospital Command Center & Clinical Dashboard</title>
-    <link rel="stylesheet" href="style.css?v=4.0&t=20261201">
+    <link rel="stylesheet" href="style.css?v=5.0&t=20261201_autofill">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -199,6 +199,10 @@
                                 <option value="today">Today</option>
                             </select>
                         </div>
+                        <button class="btn btn-teal" onclick="previewAndAutoFillCabins()" style="display: flex; align-items: center; gap: 6px;" title="Auto-fill cabins across all floors according to priority matching">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                            <span>Auto-Fill Cabins (Priority)</span>
+                        </button>
                         <button class="btn btn-teal btn-import" onclick="loadDemoCases()">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                             <span>Import</span>
@@ -614,7 +618,12 @@
                             <h2>LIVE TRIAGE QUEUE</h2>
                             <p class="panel-subtitle">Sorted by Acuity &bull; NEWS2 &bull; FIFO</p>
                         </div>
-                        <span class="badge-count mono" id="queue-count">0 Enqueued</span>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <button class="btn btn-xs btn-teal" onclick="previewAndAutoFillCabins()" title="Auto-fill cabins across all floors according to priority matching">
+                                ⚡ Auto-Fill Cabins
+                            </button>
+                            <span class="badge-count mono" id="queue-count">0 Enqueued</span>
+                        </div>
                     </div>
 
                     <div class="queue-scroll" id="queue-container">
@@ -671,6 +680,42 @@
                                 </div>
                                 <h3 class="hero-name" id="hero-name">Select a Patient or Bay</h3>
                                 <p class="hero-complaint" id="hero-complaint">Click any patient in the triage queue or an occupied bed to inspect their full chart.</p>
+                            </div>
+                        </div>
+
+                        <!-- Smart Cabin Admission Suggestion & 1-Click Staff Approval Card -->
+                        <div class="dossier-card dossier-admission-card" id="dossier-admission-card" style="display: none;">
+                            <div class="card-section-title">
+                                <span>SMART CABIN ADMISSION RECOMMENDATION</span>
+                                <span class="badge-status-ready" id="dossier-sugg-badge">RECOMMENDED</span>
+                            </div>
+                            <div class="dossier-sugg-body">
+                                <div class="dossier-sugg-grid">
+                                    <div class="dossier-sugg-item">
+                                        <span class="sugg-label">Recommended Cabin:</span>
+                                        <strong class="text-teal font-bold" id="dossier-sugg-bed">ICU-1</strong>
+                                    </div>
+                                    <div class="dossier-sugg-item">
+                                        <span class="sugg-label">Floor &amp; Unit:</span>
+                                        <span id="dossier-sugg-floor">Floor 1 (Cardiac ICU)</span>
+                                    </div>
+                                    <div class="dossier-sugg-item">
+                                        <span class="sugg-label">Specialist Physician:</span>
+                                        <span id="dossier-sugg-doc">Dr. A. Kulkarni</span>
+                                    </div>
+                                    <div class="dossier-sugg-item">
+                                        <span class="sugg-label">Bay Readiness:</span>
+                                        <span class="badge-growth-green" id="dossier-sugg-bed-avail">Vacant &amp; Prepared</span>
+                                    </div>
+                                </div>
+                                <div class="dossier-sugg-rationale" id="dossier-sugg-rationale">
+                                    High-acuity presentation requires immediate continuous hemodynamic monitoring.
+                                </div>
+                                <div class="dossier-sugg-actions">
+                                    <button class="btn btn-teal btn-block" id="btn-dossier-approve-admit" onclick="approveSuggestedDossierAdmission()">
+                                        ✅ Staff Approve: Admit to <span id="dossier-btn-bed-text">Cabin</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -1178,9 +1223,49 @@
                     </div>
                 </div>
 
-                <div class="modal-footer">
+                <!-- Live Smart Clinical Cabin Admission Recommendation Card -->
+                <div class="admission-suggestion-card" id="reg-admission-suggestion">
+                    <div class="sugg-header">
+                        <div class="sugg-badge">
+                            <span class="dot dot-teal"></span>
+                            <strong>SMART CLINICAL CABIN ALLOCATION SUGGESTION</strong>
+                        </div>
+                        <span class="sugg-status-tag" id="reg-sugg-vacant-status">Checking Availability...</span>
+                    </div>
+                    <div class="sugg-grid">
+                        <div class="sugg-tile">
+                            <span class="sugg-label">Target Floor &amp; Unit</span>
+                            <span class="sugg-val" id="reg-sugg-floor">Floor 1 &bull; Cardiac ICU</span>
+                        </div>
+                        <div class="sugg-tile">
+                            <span class="sugg-label">Recommended Cabin</span>
+                            <span class="sugg-val text-teal font-bold" id="reg-sugg-cabin">ICU-1 (Invasive Monitored)</span>
+                        </div>
+                        <div class="sugg-tile">
+                            <span class="sugg-label">On-Duty Specialist</span>
+                            <span class="sugg-val" id="reg-sugg-doc">Dr. A. Kulkarni (Cardiology)</span>
+                        </div>
+                        <div class="sugg-tile">
+                            <span class="sugg-label">Acuity Assessment</span>
+                            <span class="sugg-val" id="reg-sugg-acuity">ESI Tier 1 &bull; NEWS2: 12</span>
+                        </div>
+                    </div>
+                    <div class="sugg-rationale-box">
+                        <span class="sugg-rationale-icon">💡</span>
+                        <span class="sugg-rationale-text" id="reg-sugg-rationale">Acute coronary presentation warrants immediate admission to Cardiac ICU-1 with continuous hemodynamic telemetry.</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
                     <button type="button" class="btn btn-outline" onclick="closeModal('register-modal')">Cancel</button>
-                    <button type="submit" class="btn btn-teal">Admit to Triage Queue</button>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button type="button" class="btn btn-outline" id="btn-reg-queue-only" onclick="submitRegistration(false)">
+                            📋 Register to Waiting Queue Only
+                        </button>
+                        <button type="button" class="btn btn-teal" id="btn-reg-approve-admit" onclick="submitRegistration(true)">
+                            ✅ Staff Approve &amp; Admit to <span id="btn-reg-cabin-tag">Recommended Cabin</span>
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -1291,19 +1376,22 @@
         </div>
     </div>
 
-    <!-- Modal 4: Smart Optimizer Modal -->
+    <!-- Modal 4: Smart Optimizer & Priority Auto-Fill Modal -->
     <div class="modal-backdrop" id="optimizer-modal">
         <div class="modal-box modal-lg">
             <div class="modal-header">
                 <div>
-                    <h3>HEURISTIC SMART ALLOCATION OPTIMIZER</h3>
-                    <p class="modal-subtitle">Multi-Criteria Algorithm (Acuity &bull; Specialist Synergy &bull; Bay Availability)</p>
+                    <h3>⚡ CLINICAL PRIORITY AUTO-FILL &amp; CABIN ALLOCATION</h3>
+                    <p class="modal-subtitle">Heuristic Multi-Criteria Match (Acuity &bull; Specialist Synergy &bull; Multi-Floor Cabins)</p>
                 </div>
                 <button class="modal-close-btn" onclick="closeModal('optimizer-modal')">&times;</button>
             </div>
             <div class="optimizer-modal-body" id="optimizer-modal-body"></div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-teal" onclick="closeModal('optimizer-modal')">Accept &amp; Close</button>
+            <div class="modal-footer" id="optimizer-modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('optimizer-modal')">Cancel / Review</button>
+                <button type="button" class="btn btn-teal" id="btn-execute-autofill" onclick="executeAutoFillCabins()">
+                    ✅ Staff Approve &amp; Execute All Allocations
+                </button>
             </div>
         </div>
     </div>
@@ -1380,6 +1468,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=4.0&t=20261201"></script>
+    <script src="app.js?v=5.0&t=20261201_autofill"></script>
 </body>
 </html>

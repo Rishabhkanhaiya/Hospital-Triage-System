@@ -12,6 +12,8 @@
 #include <ctime>
 #include <thread>
 #include <cmath>
+#include <set>
+#include <map>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -1106,6 +1108,322 @@ public:
         return true;
     }
 
+    // Multi-Floor Ward & Bay Type Normalization Matcher
+    static bool matchWardType(const std::string& preferred, const std::string& bayType) {
+        if (preferred == bayType) return true;
+        if ((preferred == "OBSERVATION" || preferred == "OBS" || preferred == "General" || preferred == "General Medicine") && bayType == "OBS") return true;
+        if ((preferred == "Cardiac" || preferred == "Cardiology" || preferred == "Pulmonology" || preferred == "Pulmonology & Respiratory" || preferred == "Respiratory") && bayType == "ICU") return true;
+        if ((preferred == "Trauma" || preferred == "Trauma Surgery") && bayType == "TRAUMA") return true;
+        if ((preferred == "Pediatric" || preferred == "Pediatrics") && bayType == "PEDIATRICS") return true;
+        if ((preferred == "Neurology" || preferred == "Neurology & Stroke" || preferred == "Stroke") && bayType == "NEURO") return true;
+        return false;
+    }
+
+    // Specialist Doctor Selector based on Bay and Specialization
+    std::string getDoctorForBay(const std::string& bayType, const std::string& pref) {
+        for (auto& d : doctors) {
+            if (d.getAvailability()) {
+                if (bayType == "ICU") {
+                    if (pref.find("Pulmon") != std::string::npos || pref == "Respiratory") {
+                        if (d.getSpecialization() == "Pulmonology") return d.getName();
+                    } else {
+                        if (d.getSpecialization() == "Cardiology") return d.getName();
+                    }
+                } else if (bayType == "TRAUMA") {
+                    if (d.getSpecialization() == "Trauma Surgery") return d.getName();
+                } else if (bayType == "PEDIATRICS") {
+                    if (d.getSpecialization() == "Pediatrics") return d.getName();
+                } else if (bayType == "NEURO") {
+                    if (d.getSpecialization() == "Neurology") return d.getName();
+                } else if (bayType == "OBS") {
+                    if (d.getSpecialization() == "Nephrology" || d.getSpecialization() == "Emergency Medicine") return d.getName();
+                }
+            }
+        }
+        for (auto& d : doctors) {
+            if (d.getAvailability()) return d.getName();
+        }
+        return "Dr. R. Mehta";
+    }
+
+    // Internal Clinical Decision Engine: Calculate Optimal Cabin, Floor, Specialist & Rationale
+    crow::json::wvalue internalGetRecommendation(const std::string& category, int esiTier, int news2, int age, const std::string& complaint, const std::string& preferredWard) {
+        crow::json::wvalue res;
+        std::string targetBayType = "OBS";
+        std::string preferredBedId = "";
+        std::string specialistDoc = "Dr. M. Chawla";
+        std::string specialistDept = "Internal Medicine & Step-Down";
+        int targetFloor = 4;
+        std::string floorName = "Floor 4: Step-Down & Observation Wards";
+        std::string sectionName = "Observation Ward A";
+        std::string rationale = "";
+
+        if (category == "Pediatric" || category == "Pediatrics" || age < 16) {
+            targetBayType = "PEDIATRICS";
+            targetFloor = 2;
+            floorName = "Floor 2: Pediatric & Neonatal Emergency Care Suite";
+            specialistDoc = "Dr. S. Nair";
+            specialistDept = "Pediatrics & Neonatal";
+            if (esiTier == 1 || news2 >= 7) {
+                preferredBedId = "PICU-1";
+                sectionName = "Pediatric Intensive Care";
+                rationale = "Critical pediatric distress (Age " + std::to_string(age) + "y, ESI Tier " + std::to_string(esiTier) + ", NEWS2: " + std::to_string(news2) + ") indicates PICU isolation bay with Broselow protocol.";
+            } else {
+                preferredBedId = "PEDS-1";
+                sectionName = "Child Emergency Ward";
+                rationale = "Pediatric emergency triage (Age " + std::to_string(age) + "y, ESI Tier " + std::to_string(esiTier) + ") allocated to dedicated child emergency cubicle.";
+            }
+        } else if (category == "Cardiac" || category == "Cardiology") {
+            targetBayType = "ICU";
+            targetFloor = 1;
+            floorName = "Floor 1: Critical Care & Cardiac Intensive Care (ICU)";
+            specialistDoc = "Dr. A. Kulkarni";
+            specialistDept = "Cardiology & Vascular";
+            if (esiTier == 1 || news2 >= 7) {
+                preferredBedId = "ICU-1";
+                sectionName = "Cardiac Intensive Care";
+                rationale = "Acute coronary syndrome / severe hemodynamic instability (ESI Tier 1, NEWS2: " + std::to_string(news2) + ") warrants immediate Invasive Hemodynamic ICU-1 admission.";
+            } else {
+                preferredBedId = "CCU-1";
+                sectionName = "Coronary Care Pavilion";
+                rationale = "Cardiovascular presentation (ESI Tier " + std::to_string(esiTier) + ") allocated to Coronary Care Pavilion for continuous ECG telemetry.";
+            }
+        } else if (category == "Trauma" || category == "Trauma Surgery") {
+            targetBayType = "TRAUMA";
+            targetFloor = 0;
+            floorName = "Ground Floor: Acute Resuscitation & Trauma Center";
+            specialistDoc = "Dr. P. Deshmukh";
+            specialistDept = "Trauma & Acute Surgery";
+            if (esiTier == 1 || news2 >= 7) {
+                preferredBedId = "RESUS-1";
+                sectionName = "Acute Resuscitation Pavilion";
+                rationale = "Critical polytrauma / hemorrhagic shock risk (ESI Tier 1, NEWS2: " + std::to_string(news2) + ") requires Ground Floor STAT Shock Resuscitation Bay.";
+            } else {
+                preferredBedId = "TRAUMA-1";
+                sectionName = "Trauma Resuscitation Suite";
+                rationale = "Traumatic injury requiring rapid CT evaluation and surgical triage in Trauma Bay.";
+            }
+        } else if (category == "Neurology" || category == "Neurology & Stroke") {
+            targetBayType = "NEURO";
+            targetFloor = 3;
+            floorName = "Floor 3: Comprehensive Stroke & Neuro-Trauma Wing";
+            specialistDoc = "Dr. V. Ramanathan";
+            specialistDept = "Comprehensive Stroke Center";
+            preferredBedId = (esiTier == 1) ? "STROKE-1" : "NEURO-1";
+            sectionName = (esiTier == 1) ? "Acute Stroke Telemetry" : "Neuro-Critical Care";
+            rationale = "Acute focal neurological deficit / potential stroke protocol (ESI Tier " + std::to_string(esiTier) + ") mapped to Floor 3 Neuro Wing for STAT imaging & continuous telemetry.";
+        } else if (category == "Respiratory" || category == "Pulmonology" || category == "Pulmonology & Respiratory") {
+            if (esiTier <= 2 || news2 >= 5) {
+                targetBayType = "ICU";
+                targetFloor = 1;
+                floorName = "Floor 1: Critical Care & Cardiac Intensive Care (ICU)";
+                specialistDoc = "Dr. Ananya Sen";
+                specialistDept = "Pulmonology & Intensive Care";
+                preferredBedId = "ICU-2";
+                sectionName = "Cardiac Intensive Care";
+                rationale = "High-risk respiratory failure / hypoxemia (ESI Tier " + std::to_string(esiTier) + ", NEWS2: " + std::to_string(news2) + ") allocated to Monitored Critical Bay under Pulmonology.";
+            } else {
+                targetBayType = "OBS";
+                targetFloor = 4;
+                floorName = "Floor 4: Step-Down & Observation Wards";
+                specialistDoc = "Dr. Ananya Sen";
+                specialistDept = "Pulmonology & Intensive Care";
+                preferredBedId = "OBS-1";
+                sectionName = "Observation Ward A";
+                rationale = "Bronchospasm / reactive airway under control (ESI Tier " + std::to_string(esiTier) + ") assigned to Step-Down Observation Ward for bronchodilator therapy.";
+            }
+        } else {
+            if (esiTier == 1) {
+                targetBayType = "TRAUMA";
+                targetFloor = 0;
+                floorName = "Ground Floor: Acute Resuscitation & Trauma Center";
+                specialistDoc = "Dr. R. Mehta";
+                specialistDept = "Emergency & Critical Care";
+                preferredBedId = "RESUS-2";
+                sectionName = "Acute Resuscitation Pavilion";
+                rationale = "Immediate physiological collapse (ESI Tier 1, NEWS2: " + std::to_string(news2) + ") prioritized to Acute Resuscitation Pavilion under ER Chief.";
+            } else {
+                targetBayType = "OBS";
+                targetFloor = 4;
+                floorName = "Floor 4: Step-Down & Observation Wards";
+                specialistDoc = "Dr. M. Chawla";
+                specialistDept = "Internal Medicine & Step-Down";
+                preferredBedId = "OBS-2";
+                sectionName = "Observation Ward A";
+                rationale = "Stable clinical presentation (ESI Tier " + std::to_string(esiTier) + ", NEWS2: " + std::to_string(news2) + ") allocated to Floor 4 Step-Down & Observation Ward.";
+            }
+        }
+
+        Bed* chosenBed = nullptr;
+        if (!preferredBedId.empty()) {
+            for (auto& b : beds) {
+                if (b.bedId == preferredBedId && !b.isOccupied && !b.underMaintenance) {
+                    chosenBed = &b;
+                    break;
+                }
+            }
+        }
+        if (!chosenBed) {
+            for (auto& b : beds) {
+                if (b.bayType == targetBayType && !b.isOccupied && !b.underMaintenance) {
+                    chosenBed = &b;
+                    break;
+                }
+            }
+        }
+        if (!chosenBed && esiTier <= 2) {
+            for (auto& b : beds) {
+                if (!b.isOccupied && !b.underMaintenance && (b.bayType == "ICU" || b.bayType == "TRAUMA" || b.bayType == "NEURO" || b.bayType == "PEDIATRICS")) {
+                    chosenBed = &b;
+                    break;
+                }
+            }
+        }
+        if (!chosenBed) {
+            for (auto& b : beds) {
+                if (!b.isOccupied && !b.underMaintenance) {
+                    chosenBed = &b;
+                    break;
+                }
+            }
+        }
+
+        if (chosenBed) {
+            res["isBedVacant"] = true;
+            res["bedId"] = chosenBed->bedId;
+            res["bayType"] = chosenBed->bayType;
+            res["floor"] = chosenBed->floorNumber;
+            res["section"] = chosenBed->sectionName;
+            res["doctor"] = specialistDoc;
+            res["department"] = specialistDept;
+            res["floorName"] = (chosenBed->floorNumber >= 0 && chosenBed->floorNumber < (int)floors.size()) ? floors[chosenBed->floorNumber].floorName : floorName;
+            res["acuityTier"] = esiTier;
+            res["acuityLabel"] = (esiTier == 1 ? "RESUSCITATION (IMMEDIATE)" : (esiTier == 2 ? "EMERGENT (<15M)" : (esiTier == 3 ? "URGENT (<30M)" : "SEMI-URGENT")));
+            res["news2"] = news2;
+            res["rationale"] = rationale + " Cabin " + chosenBed->bedId + " is currently vacant and prepared.";
+        } else {
+            res["isBedVacant"] = false;
+            res["bedId"] = "WAITING QUEUE";
+            res["bayType"] = targetBayType;
+            res["floor"] = targetFloor;
+            res["floorName"] = floorName;
+            res["section"] = sectionName;
+            res["doctor"] = specialistDoc;
+            res["department"] = specialistDept;
+            res["acuityTier"] = esiTier;
+            res["acuityLabel"] = (esiTier == 1 ? "RESUSCITATION (IMMEDIATE)" : (esiTier == 2 ? "EMERGENT (<15M)" : (esiTier == 3 ? "URGENT (<30M)" : "SEMI-URGENT")));
+            res["news2"] = news2;
+            res["rationale"] = rationale + " All " + targetBayType + " and hospital cabins are currently occupied. Patient will be placed at highest priority in the Waiting Queue.";
+        }
+        return res;
+    }
+
+    crow::json::wvalue getAdmissionRecommendation(std::shared_ptr<Patient> p) {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        return internalGetRecommendation(p->getCategoryTag(), p->getEsiTier(), p->getNews2Score(), p->getAge(), p->getChiefComplaint(), p->getPreferredWard());
+    }
+
+    crow::json::wvalue getAdmissionRecommendation(const std::string& category, int esiTier, int news2, int age, const std::string& complaint, const std::string& preferredWard = "") {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        return internalGetRecommendation(category, esiTier, news2, age, complaint, preferredWard);
+    }
+
+    crow::json::wvalue getPatientRecommendation(int patientId) {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        for (auto& p : waitingQueue) {
+            if (p->getId() == patientId) {
+                return internalGetRecommendation(p->getCategoryTag(), p->getEsiTier(), p->getNews2Score(), p->getAge(), p->getChiefComplaint(), p->getPreferredWard());
+            }
+        }
+        for (auto& b : beds) {
+            if (b.isOccupied && b.patient && b.patient->getId() == patientId) {
+                crow::json::wvalue res;
+                res["isBedVacant"] = false;
+                res["alreadyAdmitted"] = true;
+                res["bedId"] = b.bedId;
+                res["bayType"] = b.bayType;
+                res["floor"] = b.floorNumber;
+                res["section"] = b.sectionName;
+                res["doctor"] = b.assignedDoctor;
+                res["acuityTier"] = b.patient->getEsiTier();
+                res["news2"] = b.patient->getNews2Score();
+                res["rationale"] = "Patient is actively admitted in " + b.bedId + " (" + b.sectionName + ") under " + b.assignedDoctor;
+                return res;
+            }
+        }
+        crow::json::wvalue err;
+        err["error"] = "Patient ID not found";
+        return err;
+    }
+
+    // Direct Admission for Registered Patient upon Staff Approval
+    bool directAdmitRegisteredPatient(std::shared_ptr<Patient> p, const std::string& reqBedId, const std::string& reqDoctor) {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        Bed* targetBed = nullptr;
+
+        if (!reqBedId.empty()) {
+            for (auto& b : beds) {
+                if (b.bedId == reqBedId && !b.isOccupied && !b.underMaintenance) {
+                    targetBed = &b;
+                    break;
+                }
+            }
+        }
+        if (!targetBed) {
+            std::string pref = p->getPreferredWard();
+            for (auto& b : beds) {
+                if (!b.isOccupied && !b.underMaintenance && matchWardType(pref, b.bayType)) {
+                    targetBed = &b;
+                    break;
+                }
+            }
+        }
+        if (!targetBed && p->getEsiTier() <= 2) {
+            for (auto& b : beds) {
+                if (!b.isOccupied && !b.underMaintenance &&
+                    (b.bayType == "ICU" || b.bayType == "TRAUMA" || b.bayType == "NEURO" || b.bayType == "PEDIATRICS")) {
+                    targetBed = &b;
+                    break;
+                }
+            }
+        }
+        if (!targetBed) {
+            for (auto& b : beds) {
+                if (!b.isOccupied && !b.underMaintenance) {
+                    targetBed = &b;
+                    break;
+                }
+            }
+        }
+
+        if (!targetBed) {
+            waitingQueue.push_back(p);
+            sortQueue();
+            return false;
+        }
+
+        std::string chosenDoc = reqDoctor;
+        if (chosenDoc.empty()) {
+            chosenDoc = getDoctorForBay(targetBed->bayType, p->getPreferredWard());
+        }
+
+        targetBed->isOccupied = true;
+        targetBed->patient = p;
+        targetBed->assignedDoctor = chosenDoc;
+
+        p->setAssignedBay(targetBed->bedId);
+        p->setAssignedDoctor(chosenDoc);
+
+        for (auto& doc : doctors) {
+            if (doc.getName() == chosenDoc) {
+                doc.assignToBay(targetBed->bedId);
+                break;
+            }
+        }
+
+        return true;
+    }
+
     std::pair<bool, std::string> autoAdmitRank1() {
         std::lock_guard<std::mutex> lock(sysMutex);
         if (waitingQueue.empty()) return {false, "No patients in waiting queue."};
@@ -1115,32 +1433,31 @@ public:
 
         Bed* targetBed = nullptr;
         for (auto& b : beds) {
-            if (!b.isOccupied && b.bayType == preferred) {
+            if (!b.isOccupied && !b.underMaintenance && matchWardType(preferred, b.bayType)) {
                 targetBed = &b;
                 break;
             }
         }
-        if (!targetBed) {
+        if (!targetBed && p->getEsiTier() <= 2) {
             for (auto& b : beds) {
-                if (!b.isOccupied) {
+                if (!b.isOccupied && !b.underMaintenance &&
+                    (b.bayType == "ICU" || b.bayType == "TRAUMA" || b.bayType == "NEURO" || b.bayType == "PEDIATRICS")) {
                     targetBed = &b;
                     break;
                 }
             }
         }
-        if (!targetBed) return {false, "All 7 critical bays are currently occupied!"};
-
-        std::string chosenDoc = "Dr. R. Mehta";
-        for (auto& d : doctors) {
-            if (d.getAvailability()) {
-                if ((preferred == "ICU" && d.getSpecialization() == "Cardiology") ||
-                    (preferred == "TRAUMA" && d.getSpecialization() == "Trauma Surgery") ||
-                    (preferred == "PEDIATRICS" && d.getSpecialization() == "Pediatrics")) {
-                    chosenDoc = d.getName();
+        if (!targetBed) {
+            for (auto& b : beds) {
+                if (!b.isOccupied && !b.underMaintenance) {
+                    targetBed = &b;
                     break;
                 }
             }
         }
+        if (!targetBed) return {false, "All 16 hospital cabins across all 5 floors are currently occupied!"};
+
+        std::string chosenDoc = getDoctorForBay(targetBed->bayType, preferred);
 
         waitingQueue.erase(waitingQueue.begin());
         targetBed->isOccupied = true;
@@ -1158,10 +1475,80 @@ public:
         }
 
         sortQueue();
-        return {true, "Patient #" + std::to_string(p->getId()) + " (" + p->getName() + ") admitted into " + targetBed->bedId + " under " + chosenDoc};
+        return {true, "Patient #" + std::to_string(p->getId()) + " (" + p->getName() + ") admitted into " + targetBed->bedId + " (" + targetBed->sectionName + ", Floor " + std::to_string(targetBed->floorNumber) + ") under " + chosenDoc};
     }
 
-    // Heuristic Clinical Decision Support: Multi-Criteria Bed Optimization
+    // Preview Heuristic Priority Auto-Fill (Before Staff Approval)
+    crow::json::wvalue previewSmartOptimizer() {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        crow::json::wvalue res;
+
+        std::vector<crow::json::wvalue> assignments;
+        std::set<std::string> allocatedBeds;
+        int matched = 0;
+
+        for (auto& p : waitingQueue) {
+            std::string pref = p->getPreferredWard();
+
+            Bed* target = nullptr;
+            for (auto& b : beds) {
+                if (!b.isOccupied && !b.underMaintenance && allocatedBeds.find(b.bedId) == allocatedBeds.end() && matchWardType(pref, b.bayType)) {
+                    target = &b;
+                    break;
+                }
+            }
+            if (!target && p->getEsiTier() <= 2) {
+                for (auto& b : beds) {
+                    if (!b.isOccupied && !b.underMaintenance && allocatedBeds.find(b.bedId) == allocatedBeds.end() &&
+                        (b.bayType == "ICU" || b.bayType == "TRAUMA" || b.bayType == "NEURO" || b.bayType == "PEDIATRICS")) {
+                        target = &b;
+                        break;
+                    }
+                }
+            }
+            if (!target) {
+                for (auto& b : beds) {
+                    if (!b.isOccupied && !b.underMaintenance && allocatedBeds.find(b.bedId) == allocatedBeds.end()) {
+                        target = &b;
+                        break;
+                    }
+                }
+            }
+
+            if (!target) continue;
+
+            allocatedBeds.insert(target->bedId);
+            std::string matchedDoc = getDoctorForBay(target->bayType, pref);
+
+            crow::json::wvalue item;
+            item["patientId"] = p->getId();
+            item["patientName"] = p->getName();
+            item["age"] = p->getAge();
+            item["gender"] = p->getGender();
+            item["category"] = p->getCategoryTag();
+            item["bedId"] = target->bedId;
+            item["floor"] = target->floorNumber;
+            item["floorName"] = (target->floorNumber >= 0 && target->floorNumber < (int)floors.size()) ? floors[target->floorNumber].floorName : "Floor " + std::to_string(target->floorNumber);
+            item["section"] = target->sectionName;
+            item["bayType"] = target->bayType;
+            item["doctor"] = matchedDoc;
+            item["acuity"] = p->getEsiTier();
+            item["news2"] = p->getNews2Score();
+            item["rationale"] = "Priority Match: ESI Tier " + std::to_string(p->getEsiTier()) + " (NEWS2: " + std::to_string(p->getNews2Score()) + ") assigned to " + target->bedId + " under " + matchedDoc;
+
+            assignments.push_back(std::move(item));
+            matched++;
+        }
+
+        res["success"] = true;
+        res["proposedCount"] = matched;
+        res["pendingQueueCount"] = (int)waitingQueue.size();
+        res["assignments"] = std::move(assignments);
+        res["message"] = std::to_string(matched) + " priority cabin allocations ready for staff review & approval.";
+        return res;
+    }
+
+    // Heuristic Clinical Decision Support: Multi-Criteria Bed Optimization & Priority Auto-Fill
     crow::json::wvalue runSmartOptimizer() {
         std::lock_guard<std::mutex> lock(sysMutex);
         crow::json::wvalue res;
@@ -1175,14 +1562,23 @@ public:
 
             Bed* target = nullptr;
             for (auto& b : beds) {
-                if (!b.isOccupied && b.bayType == pref) {
+                if (!b.isOccupied && !b.underMaintenance && matchWardType(pref, b.bayType)) {
                     target = &b;
                     break;
                 }
             }
+            if (!target && p->getEsiTier() <= 2) {
+                for (auto& b : beds) {
+                    if (!b.isOccupied && !b.underMaintenance &&
+                        (b.bayType == "ICU" || b.bayType == "TRAUMA" || b.bayType == "NEURO" || b.bayType == "PEDIATRICS")) {
+                        target = &b;
+                        break;
+                    }
+                }
+            }
             if (!target) {
                 for (auto& b : beds) {
-                    if (!b.isOccupied) {
+                    if (!b.isOccupied && !b.underMaintenance) {
                         target = &b;
                         break;
                     }
@@ -1194,27 +1590,23 @@ public:
                 continue;
             }
 
-            // Find matching specialist
-            std::string matchedDoc = "Dr. R. Mehta";
-            for (auto& d : doctors) {
-                if (d.getAvailability()) {
-                    if ((pref == "ICU" && d.getSpecialization() == "Cardiology") ||
-                        (pref == "TRAUMA" && d.getSpecialization() == "Trauma Surgery") ||
-                        (pref == "PEDIATRICS" && d.getSpecialization() == "Pediatrics")) {
-                        matchedDoc = d.getName();
-                        break;
-                    }
-                }
-            }
+            std::string matchedDoc = getDoctorForBay(target->bayType, pref);
 
             crow::json::wvalue item;
             item["patientId"] = p->getId();
             item["patientName"] = p->getName();
+            item["age"] = p->getAge();
+            item["gender"] = p->getGender();
+            item["category"] = p->getCategoryTag();
             item["bedId"] = target->bedId;
+            item["floor"] = target->floorNumber;
+            item["floorName"] = (target->floorNumber >= 0 && target->floorNumber < (int)floors.size()) ? floors[target->floorNumber].floorName : "Floor " + std::to_string(target->floorNumber);
+            item["section"] = target->sectionName;
+            item["bayType"] = target->bayType;
             item["doctor"] = matchedDoc;
             item["acuity"] = p->getEsiTier();
             item["news2"] = p->getNews2Score();
-            item["rationale"] = "Optimal match: ESI-" + std::to_string(p->getEsiTier()) + " with NEWS2=" + std::to_string(p->getNews2Score()) + " allocated to " + target->bayType + " bay under " + matchedDoc;
+            item["rationale"] = "Priority Allocation Approved: ESI Tier " + std::to_string(p->getEsiTier()) + " (NEWS2: " + std::to_string(p->getNews2Score()) + ") admitted into " + target->bedId + " under " + matchedDoc;
 
             target->isOccupied = true;
             target->patient = p;
@@ -1238,8 +1630,9 @@ public:
 
         res["success"] = true;
         res["matchedCount"] = matched;
+        res["pendingQueueCount"] = (int)waitingQueue.size();
         res["assignments"] = std::move(assignments);
-        res["message"] = "Smart Clinical Optimizer completed. " + std::to_string(matched) + " patients allocated to optimal bays & specialists.";
+        res["message"] = "Staff approval confirmed: " + std::to_string(matched) + " patients allocated to optimal cabins by clinical priority.";
         return res;
     }
 
@@ -1931,11 +2324,32 @@ int run_server_app() {
                 p = std::make_shared<Patient>(id, name, age, gender, complaint, vitals, seq);
             }
 
-            g_hospital.registerPatient(p);
+            std::string reqBed = body.has("bedId") ? std::string(body["bedId"].s()) : "";
+            std::string reqDoc = body.has("doctor") ? std::string(body["doctor"].s()) : "";
+            bool approveAdmission = body.has("approveAdmission") && body["approveAdmission"].b();
 
             crow::json::wvalue reply;
-            reply["success"] = true;
-            reply["patient"] = p->toJson();
+            if (approveAdmission || !reqBed.empty()) {
+                bool admitted = g_hospital.directAdmitRegisteredPatient(p, reqBed, reqDoc);
+                reply["success"] = true;
+                reply["admitted"] = admitted;
+                reply["patient"] = p->toJson();
+                if (admitted) {
+                    reply["bedId"] = p->getAssignedBay();
+                    reply["doctor"] = p->getAssignedDoctor();
+                    reply["message"] = "Patient #" + std::to_string(p->getId()) + " (" + p->getName() + ") registered and admitted directly into " + p->getAssignedBay() + " under " + p->getAssignedDoctor() + " upon staff approval.";
+                } else {
+                    reply["message"] = "Patient registered into Priority Waiting Queue (all matching cabins currently occupied).";
+                }
+            } else {
+                g_hospital.registerPatient(p);
+                reply["success"] = true;
+                reply["admitted"] = false;
+                reply["patient"] = p->toJson();
+                reply["recommendation"] = g_hospital.getAdmissionRecommendation(p);
+                reply["message"] = "Patient #" + std::to_string(p->getId()) + " registered into Priority Triage Queue.";
+            }
+
             res.code = 200;
             res.set_header("Content-Type", "application/json");
             res.write(reply.dump());
@@ -2029,7 +2443,76 @@ int run_server_app() {
         res.end();
     });
 
-    // POST: Run Smart Clinical Allocation Optimizer
+    // POST: Get Live Clinical Cabin Admission Recommendation
+    CROW_ROUTE(app, "/api/recommend-cabin").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
+        auto body = crow::json::load(req.body);
+        if (!body) {
+            res.code = 400;
+            res.write("{\"error\": \"Invalid JSON\"}");
+            res.end();
+            return;
+        }
+
+        try {
+            if (body.has("patientId")) {
+                int pid = body["patientId"].i();
+                auto rec = g_hospital.getPatientRecommendation(pid);
+                res.code = 200;
+                res.set_header("Content-Type", "application/json");
+                res.write(rec.dump());
+                res.end();
+                return;
+            }
+
+            std::string category = body.has("category") ? std::string(body["category"].s()) : "General";
+            int age = body.has("age") ? body["age"].i() : 45;
+            std::string complaint = body.has("complaint") ? std::string(body["complaint"].s()) : "";
+            int hr = body.has("hr") ? body["hr"].i() : 80;
+            int sbp = body.has("sbp") ? body["sbp"].i() : 120;
+            int dbp = body.has("dbp") ? body["dbp"].i() : 80;
+            int spo2 = body.has("spo2") ? body["spo2"].i() : 98;
+            double temp = body.has("temp") ? body["temp"].d() : 37.0;
+            int rr = body.has("rr") ? body["rr"].i() : 16;
+
+            Vitals v(hr, sbp, dbp, spo2, temp, rr);
+            int news2 = v.calculateNEWS2();
+            int esi = 3;
+            if (news2 >= 7 || (category == "Cardiac" && body.has("stElevation") && body["stElevation"].b()) || (category == "Trauma" && body.has("hemorrhage") && body["hemorrhage"].b())) {
+                esi = 1;
+            } else if (news2 >= 5 || spo2 <= 92 || sbp <= 90) {
+                esi = 2;
+            } else if (news2 >= 1) {
+                esi = 3;
+            } else {
+                esi = 4;
+            }
+
+            auto rec = g_hospital.getAdmissionRecommendation(category, esi, news2, age, complaint);
+            res.code = 200;
+            res.set_header("Content-Type", "application/json");
+            res.write(rec.dump());
+            res.end();
+        } catch (const std::exception& e) {
+            crow::json::wvalue err;
+            err["error"] = e.what();
+            res.code = 400;
+            res.set_header("Content-Type", "application/json");
+            res.write(err.dump());
+            res.end();
+        }
+    });
+
+    // POST: Preview Priority Auto-Fill (Before Staff Approval)
+    CROW_ROUTE(app, "/api/cabins/preview-autofill").methods(crow::HTTPMethod::Post)([]() {
+        return g_hospital.previewSmartOptimizer();
+    });
+
+    // POST: Execute Priority Auto-Fill (Upon Staff Approval)
+    CROW_ROUTE(app, "/api/cabins/execute-autofill").methods(crow::HTTPMethod::Post)([]() {
+        return g_hospital.runSmartOptimizer();
+    });
+
+    // POST: Run Smart Clinical Allocation Optimizer (Legacy / Direct Alias)
     CROW_ROUTE(app, "/api/optimizer").methods(crow::HTTPMethod::Post)([]() {
         return g_hospital.runSmartOptimizer();
     });

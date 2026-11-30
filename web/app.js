@@ -29,13 +29,22 @@ let state = {
 // 1. LIFECYCLE & POLLING
 // ============================================================================
 document.addEventListener("DOMContentLoaded", () => {
-    const initialView = window.location.hash.replace("#", "") || "dashboard";
-    switchView(initialView);
+    const hash = window.location.hash.replace("#", "") || "dashboard";
+    if (hash === "register") {
+        switchView("patients");
+        setTimeout(() => openModal("register-modal"), 300);
+    } else if (hash === "optimizer") {
+        switchView("patients");
+        setTimeout(() => previewAndAutoFillCabins(), 300);
+    } else {
+        switchView(hash);
+    }
     fetchSystemTelemetry();
     setInterval(fetchSystemTelemetry, 1500); // Live poll every 1.5s
     fetchFloorsData();
     fetchDoctorsRoster();
     fetchDiseasesTaxonomy();
+    attachRegisterLiveCalcListeners();
 });
 
 window.addEventListener("hashchange", () => {
@@ -586,6 +595,48 @@ function renderDossier(p) {
     document.getElementById("hero-cat").textContent = p.category;
     document.getElementById("hero-name").textContent = `${p.name} (${p.age}y / ${p.gender})`;
     document.getElementById("hero-complaint").textContent = p.chiefComplaint;
+
+    // Smart Clinical Admission Recommendation in Dossier
+    const admissionCard = document.getElementById("dossier-admission-card");
+    if (admissionCard) {
+        const inQueue = (p.assignedBay === "Waiting Queue" || !p.assignedBay || p.assignedBay === "None");
+        if (inQueue) {
+            admissionCard.style.display = "block";
+            fetch(`${API_BASE}/api/recommend-cabin`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ patientId: p.id })
+            })
+            .then(r => r.json())
+            .then(rec => {
+                state.selectedPatientRecommendation = rec;
+                const bedEl = document.getElementById("dossier-sugg-bed");
+                const flrEl = document.getElementById("dossier-sugg-floor");
+                const docEl = document.getElementById("dossier-sugg-doc");
+                const availEl = document.getElementById("dossier-sugg-bed-avail");
+                const ratEl = document.getElementById("dossier-sugg-rationale");
+                const btnBedText = document.getElementById("dossier-btn-bed-text");
+                const btnAdmit = document.getElementById("btn-dossier-approve-admit");
+
+                if (bedEl) bedEl.textContent = `${rec.bedId} (${rec.section || ''})`;
+                if (flrEl) flrEl.textContent = rec.floorName || `Floor ${rec.floor}`;
+                if (docEl) docEl.textContent = `${rec.doctor} (${rec.department || ''})`;
+                if (availEl) {
+                    availEl.textContent = rec.isBedVacant ? "Vacant & Prepared" : "Beds Occupied (Queue Priority)";
+                    availEl.className = rec.isBedVacant ? "badge-growth-green" : "sugg-status-tag occupied";
+                }
+                if (ratEl) ratEl.textContent = rec.rationale || "Algorithmic match based on clinical category and ESI severity.";
+                if (btnBedText) btnBedText.textContent = rec.bedId;
+                if (btnAdmit) {
+                    btnAdmit.disabled = !rec.isBedVacant;
+                    btnAdmit.innerHTML = rec.isBedVacant ? `✅ Staff Approve: Admit to <strong>${rec.bedId}</strong>` : `⚠️ All Matching Cabins Occupied`;
+                }
+            })
+            .catch(() => {});
+        } else {
+            admissionCard.style.display = "none";
+        }
+    }
 
     const isHighWeight = (p.esiTier === 1 || p.news2 >= 7);
     const esiLabel = document.getElementById("dossier-esi-label");
@@ -1511,38 +1562,137 @@ function checkAgeCategory() {
     }
 }
 
+let regCalcTimer = null;
+function debouncedUpdateRegRecommendation() {
+    clearTimeout(regCalcTimer);
+    regCalcTimer = setTimeout(updateRegistrationRecommendation, 150);
+}
+
+function attachRegisterLiveCalcListeners() {
+    const form = document.getElementById("register-form");
+    if (!form) return;
+    const inputs = form.querySelectorAll("input, select");
+    inputs.forEach(input => {
+        input.addEventListener("input", debouncedUpdateRegRecommendation);
+        input.addEventListener("change", debouncedUpdateRegRecommendation);
+    });
+}
+
+async function updateRegistrationRecommendation() {
+    const catEl = document.getElementById("reg-category");
+    if (!catEl) return;
+    const cat = catEl.value;
+    const age = parseInt(document.getElementById("reg-age").value) || 45;
+    const complaint = document.getElementById("reg-complaint").value || "";
+    const hr = parseInt(document.getElementById("reg-hr").value) || 84;
+    const sbp = parseInt(document.getElementById("reg-sbp").value) || 122;
+    const dbp = parseInt(document.getElementById("reg-dbp").value) || 78;
+    const spo2 = parseInt(document.getElementById("reg-spo2").value) || 98;
+    const rr = parseInt(document.getElementById("reg-rr").value) || 16;
+    const temp = parseFloat(document.getElementById("reg-temp").value) || 37.0;
+
+    const payload = { category: cat, age, complaint, hr, sbp, dbp, spo2, rr, temp };
+    if (cat === "Cardiac") {
+        const st = document.getElementById("reg-st-elevation");
+        if (st) payload.stElevation = st.checked;
+    } else if (cat === "Trauma") {
+        const hem = document.getElementById("reg-hemorrhage");
+        if (hem) payload.hemorrhage = hem.checked;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}/api/recommend-cabin`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        }).then(r => r.json());
+
+        state.currentRegRecommendation = res;
+
+        const flrEl = document.getElementById("reg-sugg-floor");
+        const cabEl = document.getElementById("reg-sugg-cabin");
+        const docEl = document.getElementById("reg-sugg-doc");
+        const acuEl = document.getElementById("reg-sugg-acuity");
+        const ratEl = document.getElementById("reg-sugg-rationale");
+        const statusEl = document.getElementById("reg-sugg-vacant-status");
+        const btnTag = document.getElementById("btn-reg-cabin-tag");
+        const btnAdmit = document.getElementById("btn-reg-approve-admit");
+
+        if (flrEl) flrEl.textContent = res.floorName || `Floor ${res.floor}`;
+        if (cabEl) cabEl.textContent = `${res.bedId} (${res.section || ''})`;
+        if (docEl) docEl.textContent = `${res.doctor} (${res.department || ''})`;
+        if (acuEl) acuEl.textContent = `ESI Tier ${res.acuityTier} • NEWS2: ${res.news2}`;
+        if (ratEl) ratEl.textContent = res.rationale || "Algorithmic match based on clinical category and ESI severity.";
+        if (statusEl) {
+            statusEl.textContent = res.isBedVacant ? "Vacant & Prepared" : "Cabins Occupied (Queue Priority)";
+            statusEl.className = `sugg-status-tag ${res.isBedVacant ? '' : 'occupied'}`;
+        }
+        if (btnTag) btnTag.textContent = res.bedId;
+        if (btnAdmit) {
+            btnAdmit.disabled = !res.isBedVacant;
+            btnAdmit.innerHTML = res.isBedVacant ? `✅ Staff Approve &amp; Admit to <strong>${res.bedId}</strong>` : `⚠️ All Matching Cabins Occupied`;
+        }
+    } catch (e) {
+        // Fallback
+    }
+}
+
 async function handleRegisterSubmit(e) {
-    e.preventDefault();
+    if (e) e.preventDefault();
+    submitRegistration(true);
+}
+
+async function submitRegistration(approveAdmission) {
     const cat = document.getElementById("reg-category").value;
+    const nameInput = document.getElementById("reg-name");
+    const complaintInput = document.getElementById("reg-complaint");
+
+    if (!nameInput.value.trim()) {
+        showAlert("Please enter patient name.");
+        nameInput.focus();
+        return;
+    }
+    if (!complaintInput.value.trim()) {
+        showAlert("Please enter chief complaint.");
+        complaintInput.focus();
+        return;
+    }
+
     const payload = {
         category: cat,
-        name: document.getElementById("reg-name").value,
-        age: parseInt(document.getElementById("reg-age").value),
+        name: nameInput.value.trim(),
+        age: parseInt(document.getElementById("reg-age").value) || 45,
         gender: document.getElementById("reg-gender").value,
-        complaint: document.getElementById("reg-complaint").value,
-        hr: parseInt(document.getElementById("reg-hr").value),
-        sbp: parseInt(document.getElementById("reg-sbp").value),
-        dbp: parseInt(document.getElementById("reg-dbp").value),
-        spo2: parseInt(document.getElementById("reg-spo2").value),
-        rr: parseInt(document.getElementById("reg-rr").value),
-        temp: parseFloat(document.getElementById("reg-temp").value)
+        complaint: complaintInput.value.trim(),
+        hr: parseInt(document.getElementById("reg-hr").value) || 84,
+        sbp: parseInt(document.getElementById("reg-sbp").value) || 122,
+        dbp: parseInt(document.getElementById("reg-dbp").value) || 78,
+        spo2: parseInt(document.getElementById("reg-spo2").value) || 98,
+        rr: parseInt(document.getElementById("reg-rr").value) || 16,
+        temp: parseFloat(document.getElementById("reg-temp").value) || 37.0,
+        approveAdmission: approveAdmission
     };
 
     if (cat === "Cardiac") {
-        payload.troponin = parseFloat(document.getElementById("reg-troponin").value);
+        payload.troponin = parseFloat(document.getElementById("reg-troponin").value) || 0.0;
         payload.stElevation = document.getElementById("reg-st-elevation").checked;
     } else if (cat === "Trauma") {
-        payload.gcs = parseInt(document.getElementById("reg-gcs").value);
+        payload.gcs = parseInt(document.getElementById("reg-gcs").value) || 15;
         payload.hemorrhage = document.getElementById("reg-hemorrhage").checked;
     } else if (cat === "Pediatric") {
-        payload.weight = parseFloat(document.getElementById("reg-weight").value);
-        payload.guardian = document.getElementById("reg-guardian").value;
+        payload.weight = parseFloat(document.getElementById("reg-weight").value) || 15.0;
+        payload.guardian = document.getElementById("reg-guardian").value || "Parent";
     } else if (cat === "Neurology") {
-        payload.nihss = parseInt(document.getElementById("reg-nihss").value);
-        payload.onset = parseInt(document.getElementById("reg-onset").value);
+        payload.nihss = parseInt(document.getElementById("reg-nihss").value) || 10;
+        payload.onset = parseInt(document.getElementById("reg-onset").value) || 60;
     } else if (cat === "Respiratory") {
-        payload.peakflow = parseInt(document.getElementById("reg-peakflow").value);
+        payload.peakflow = parseInt(document.getElementById("reg-peakflow").value) || 45;
         payload.wheeze = document.getElementById("reg-wheeze").checked;
+    }
+
+    if (approveAdmission && state.currentRegRecommendation && state.currentRegRecommendation.isBedVacant) {
+        payload.bedId = state.currentRegRecommendation.bedId;
+        payload.doctor = state.currentRegRecommendation.doctor;
     }
 
     try {
@@ -1553,15 +1703,53 @@ async function handleRegisterSubmit(e) {
         }).then(r => r.json());
 
         if (res.success) {
-            showAlert(`✅ Patient #${res.patient.id} registered into Triage Queue as ESI-${res.patient.esiTier}!`);
+            if (res.admitted) {
+                showAlert(`🩺 Direct Admission Approved: Patient #${res.patient.id} (${res.patient.name}) admitted into ${res.bedId} under ${res.doctor}!`);
+            } else {
+                showAlert(`📋 Registered: Patient #${res.patient.id} (${res.patient.name}) enqueued into Priority Triage Queue (ESI Level ${res.patient.esiTier}).`);
+            }
             closeModal("register-modal");
             document.getElementById("register-form").reset();
+            await fetchFloorsData();
             fetchSystemTelemetry();
         } else {
             showAlert(`Validation Error: ${res.error}`);
         }
     } catch (err) {
         showAlert("Error connecting to server to register patient.");
+    }
+}
+
+async function approveSuggestedDossierAdmission() {
+    if (!state.selectedPatient) {
+        showAlert("Please select an enqueued patient first.");
+        return;
+    }
+    const rec = state.selectedPatientRecommendation;
+    if (!rec || !rec.isBedVacant) {
+        showAlert("No vacant recommended cabin available right now.");
+        return;
+    }
+    try {
+        const res = await fetch(`${API_BASE}/api/admit`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                patientId: state.selectedPatient.id,
+                bedId: rec.bedId,
+                doctor: rec.doctor
+            })
+        }).then(r => r.json());
+
+        if (res.success) {
+            showAlert(`✅ Staff Approved Admission: Patient #${state.selectedPatient.id} admitted into ${rec.bedId} under ${rec.doctor}!`);
+            await fetchFloorsData();
+            fetchSystemTelemetry();
+        } else {
+            showAlert(`Admission notice: ${res.error || res.message}`);
+        }
+    } catch (err) {
+        showAlert("Error communicating with triage server.");
     }
 }
 
@@ -1598,48 +1786,122 @@ async function toggleMilestone(patientId, milestoneId) {
     }
 }
 
-async function runSmartOptimizer() {
+async function previewAndAutoFillCabins() {
     try {
-        const res = await fetch(`${API_BASE}/api/optimizer`, { method: "POST" }).then(r => r.json());
-        if (res.success) {
-            const body = document.getElementById("optimizer-modal-body");
-            if (res.matchedCount === 0) {
-                body.innerHTML = `
-                    <div style="text-align:center; padding:24px; color:var(--text-muted);">
-                        <h4>No Pending Allocations</h4>
-                        <p style="margin-top:6px;">Either all cabins are occupied or the waiting queue is empty.</p>
-                    </div>`;
-            } else {
-                body.innerHTML = `
-                    <div style="margin-bottom:14px; background:#F8FAFC; border:1px solid var(--color-border); border-radius:8px; padding:12px;">
-                        <strong style="color:var(--text-primary); font-size:13px;">✅ Algorithmic Allocation Complete: ${res.matchedCount} Patients Optimized</strong>
-                        <p style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">Heuristic matching prioritized ESI Acuity Tiers, NEWS2 physiological severity, and specialist credentials.</p>
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:8px;">
-                        ${res.assignments.map(a => `
-                            <div style="background:#FFFFFF; border:1px solid var(--color-border); border-radius:6px; padding:10px;">
-                                <div style="display:flex; justify-content:space-between; align-items:center;">
-                                    <strong>#${a.patientId} ${escapeHtml(a.patientName)}</strong>
-                                    <span>${a.bedId} &bull; Dr. ${escapeHtml(a.doctor)}</span>
-                                </div>
-                                <div style="font-size:11px; color:var(--text-secondary); margin-top:4px;">
-                                    💡 ${escapeHtml(a.rationale)}
-                                </div>
-                            </div>
-                        `).join("")}
-                    </div>
-                `;
+        const res = await fetch(`${API_BASE}/api/cabins/preview-autofill`, {
+            method: "POST"
+        }).then(r => r.json());
+
+        if (!res.success) {
+            showAlert(`Auto-Fill Notice: ${res.message || "Failed"}`);
+            return;
+        }
+
+        const body = document.getElementById("optimizer-modal-body");
+        const execBtn = document.getElementById("btn-execute-autofill");
+
+        if (res.proposedCount === 0) {
+            body.innerHTML = `
+                <div style="text-align:center; padding:32px 20px; color:var(--text-muted);">
+                    <div style="font-size:36px; margin-bottom:12px;">🛏️</div>
+                    <h4 style="font-size:15px; color:var(--text-primary);">No Pending Cabin Allocations</h4>
+                    <p style="margin-top:6px; font-size:12px; color:var(--text-secondary);">
+                        ${res.pendingQueueCount === 0 ? "The priority waiting queue is empty. No patients currently awaiting cabin admission." : "All registered hospital cabins across all 5 floors are currently occupied. Patients are prioritized in the waiting queue."}
+                    </p>
+                </div>`;
+            if (execBtn) execBtn.style.display = "none";
+        } else {
+            if (execBtn) {
+                execBtn.style.display = "inline-flex";
+                execBtn.innerHTML = `✅ Staff Approve &amp; Execute All (${res.proposedCount}) Allocations`;
             }
-            openModal("optimizer-modal");
-            showAlert(`🤖 Smart Optimizer matched ${res.matchedCount} patients to optimal cabins!`);
+            body.innerHTML = `
+                <div style="margin-bottom:14px; background:#F8FAFC; border:1px solid #00C2CB; border-radius:8px; padding:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="color:var(--text-primary); font-size:13px;">🤖 Clinical Priority Heuristic Auto-Fill: ${res.proposedCount} Proposed Allocations</strong>
+                        <span class="badge-growth-green">Ready for Staff Approval</span>
+                    </div>
+                    <p style="font-size:11.5px; color:var(--text-secondary); margin-top:4px; line-height:1.45;">
+                        Patients ordered by ESI Acuity Tiers, NEWS2 severity score, and FIFO wait duration. Matched into optimal vacant cabins and attending medical specialists.
+                    </p>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="autofill-proposal-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Patient</th>
+                                <th>Acuity Tier</th>
+                                <th>Proposed Cabin</th>
+                                <th>Floor &amp; Unit</th>
+                                <th>Attending Specialist</th>
+                                <th>Clinical Match Rationale</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${res.assignments.map((a, idx) => {
+                                const isCritical = (a.acuity === 1 || a.news2 >= 7);
+                                return `
+                                <tr>
+                                    <td><strong>${idx + 1}</strong></td>
+                                    <td>
+                                        <strong>#${a.patientId} ${escapeHtml(a.patientName)}</strong>
+                                        <div style="font-size:10px; color:var(--text-secondary);">${a.age}y / ${a.gender} &bull; ${escapeHtml(a.category)}</div>
+                                    </td>
+                                    <td>
+                                        <span class="dot ${isCritical ? 'dot-red' : 'dot-slate'}" style="margin-right:4px;"></span>
+                                        <strong>ESI ${a.acuity}</strong>
+                                        <div style="font-size:10px; color:var(--text-secondary);">NEWS2: ${a.news2}</div>
+                                    </td>
+                                    <td>
+                                        <strong class="text-teal font-bold">${a.bedId}</strong>
+                                        <div style="font-size:10px; color:var(--text-secondary);">${escapeHtml(a.section)}</div>
+                                    </td>
+                                    <td>
+                                        <span>${escapeHtml(a.floorName || 'Floor ' + a.floor)}</span>
+                                    </td>
+                                    <td>
+                                        <strong>${escapeHtml(a.doctor)}</strong>
+                                    </td>
+                                    <td style="font-size:11px; color:var(--text-secondary); max-width:260px;">
+                                        💡 ${escapeHtml(a.rationale)}
+                                    </td>
+                                </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        openModal("optimizer-modal");
+    } catch (err) {
+        showAlert("Error connecting to server for auto-fill preview.");
+    }
+}
+
+async function executeAutoFillCabins() {
+    try {
+        const res = await fetch(`${API_BASE}/api/cabins/execute-autofill`, {
+            method: "POST"
+        }).then(r => r.json());
+
+        if (res.success) {
+            closeModal("optimizer-modal");
+            showAlert(`🩺 AUTO-FILL COMPLETED: ${res.matchedCount} patients admitted into cabins upon staff approval!`);
             await fetchFloorsData();
             fetchSystemTelemetry();
         } else {
-            showAlert(`Optimizer Notice: ${res.message || "Failed"}`);
+            showAlert(`Auto-fill notice: ${res.message || "Failed"}`);
         }
     } catch (err) {
-        showAlert("Error running smart optimizer.");
+        showAlert("Error executing auto-fill on server.");
     }
+}
+
+async function runSmartOptimizer() {
+    previewAndAutoFillCabins();
 }
 
 function openMciModal() {
@@ -1685,6 +1947,9 @@ function openModal(id) {
     if (el) {
         el.classList.add("open");
         el.classList.add("active");
+        if (id === "register-modal") {
+            updateRegistrationRecommendation();
+        }
     }
 }
 
