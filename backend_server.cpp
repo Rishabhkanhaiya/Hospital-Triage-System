@@ -954,6 +954,8 @@ struct HospitalFloor {
         j["description"] = description;
 
         std::vector<crow::json::wvalue> cabinList;
+        std::map<std::string, std::vector<crow::json::wvalue>> sectionMap;
+        std::map<std::string, int> sectionOccupied;
         int occupied = 0;
         int total = 0;
         for (const auto& b : allBeds) {
@@ -961,12 +963,25 @@ struct HospitalFloor {
                 total++;
                 if (b.isOccupied) occupied++;
                 cabinList.push_back(b.toJson());
+                sectionMap[b.sectionName].push_back(b.toJson());
+                if (b.isOccupied) sectionOccupied[b.sectionName]++;
             }
         }
+        std::vector<crow::json::wvalue> secList;
+        for (auto& pair : sectionMap) {
+            crow::json::wvalue s;
+            s["sectionName"] = pair.first;
+            s["totalCabins"] = (int)pair.second.size();
+            s["occupiedCount"] = sectionOccupied[pair.first];
+            s["cabins"] = std::move(pair.second);
+            secList.push_back(std::move(s));
+        }
+
         j["totalCabins"] = total;
         j["occupiedCabins"] = occupied;
         j["vacantCabins"] = total - occupied;
         j["cabins"] = std::move(cabinList);
+        j["sections"] = std::move(secList);
         return j;
     }
 };
@@ -1563,11 +1578,14 @@ public:
     crow::json::wvalue getDoctorsRosterJson() {
         std::lock_guard<std::mutex> lock(sysMutex);
         crow::json::wvalue res;
-        std::vector<crow::json::wvalue> list;
+        std::vector<crow::json::wvalue> list1;
+        std::vector<crow::json::wvalue> list2;
         for (const auto& d : doctors) {
-            list.push_back(d.toJson());
+            list1.push_back(d.toJson());
+            list2.push_back(d.toJson());
         }
-        res["doctors"] = std::move(list);
+        res["doctors"] = std::move(list1);
+        res["roster"] = std::move(list2);
         res["totalSpecialists"] = (int)doctors.size();
         return res;
     }

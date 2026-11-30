@@ -48,7 +48,16 @@ async function fetchSystemTelemetry() {
         updateHeaderStats(statusRes);
         renderQueue(queueRes.queue || []);
         renderBeds(bedsRes.beds || []);
+        state.beds = bedsRes.beds || [];
         state.doctors = docsRes.doctors || [];
+
+        // Ensure floors & roster are populated
+        if (!state.floors || state.floors.length === 0) {
+            await fetchFloorsData();
+        }
+        if (!state.roster || state.roster.length === 0) {
+            await fetchDoctorsRoster();
+        }
 
         // Refresh Command Blueprint Floor Cabins
         renderCommandFloor(state.activeFloorIndex);
@@ -217,27 +226,53 @@ function switchCommandFloor(floorNum) {
     renderCommandFloor(floorNum);
 }
 
+function groupCabinsBySection(cabins) {
+    if (!cabins || cabins.length === 0) return [];
+    const map = {};
+    cabins.forEach(c => {
+        const sec = c.section || c.sectionName || "General Section";
+        if (!map[sec]) map[sec] = [];
+        map[sec].push(c);
+    });
+    return Object.keys(map).map(secName => ({
+        sectionName: secName,
+        cabins: map[secName],
+        occupiedCount: map[secName].filter(c => c.isOccupied).length,
+        totalCabins: map[secName].length
+    }));
+}
+
 function renderCommandFloor(floorNum) {
     const container = document.getElementById("command-floor-container");
     if (!container) return;
 
-    if (!state.floors || state.floors.length === 0) {
-        // Fallback: render from beds
+    let floor = (state.floors && state.floors.length > 0)
+        ? (state.floors.find(f => f.floorNumber === floorNum) || state.floors[0])
+        : null;
+
+    let sections = [];
+    if (floor) {
+        sections = (floor.sections && floor.sections.length > 0)
+            ? floor.sections
+            : groupCabinsBySection(floor.cabins);
+    } else if (state.beds && state.beds.length > 0) {
+        const floorBeds = state.beds.filter(b => (b.floorNumber !== undefined ? b.floorNumber : (b.floor || 0)) === floorNum);
+        sections = groupCabinsBySection(floorBeds);
+    }
+
+    if (!sections || sections.length === 0) {
         container.innerHTML = `<div class="empty-state">Loading Floor ${floorNum} blueprint from C++ engine...</div>`;
         return;
     }
 
-    const floor = state.floors.find(f => f.floorNumber === floorNum) || state.floors[0];
-    if (!floor) return;
-
-    container.innerHTML = floor.sections.map(sec => {
-        const cabinsHtml = sec.cabins.map(c => {
+    container.innerHTML = sections.map(sec => {
+        const cabinsHtml = (sec.cabins || []).map(c => {
             const isOcc = c.isOccupied && c.patient;
             const isMaint = c.underMaintenance;
             const isSelected = state.selectedPatient && isOcc && (state.selectedPatient.id === c.patient.id);
 
             let statusTag = '<span class="cabin-status-tag"><span class="dot dot-slate"></span> VACANT</span>';
-            let contentHtml = `<div class="cabin-action-hint">${c.bayType} Cabin &bull; Click to admit</div>`;
+            let contentHtml = `<div class="cabin-action-hint">${c.bayType || 'Standard'} Cabin &bull; Click to admit</div>`;
 
             if (isMaint) {
                 statusTag = '<span class="cabin-status-tag"><span class="dot dot-amber"></span> MAINTENANCE</span>';
@@ -246,9 +281,9 @@ function renderCommandFloor(floorNum) {
                 const isCrit = (c.patient.esiTier === 1 || c.patient.news2 >= 7);
                 statusTag = `<span class="cabin-status-tag"><span class="dot ${isCrit ? 'dot-red' : 'dot-slate'}"></span> OCCUPIED</span>`;
                 contentHtml = `
-                    <div class="cabin-patient-name">#${c.patient.id} ${escapeHtml(c.patient.name)} (${c.patient.age}y/${c.patient.gender[0]})</div>
-                    <div class="cabin-patient-vitals mono">HR:${c.patient.vitals.heartRate} BP:${c.patient.vitals.systolicBP}/${c.patient.vitals.diastolicBP} SpO2:${c.patient.vitals.spo2}%</div>
-                    <div class="cabin-doctor-tag">Dr. ${escapeHtml(c.assignedDoctor)} &bull; $${c.patient.billAmount.toFixed(0)}</div>
+                    <div class="cabin-patient-name">#${c.patient.id} ${escapeHtml(c.patient.name)} (${c.patient.age}y/${c.patient.gender ? c.patient.gender[0] : 'U'})</div>
+                    <div class="cabin-patient-vitals mono">HR:${c.patient.vitals ? c.patient.vitals.heartRate : '--'} BP:${c.patient.vitals ? (c.patient.vitals.systolicBP + '/' + c.patient.vitals.diastolicBP) : '--'} SpO2:${c.patient.vitals ? c.patient.vitals.spo2 : '--'}%</div>
+                    <div class="cabin-doctor-tag">Dr. ${escapeHtml(c.assignedDoctor || 'Assigned')} &bull; $${c.patient.billAmount ? c.patient.billAmount.toFixed(0) : '0'}</div>
                 `;
             }
 
@@ -516,6 +551,7 @@ async function fetchFloorsData() {
         if (res.floors) {
             state.floors = res.floors;
             renderFloorsView();
+            renderCommandFloor(state.activeFloorIndex);
         }
     } catch (err) {
         console.warn("Error fetching floors:", err);
@@ -524,13 +560,21 @@ async function fetchFloorsData() {
 
 function renderFloorsView() {
     const container = document.getElementById("floors-container");
-    if (!container || !state.floors) return;
+    if (!container) return;
+
+    if (!state.floors || state.floors.length === 0) {
+        container.innerHTML = `<div class="empty-state">Loading multi-floor infrastructure from C++ engine...</div>`;
+        return;
+    }
 
     container.innerHTML = state.floors.map(f => {
         const occPct = f.totalCabins > 0 ? Math.round((f.occupiedCabins / f.totalCabins) * 100) : 0;
+        const sections = (f.sections && f.sections.length > 0)
+            ? f.sections
+            : groupCabinsBySection(f.cabins);
 
-        const sectionsHtml = f.sections.map(s => {
-            const cabinItems = s.cabins.map(c => {
+        const sectionsHtml = sections.map(s => {
+            const cabinItems = (s.cabins || []).map(c => {
                 const isOcc = c.isOccupied && c.patient;
                 const isCrit = isOcc && (c.patient.esiTier === 1 || c.patient.news2 >= 7);
                 const dotClass = c.underMaintenance ? "dot-amber" : (isCrit ? "dot-red" : (isOcc ? "dot-slate" : "dot-green"));
@@ -546,9 +590,9 @@ function renderFloorsView() {
                         </div>
                         ${isOcc ? `
                             <div class="cabin-patient-name">#${c.patient.id} ${escapeHtml(c.patient.name)}</div>
-                            <div class="cabin-doctor-tag">Dr. ${escapeHtml(c.assignedDoctor)} &bull; $${c.patient.billAmount.toFixed(0)}</div>
+                            <div class="cabin-doctor-tag">Dr. ${escapeHtml(c.assignedDoctor || 'Assigned')} &bull; $${c.patient.billAmount ? c.patient.billAmount.toFixed(0) : '0'}</div>
                         ` : `
-                            <div class="cabin-action-hint">${c.bayType} Cabin &bull; ${c.underMaintenance ? 'Service hold' : 'Ready'}</div>
+                            <div class="cabin-action-hint">${c.bayType || 'Standard'} Cabin &bull; ${c.underMaintenance ? 'Service hold' : 'Ready'}</div>
                         `}
                     </div>
                 `;
@@ -574,7 +618,7 @@ function renderFloorsView() {
                         <div class="floor-badge">F${f.floorNumber}</div>
                         <div>
                             <div class="floor-name">${escapeHtml(f.floorName)}</div>
-                            <div class="panel-subtitle">${f.sections.length} Clinical Sections &bull; ${f.totalCabins} Registered Cabins</div>
+                            <div class="panel-subtitle">${sections.length} Clinical Sections &bull; ${f.totalCabins} Registered Cabins</div>
                         </div>
                     </div>
                     <div class="floor-stats-pill">
@@ -633,11 +677,10 @@ async function handleCabinConfigSubmit(e) {
 async function fetchDoctorsRoster() {
     try {
         const res = await fetch(`${API_BASE}/api/doctors/roster`).then(r => r.json());
-        if (res.roster) {
-            state.roster = res.roster;
-            renderDoctorsRosterView();
-            populateDoctorSelectDropdown(res.roster);
-        }
+        const rosterList = res.doctors || res.roster || [];
+        state.roster = rosterList;
+        renderDoctorsRosterView();
+        populateDoctorSelectDropdown(rosterList);
     } catch (err) {
         console.warn("Error fetching doctors roster:", err);
     }
@@ -645,11 +688,18 @@ async function fetchDoctorsRoster() {
 
 function renderDoctorsRosterView() {
     const container = document.getElementById("doctors-roster-grid");
-    if (!container || !state.roster) return;
+    if (!container) return;
 
-    container.innerHTML = state.roster.map(d => {
-        const initials = d.name.replace("Dr. ", "").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+    const list = (state.roster && state.roster.length > 0) ? state.roster : state.doctors;
+    if (!list || list.length === 0) {
+        container.innerHTML = `<div class="empty-state">Loading on-duty specialists from C++ engine...</div>`;
+        return;
+    }
+
+    container.innerHTML = list.map(d => {
+        const initials = d.name ? d.name.replace("Dr. ", "").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2) : "DR";
         const isBusy = (d.assignedBay && d.assignedBay !== "None");
+        const floorNum = d.floor !== undefined ? d.floor : (d.floorAssignment || 0);
 
         return `
             <div class="doctor-roster-card">
@@ -664,26 +714,26 @@ function renderDoctorsRosterView() {
                 <div class="doc-details-grid">
                     <div class="doc-detail-item">
                         <span class="doc-detail-label">DEPARTMENT:</span>
-                        <span class="doc-detail-val">${escapeHtml(d.department)}</span>
+                        <span class="doc-detail-val">${escapeHtml(d.department || "Emergency Medicine")}</span>
                     </div>
                     <div class="doc-detail-item">
                         <span class="doc-detail-label">FLOOR:</span>
-                        <span class="doc-detail-val">Floor ${d.floorAssignment}</span>
+                        <span class="doc-detail-val">Floor ${floorNum}</span>
                     </div>
                     <div class="doc-detail-item">
                         <span class="doc-detail-label">DUTY SHIFT:</span>
-                        <span class="doc-detail-val">${escapeHtml(d.shift)}</span>
+                        <span class="doc-detail-val">${escapeHtml(d.shift || "Morning Shift (08:00 - 16:00)")}</span>
                     </div>
                     <div class="doc-detail-item">
                         <span class="doc-detail-label">HOURS:</span>
-                        <span class="doc-detail-val mono">${escapeHtml(d.workingHours)}</span>
+                        <span class="doc-detail-val mono">${escapeHtml(d.workingHours || "08:00 - 16:00")}</span>
                     </div>
                     <div class="doc-detail-item">
                         <span class="doc-detail-label">EXTENSION:</span>
-                        <span class="doc-detail-val mono">Ext. ${d.phoneExtension}</span>
+                        <span class="doc-detail-val mono">${escapeHtml(d.phoneExtension || ("Ext. " + (4000 + d.id)))}</span>
                     </div>
                     <div class="doc-detail-item">
-                        <span class="doc-detail-label">BAY:</span>
+                        <span class="doc-detail-label">LOCATION:</span>
                         <span class="doc-detail-val mono">${isBusy ? d.assignedBay : "Station"}</span>
                     </div>
                 </div>
@@ -703,18 +753,21 @@ function renderDoctorsRosterView() {
 function populateDoctorSelectDropdown(roster) {
     const sel = document.getElementById("sched-doc-id");
     if (!sel) return;
-    sel.innerHTML = roster.map(d => `
+    const list = (roster && roster.length > 0) ? roster : (state.roster && state.roster.length > 0 ? state.roster : state.doctors);
+    if (!list || list.length === 0) return;
+    sel.innerHTML = list.map(d => `
         <option value="${d.id}">${escapeHtml(d.name)} (${escapeHtml(d.specialization)})</option>
     `).join("");
 }
 
 function quickEditDoctorShift(docId) {
+    openDoctorScheduleModal();
     const sel = document.getElementById("sched-doc-id");
     if (sel) sel.value = docId;
-    openDoctorScheduleModal();
 }
 
 function openDoctorScheduleModal() {
+    populateDoctorSelectDropdown(state.roster);
     openModal("doctor-schedule-modal");
 }
 
