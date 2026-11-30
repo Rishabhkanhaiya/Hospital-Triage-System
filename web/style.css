@@ -1402,6 +1402,121 @@ body.app-layout {
     box-shadow: 0 2px 6px rgba(0, 194, 203, 0.25);
 }
 
+/* CAD Blueprint Controls & Environmental Telemetry HUD Bar */
+.blueprint-hud-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: #081B30;
+    border-bottom: 1px solid #142E50;
+    gap: 8px;
+    flex-shrink: 0;
+    overflow-x: hidden;
+}
+
+.cad-layer-toggles {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cad-layer-btn {
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid #1E3E66;
+    background: rgba(14, 38, 68, 0.6);
+    color: #94A3B8;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.cad-layer-btn:hover {
+    color: #00F0FF;
+    border-color: #00F0FF;
+}
+
+.cad-layer-btn.active {
+    background: rgba(0, 240, 255, 0.15);
+    color: #00F0FF;
+    border-color: #00F0FF;
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+}
+
+.cad-env-metrics {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cad-metric-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: #94A3B8;
+    white-space: nowrap;
+}
+
+.cad-metric-item .metric-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+.dot-green {
+    background: #10B981;
+    box-shadow: 0 0 5px #10B981;
+}
+
+.dot-cyan {
+    background: #00F0FF;
+    box-shadow: 0 0 5px #00F0FF;
+}
+
+.cad-metric-item .metric-label {
+    color: #64748B;
+    font-weight: 600;
+}
+
+.cad-metric-item .metric-val {
+    color: #CBD5E1;
+    font-weight: 700;
+    font-family: monospace;
+}
+
+.cad-zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cad-ctrl-btn {
+    width: 24px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    border: 1px solid #1E3E66;
+    background: rgba(14, 38, 68, 0.6);
+    color: #94A3B8;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cad-ctrl-btn:hover {
+    color: #00F0FF;
+    border-color: #00F0FF;
+}
+
 /* ========================================================================== */
 /* ARCHITECTURAL 2D FLOOR MAP & 3D HOSPITAL TOWER (PURE VECTOR CODE - NO IMAGES) */
 /* ========================================================================== */
@@ -1656,13 +1771,15 @@ body.app-layout {
     user-select: none;
 }
 
-.cad-bed-group {
+.cad-bed-group,
+.cad-bed-node {
     cursor: pointer;
     transition: transform 0.12s ease;
 }
 
-.cad-bed-group:hover {
-    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.8));
+.cad-bed-group:hover,
+.cad-bed-node:hover {
+    filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.85));
 }
 
 .cad-bed-frame {
@@ -1707,20 +1824,15 @@ body.app-layout {
 
 /* Architectural Legend (Matching Image) */
 .blueprint-architectural-legend {
-    position: absolute;
-    bottom: 14px;
-    right: 16px;
-    background: rgba(9, 24, 46, 0.92);
-    backdrop-filter: blur(6px);
-    border: 1px solid #1E3A5F;
+    position: relative;
+    background: rgba(10, 26, 48, 0.85);
+    border: 1px solid #142845;
     border-radius: 8px;
-    padding: 8px 14px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-    z-index: 20;
+    padding: 8px 10px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    font-size: 11px;
+    gap: 5px;
+    font-size: 10px;
     color: #CBD5E1;
 }
 
@@ -3149,4 +3261,56 @@ input:focus, select:focus, textarea:focus {
 .autofill-proposal-table tr:hover {
     background: #F8FAFC;
 }
+
+/* Modal 7: Instant Cabin Allocation List */
+.allocate-candidate-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.allocate-candidate-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    transition: all 0.15s ease;
+}
+
+.allocate-candidate-card:hover {
+    border-color: var(--color-teal);
+    box-shadow: 0 4px 12px rgba(0, 194, 203, 0.12);
+}
+
+.allocate-card-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.allocate-card-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.allocate-card-complaint {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.allocate-card-vitals {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--color-teal);
+}
+
 

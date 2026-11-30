@@ -605,11 +605,43 @@
                         <button class="floor-tab-btn" id="floor-tab-btn-4" onclick="switchCommandFloor(4)">Floor 4 (Observation)</button>
                     </div>
 
+                    <!-- CAD Blueprint Controls & Environmental Telemetry HUD Bar -->
+                    <div class="blueprint-hud-bar">
+                        <div class="cad-layer-toggles">
+                            <button class="cad-layer-btn active" id="layer-btn-arch" onclick="toggleCadLayer('arch')">Architecture [CAD]</button>
+                            <button class="cad-layer-btn" id="layer-btn-heatmap" onclick="toggleCadLayer('heatmap')">Acuity Heatmap</button>
+                            <button class="cad-layer-btn" id="layer-btn-gas" onclick="toggleCadLayer('gas')">Medical O₂/Gas</button>
+                            <button class="cad-layer-btn" id="layer-btn-staff" onclick="toggleCadLayer('staff')">Nurse Pathways</button>
+                        </div>
+                        <div class="cad-env-metrics">
+                            <span class="cad-metric-item" title="Room Negative Air Pressure">
+                                <span class="metric-dot dot-green"></span>
+                                <span class="metric-label">Air:</span>
+                                <span class="metric-val">-2.5 Pa</span>
+                            </span>
+                            <span class="cad-metric-item" title="Central Medical Oxygen Line Pressure">
+                                <span class="metric-dot dot-cyan"></span>
+                                <span class="metric-label">O₂:</span>
+                                <span class="metric-val">4.1 bar</span>
+                            </span>
+                            <span class="cad-metric-item" title="HEPA-14 Clean Room Air Filtration">
+                                <span class="metric-dot dot-green"></span>
+                                <span class="metric-label">HEPA:</span>
+                                <span class="metric-val">99.97%</span>
+                            </span>
+                        </div>
+                        <div class="cad-zoom-controls">
+                            <button class="cad-ctrl-btn" onclick="zoomBlueprint(1.15)" title="Zoom In">+</button>
+                            <button class="cad-ctrl-btn" onclick="zoomBlueprint(0.85)" title="Zoom Out">&minus;</button>
+                            <button class="cad-ctrl-btn" onclick="resetBlueprintZoom()" title="Reset Zoom">100%</button>
+                        </div>
+                    </div>
+
                     <!-- Blueprint Workspace: Side-by-Side Clean Architectural 2D Map + 3D Facility Tower Sidebar -->
                     <div class="blueprint-workspace" id="blueprint-workspace">
                         <!-- Main 2D Architectural CAD Blueprint Map (Pure Procedural Vector SVG) -->
                         <div class="blueprint-2d-container" id="blueprint-2d-container">
-                            <svg id="blueprint-2d-svg" viewBox="0 0 840 600" preserveAspectRatio="xMidYMid meet">
+                            <svg id="blueprint-2d-svg" viewBox="0 0 960 620" preserveAspectRatio="xMidYMid meet">
                                 <!-- Dynamically generated procedurally per floor by JS -->
                             </svg>
 
@@ -625,7 +657,7 @@
                                     <span class="tower-3d-title">3D HOSPITAL TOWER</span>
                                     <span class="tower-3d-badge" id="tower-active-floor-badge">FL 0 ACTIVE</span>
                                 </div>
-                                <canvas id="hospital-3d-canvas" width="220" height="230"></canvas>
+                                <canvas id="hospital-3d-canvas" width="235" height="255"></canvas>
                                 <div class="tower-3d-hint">Click floor to inspect 3D slice</div>
                             </div>
 
@@ -1505,6 +1537,41 @@
         </div>
     </div>
 
-    <script src="app.js?v=5.1"></script>
+    <!-- Modal 7: Instant Cabin Allocation Modal -->
+    <div class="modal-backdrop" id="allocate-cabin-modal">
+        <div class="modal-box modal-lg">
+            <div class="modal-header">
+                <div>
+                    <h3 id="alloc-modal-title">ALLOCATE PATIENT TO CABIN</h3>
+                    <p class="modal-subtitle" id="alloc-modal-sub">Clinical Priority Intake &bull; Automated Acuity Matching</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('allocate-cabin-modal')">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 16px 20px;">
+                <div style="background: rgba(0, 240, 255, 0.08); border: 1px solid rgba(0, 240, 255, 0.25); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <span style="font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase;">Target Cabin:</span>
+                        <span style="font-size: 14px; font-weight: 800; color: #00F0FF; margin-left: 6px;" id="alloc-target-bed">TRAUMA-1</span>
+                    </div>
+                    <div>
+                        <span style="font-size: 11px; font-weight: 700; color: #94A3B8; text-transform: uppercase;">Location:</span>
+                        <span style="font-size: 12px; font-weight: 700; color: #FFFFFF; margin-left: 6px;" id="alloc-target-loc">Floor 0 &bull; Trauma Resuscitation Suite</span>
+                    </div>
+                </div>
+
+                <div style="font-size: 11px; font-weight: 800; color: var(--text-secondary); margin-bottom: 8px; letter-spacing: 0.5px;">
+                    WAITING QUEUE CANDIDATES (SORTED BY CLINICAL PRIORITY &amp; NEWS2)
+                </div>
+                <div class="allocate-candidate-list" id="alloc-candidate-list">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('allocate-cabin-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=6.0"></script>
 </body>
 </html>
