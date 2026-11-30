@@ -1817,6 +1817,9 @@ void serveFile(crow::response& res, const std::string& path, const std::string& 
     ss << file.rdbuf();
     res.code = 200;
     res.set_header("Content-Type", contentType);
+    res.set_header("Cache-Control", "no-cache, no-store, must-revalidate, max-age=0");
+    res.set_header("Pragma", "no-cache");
+    res.set_header("Expires", "0");
     res.write(ss.str());
     res.end();
 }

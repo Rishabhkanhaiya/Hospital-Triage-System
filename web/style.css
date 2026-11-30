@@ -5,9 +5,11 @@
 /* ========================================================================== */
 
 :root {
+    color-scheme: light only;
+
     /* Primary Two-Color Theme Variables */
-    --color-dark: #0F172A;          /* Deep Slate / Midnight */
-    --color-dark-subtle: #1E293B;   /* Slate 800 */
+    --color-dark: #00C2CB;          /* Medicare Teal Accent (Replaced dark with teal) */
+    --color-dark-subtle: #00A8B5;   /* Darker Teal */
     --color-dark-muted: #334155;    /* Slate 700 */
 
     --color-light: #FFFFFF;         /* Crisp White */
@@ -45,18 +47,18 @@
     --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
 }
 
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+html {
+    color-scheme: light only;
+    background-color: #F4F7FB;
 }
 
 body.app-layout {
+    color-scheme: light only;
     font-family: var(--font-sans);
     font-size: 13px;
     line-height: 1.45;
     color: var(--text-primary);
-    background-color: var(--color-bg-page);
+    background-color: #F4F7FB !important;
     display: flex;
     height: 100vh;
     width: 100vw;
@@ -178,16 +180,17 @@ body.app-layout {
 }
 
 .user-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
-    background-color: var(--color-dark);
-    color: var(--text-on-dark);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #00C2CB 0%, #0EA5E9 100%);
+    color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
-    font-size: 11px;
+    font-weight: 800;
+    font-size: 11.5px;
+    box-shadow: 0 2px 6px rgba(0, 194, 203, 0.25);
 }
 
 .user-meta {
@@ -580,19 +583,21 @@ body.app-layout {
 }
 
 .btn-primary {
-    background-color: var(--color-dark);
-    color: var(--text-on-dark);
-    border-color: var(--color-dark);
+    background-color: var(--color-teal);
+    color: #FFFFFF;
+    border-color: var(--color-teal);
+    box-shadow: 0 2px 6px rgba(0, 194, 203, 0.25);
 }
 
 .btn-primary:hover {
-    background-color: var(--color-dark-subtle);
+    background-color: var(--color-teal-dark);
+    border-color: var(--color-teal-dark);
 }
 
 .btn-outline {
     background-color: var(--color-surface);
     color: var(--text-primary);
-    border-color: var(--color-border-dark);
+    border-color: var(--color-border);
 }
 
 .btn-outline:hover {
@@ -613,14 +618,16 @@ body.app-layout {
 
 /* Code Blue Banner */
 .alert-banner {
-    background-color: var(--color-dark);
-    color: var(--text-on-dark);
-    border-bottom: 2px solid var(--dot-red);
-    padding: 8px 20px;
+    background-color: #FEF2F2;
+    color: #991B1B;
+    border-bottom: 2px solid #EF4444;
+    padding: 10px 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12.5px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.15);
     animation: slideDown 0.25s ease;
 }
 
@@ -637,13 +644,13 @@ body.app-layout {
 .alert-close {
     background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: #991B1B;
     font-size: 18px;
     cursor: pointer;
 }
 
 .alert-close:hover {
-    color: var(--text-on-dark);
+    color: #DC2626;
 }
 
 @keyframes slideDown {
@@ -1263,14 +1270,14 @@ body.app-layout {
 }
 
 .queue-card:hover {
-    border-color: var(--color-dark);
-    box-shadow: var(--shadow-sm);
+    border-color: var(--color-teal);
+    box-shadow: 0 2px 8px rgba(0, 194, 203, 0.12);
 }
 
 .queue-card.selected {
-    border-color: var(--color-dark);
-    background-color: #F8FAFC;
-    box-shadow: 0 0 0 1px var(--color-dark);
+    border-color: var(--color-teal);
+    background-color: #F0FDFA;
+    box-shadow: 0 0 0 1px var(--color-teal);
 }
 
 .queue-card-header {
@@ -1383,9 +1390,10 @@ body.app-layout {
 }
 
 .floor-tab-btn.active {
-    background-color: var(--color-dark);
-    color: var(--text-on-dark);
-    border-color: var(--color-dark);
+    background-color: var(--color-teal);
+    color: #FFFFFF;
+    border-color: var(--color-teal);
+    box-shadow: 0 2px 6px rgba(0, 194, 203, 0.25);
 }
 
 .floor-scroll {
@@ -1447,18 +1455,19 @@ body.app-layout {
 }
 
 .cabin-tile:hover {
-    border-color: var(--color-dark);
-    box-shadow: var(--shadow-sm);
+    border-color: var(--color-teal);
+    box-shadow: 0 2px 8px rgba(0, 194, 203, 0.12);
 }
 
 .cabin-tile.occupied {
     background-color: #FAFAFA;
-    border-color: var(--color-border-dark);
+    border-color: var(--color-border);
 }
 
 .cabin-tile.selected {
-    border-color: var(--color-dark);
-    box-shadow: 0 0 0 1px var(--color-dark);
+    border-color: var(--color-teal);
+    background-color: #F0FDFA;
+    box-shadow: 0 0 0 1px var(--color-teal);
 }
 
 .cabin-tile.maintenance {
@@ -1552,15 +1561,16 @@ body.app-layout {
 .hero-avatar {
     width: 44px;
     height: 44px;
-    border-radius: 8px;
-    background-color: var(--color-dark);
-    color: var(--text-on-dark);
+    border-radius: 10px;
+    background: linear-gradient(135deg, #00C2CB 0%, #0EA5E9 100%);
+    color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 16px;
     font-weight: 800;
     flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(0, 194, 203, 0.25);
 }
 
 .hero-details {
@@ -1667,7 +1677,8 @@ body.app-layout {
 
 .meter-bar-fill {
     height: 100%;
-    background-color: var(--color-dark);
+    background: linear-gradient(90deg, #00C2CB 0%, #06B6D4 100%);
+    border-radius: 4px;
     transition: width 0.3s ease;
 }
 
@@ -1782,7 +1793,7 @@ body.app-layout {
 
 .cdss-checkbox {
     margin-top: 2px;
-    accent-color: var(--color-dark);
+    accent-color: var(--color-teal);
 }
 
 .cdss-milestone-text {
@@ -1842,7 +1853,8 @@ body.app-layout {
 
 .btn-lab:hover {
     background-color: var(--color-surface);
-    border-color: var(--color-dark);
+    border-color: var(--color-teal);
+    color: var(--color-teal-dark);
 }
 
 .ordered-labs-list {
@@ -1903,16 +1915,17 @@ body.app-layout {
 }
 
 .floor-badge {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    background-color: var(--color-dark);
-    color: var(--text-on-dark);
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #00C2CB 0%, #0EA5E9 100%);
+    color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
     font-size: 12px;
+    box-shadow: 0 2px 6px rgba(0, 194, 203, 0.22);
 }
 
 .floor-name {
@@ -1951,8 +1964,8 @@ body.app-layout {
 }
 
 .doctor-roster-card:hover {
-    border-color: var(--color-dark);
-    box-shadow: var(--shadow-sm);
+    border-color: var(--color-teal);
+    box-shadow: 0 4px 14px rgba(0, 194, 203, 0.12);
 }
 
 .doc-card-top {
@@ -1962,11 +1975,11 @@ body.app-layout {
 }
 
 .doc-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
-    background-color: var(--color-dark);
-    color: var(--text-on-dark);
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #00C2CB 0%, #0EA5E9 100%);
+    color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2058,8 +2071,8 @@ body.app-layout {
 }
 
 .disease-card:hover {
-    border-color: var(--color-dark);
-    box-shadow: var(--shadow-sm);
+    border-color: var(--color-teal);
+    box-shadow: 0 4px 12px rgba(0, 194, 203, 0.12);
 }
 
 .disease-header {
@@ -2344,7 +2357,8 @@ body.app-layout {
 }
 
 .admin-log-box {
-    background-color: var(--color-dark);
+    background-color: #F8FAFC;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     padding: 12px;
     height: 180px;
@@ -2356,7 +2370,7 @@ body.app-layout {
 
 .log-entry {
     font-size: 11px;
-    color: #94A3B8;
+    color: #334155;
     line-height: 1.4;
 }
 
@@ -2487,7 +2501,8 @@ textarea {
 }
 
 input:focus, select:focus, textarea:focus {
-    border-color: var(--color-dark);
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 3px rgba(0, 194, 203, 0.15);
 }
 
 /* Role Selector Radio Cards in Login Modal */
@@ -2519,9 +2534,9 @@ input:focus, select:focus, textarea:focus {
 }
 
 .role-card-option:has(input[type="radio"]:checked) {
-    border-color: var(--color-dark);
+    border-color: var(--color-teal);
     background-color: #FFFFFF;
-    box-shadow: 0 0 0 1px var(--color-dark);
+    box-shadow: 0 0 0 2px rgba(0, 194, 203, 0.25);
 }
 
 .role-card-inner {
