@@ -1325,13 +1325,13 @@ body.app-layout {
 }
 
 .queue-vitals-strip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 8px;
     background-color: var(--color-bg-page);
     border: 1px solid var(--color-border);
     border-radius: 4px;
-    padding: 4px 6px;
+    padding: 5px 7px;
     font-size: 10.5px;
 }
 
@@ -1503,8 +1503,9 @@ body.app-layout {
 }
 
 .cad-ctrl-btn {
-    width: 26px;
+    min-width: 26px;
     height: 24px;
+    padding: 0 6px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1513,7 +1514,7 @@ body.app-layout {
     background: #FFFFFF;
     color: #1E293B;
     font-family: inherit;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.15s ease;

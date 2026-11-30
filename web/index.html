@@ -592,35 +592,18 @@
                     </div>
 
 
-                    <!-- CAD Blueprint Controls & Environmental Telemetry HUD Bar -->
+                    <!-- Blueprint Controls HUD Bar (Clean & Streamlined) -->
                     <div class="blueprint-hud-bar">
                         <div class="cad-layer-toggles">
-                            <button class="cad-layer-btn active" id="layer-btn-arch" onclick="toggleCadLayer('arch')">Architecture [CAD]</button>
+                            <button class="cad-layer-btn active" id="layer-btn-arch" onclick="toggleCadLayer('arch')">Floor Plan</button>
                             <button class="cad-layer-btn" id="layer-btn-heatmap" onclick="toggleCadLayer('heatmap')">Acuity Heatmap</button>
-                            <button class="cad-layer-btn" id="layer-btn-gas" onclick="toggleCadLayer('gas')">Medical O₂/Gas</button>
-                            <button class="cad-layer-btn" id="layer-btn-staff" onclick="toggleCadLayer('staff')">Nurse Pathways</button>
-                        </div>
-                        <div class="cad-env-metrics">
-                            <span class="cad-metric-item" title="Room Negative Air Pressure">
-                                <span class="metric-dot dot-green"></span>
-                                <span class="metric-label">Air:</span>
-                                <span class="metric-val">-2.5 Pa</span>
-                            </span>
-                            <span class="cad-metric-item" title="Central Medical Oxygen Line Pressure">
-                                <span class="metric-dot dot-cyan"></span>
-                                <span class="metric-label">O₂:</span>
-                                <span class="metric-val">4.1 bar</span>
-                            </span>
-                            <span class="cad-metric-item" title="HEPA-14 Clean Room Air Filtration">
-                                <span class="metric-dot dot-green"></span>
-                                <span class="metric-label">HEPA:</span>
-                                <span class="metric-val">99.97%</span>
-                            </span>
+                            <button class="cad-layer-btn" id="layer-btn-gas" onclick="toggleCadLayer('gas')">O₂ / Gas Lines</button>
+                            <button class="cad-layer-btn" id="layer-btn-staff" onclick="toggleCadLayer('staff')">Staff Routes</button>
                         </div>
                         <div class="cad-zoom-controls">
                             <button class="cad-ctrl-btn" onclick="zoomBlueprint(1.15)" title="Zoom In">+</button>
                             <button class="cad-ctrl-btn" onclick="zoomBlueprint(0.85)" title="Zoom Out">&minus;</button>
-                            <button class="cad-ctrl-btn" onclick="resetBlueprintZoom()" title="Reset Zoom">100%</button>
+                            <button class="cad-ctrl-btn" onclick="resetBlueprintZoom()" title="Reset Zoom">Reset</button>
                         </div>
                     </div>
 
@@ -764,9 +747,7 @@
                                         <span class="badge-growth-green" id="dossier-sugg-bed-avail">Vacant &amp; Prepared</span>
                                     </div>
                                 </div>
-                                <div class="dossier-sugg-rationale" id="dossier-sugg-rationale">
-                                    High-acuity presentation requires immediate continuous hemodynamic monitoring.
-                                </div>
+                                <div class="dossier-sugg-rationale" id="dossier-sugg-rationale" style="display: none;"></div>
                                 <div class="dossier-sugg-actions">
                                     <button class="btn btn-teal btn-block" id="btn-dossier-approve-admit" onclick="approveSuggestedDossierAdmission()">
                                         ✅ Staff Approve: Admit to <span id="dossier-btn-bed-text">Cabin</span>
@@ -778,13 +759,13 @@
                         <!-- Acuity & NEWS2 Assessment Meter -->
                         <div class="dossier-card">
                             <div class="card-section-title">
-                                <span>CLINICAL ACUITY & SEVERITY ASSESSMENT</span>
+                                <span>CLINICAL ACUITY</span>
                                 <span class="acuity-tier-label" id="dossier-esi-label">ESI TIER: --</span>
                             </div>
                             
                             <div class="news2-meter-box">
                                 <div class="meter-info-row">
-                                    <span class="meter-title">NEWS2 Score (National Early Warning Score)</span>
+                                    <span class="meter-title">NEWS2 Score</span>
                                     <span class="meter-score mono" id="dossier-news2-score">0 / 20</span>
                                 </div>
                                 <div class="meter-bar-track">
@@ -798,27 +779,9 @@
                             </div>
                         </div>
 
-                        <!-- Clinical Prognosis & Mortality Risk Gauge -->
-                        <div class="dossier-card">
-                            <div class="card-section-title">
-                                <span>CLINICAL TRAJECTORY & MORTALITY RISK</span>
-                                <span class="trajectory-badge" id="dossier-trajectory-badge">STABLE</span>
-                            </div>
-                            <div class="trajectory-body">
-                                <div class="mortality-header-row">
-                                    <span class="mort-title">Physiological Decompensation Index:</span>
-                                    <span class="mort-val mono" id="dossier-mortality-val">0.0%</span>
-                                </div>
-                                <div class="mortality-bar-track">
-                                    <div class="mortality-bar-fill" id="dossier-mortality-fill" style="width: 0%;"></div>
-                                </div>
-                                <div class="trajectory-desc" id="dossier-trajectory-text">Patient is hemodynamically stable. Routine observation.</div>
-                            </div>
-                        </div>
-
                         <!-- Vital Signs Grid -->
                         <div class="dossier-card">
-                            <div class="card-section-title">PHYSIOLOGICAL VITAL SIGNS (DEFENSIVE OOP)</div>
+                            <div class="card-section-title">PATIENT VITAL SIGNS</div>
                             <div class="vitals-modern-grid">
                                 <div class="vital-tile" id="tile-hr">
                                     <div class="tile-label">HEART RATE</div>
@@ -1559,6 +1522,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=11.0"></script>
+    <script src="app.js?v=12.0"></script>
 </body>
 </html>

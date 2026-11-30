@@ -612,17 +612,13 @@ function renderQueue(queue) {
                         <span>${getAcuityTitle(p.esiTier)}</span>
                     </span>
                 </div>
-                <div class="queue-patient-title">#${p.id} ${escapeHtml(p.name)} (${p.age}y / ${p.gender})</div>
+                <div class="queue-patient-title">${escapeHtml(p.name)} <span style="font-size:11px;font-weight:600;color:#64748B;">(${p.age}y, ${p.gender})</span></div>
                 <div class="queue-patient-complaint">${escapeHtml(p.chiefComplaint)}</div>
                 <div class="queue-vitals-strip">
                     <span>HR: <strong>${p.vitals.heartRate}</strong></span>
                     <span>BP: <strong>${p.vitals.systolicBP}/${p.vitals.diastolicBP}</strong></span>
-                    <span>SpO2: <strong>${p.vitals.spo2}%</strong></span>
-                    <span>NEWS2: <strong>${p.news2}</strong></span>
-                </div>
-                <div class="queue-card-footer">
-                    <span>${escapeHtml(p.category)} &bull; ${escapeHtml(p.preferredWard)}</span>
-                    <span>Wait: ${p.waitTimeMinutes}m</span>
+                    <span>SpO₂: <strong>${p.vitals.spo2}%</strong></span>
+                    <span style="color:${isCritical ? '#DC2626' : '#0369A1'};font-weight:700;">NEWS2: <strong>${p.news2}</strong></span>
                 </div>
             </div>
         `;
@@ -1186,14 +1182,14 @@ function render2DArchitecturalBlueprint(floorNum) {
     }
 
     // Dynamic Height per floor for tight, clean framing without empty space
-    let svgH = 490;
-    if (floorNum === 1 || floorNum === 2) svgH = 394;
-    else if (floorNum === 3) svgH = 274;
-    else if (floorNum === 4 || floorNum === 0) svgH = 490;
+    let svgH = 480;
+    if (floorNum === 1 || floorNum === 2) svgH = 390;
+    else if (floorNum === 3) svgH = 270;
+    else if (floorNum === 4 || floorNum === 0) svgH = 480;
 
     svg.setAttribute("viewBox", `0 0 720 ${svgH}`);
 
-    // SVG Coordinate Space: 720 x svgH (Ultra-wide full available width)
+    // SVG Coordinate Space: 720 x svgH (Ultra-wide full available width, clean & easy to understand)
     let svgHtml = `
         <defs>
             <filter id="cyan-glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -1211,7 +1207,7 @@ function render2DArchitecturalBlueprint(floorNum) {
                 </feMerge>
             </filter>
             <pattern id="cad-grid-pattern-white" width="20" height="20" patternUnits="userSpaceOnUse">
-                <circle cx="1" cy="1" r="0.75" fill="rgba(148, 163, 184, 0.25)"/>
+                <circle cx="1" cy="1" r="0.75" fill="rgba(148, 163, 184, 0.2)"/>
             </pattern>
         </defs>
 
@@ -1220,50 +1216,31 @@ function render2DArchitecturalBlueprint(floorNum) {
             <rect x="0" y="0" width="720" height="${svgH}" fill="#FFFFFF"/>
             <rect x="0" y="0" width="720" height="${svgH}" fill="url(#cad-grid-pattern-white)"/>
 
-            <!-- Outer Reinforced Architectural Walls (Clean White Theme Slate Boundary) -->
-            <rect x="10" y="10" width="700" height="${svgH - 20}" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+            <!-- Outer Clean Boundary -->
+            <rect x="10" y="10" width="700" height="${svgH - 20}" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
             <rect x="14" y="14" width="692" height="${svgH - 28}" rx="6" fill="none" stroke="#00C2CB" stroke-width="0.8" opacity="0.35"/>
 
-            <!-- Corner Architectural Dimension Crosshairs & Metric Annotations -->
-            <path d="M 10 24 L 10 10 L 24 10" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
-            <path d="M 710 24 L 710 10 L 696 10" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
-            <path d="M 10 ${svgH - 24} L 10 ${svgH - 10} L 24 ${svgH - 10}" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
-            <path d="M 710 ${svgH - 24} L 710 ${svgH - 10} L 696 ${svgH - 10}" stroke="#00C2CB" stroke-width="1.8" fill="none"/>
-
-            <!-- Dimension Labels -->
-            <text x="360" y="8" font-size="7.5" font-family="monospace" fill="#64748B" text-anchor="middle">|◀ &nbsp; 36.00 METERS PERIMETER WIDE-SPAN &nbsp; ▶|</text>
-
-            <!-- Architectural Title Block at Top -->
-            <text x="22" y="32" font-size="11" font-weight="800" fill="#0F172A" letter-spacing="0.5">
-                2D FLOOR MAP &bull; LEVEL ${floorNum} : ${floor ? escapeHtml(floor.department.toUpperCase()) : 'CLINICAL CARE'}
+            <!-- Clean Header: Just Level and Department Name -->
+            <text x="22" y="34" font-size="12" font-weight="800" fill="#0F172A" letter-spacing="0.4">
+                LEVEL ${floorNum} : ${floor ? escapeHtml(floor.department.toUpperCase()) : 'CLINICAL CARE'}
             </text>
-            <text x="22" y="44" font-size="7.5" font-family="monospace" fill="#64748B">
-                BLDG-TOWER-A &bull; SECTOR ${floorNum} &bull; HEPA-14 POSITIVE AIRFLOW &bull; BIM CAD WHITE REV 7.0 (FULL-SPAN)
+            <text x="22" y="46" font-size="8" font-weight="600" fill="#64748B">
+                Real-Time Bed Occupancy &amp; Patient Vitals
             </text>
-
-            <!-- Compass Rose at Top Right -->
-            <g transform="translate(686, 32)">
-                <circle cx="0" cy="0" r="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
-                <path d="M 0 -7 L 2.5 0 L 0 -1.5 L -2.5 0 Z" fill="#00C2CB"/>
-                <path d="M 0 7 L 2.5 0 L 0 1.5 L -2.5 0 Z" fill="#94A3B8"/>
-                <text x="0" y="-10" font-size="6.5" font-weight="800" fill="#00C2CB" text-anchor="middle">N</text>
-            </g>
     `;
 
-    // Helper: Suite Section Header in White Theme (Full 688px Width)
-    function renderSuiteHeader(sy, title, subtitle) {
+    // Helper: Suite Section Header (Clean, Light & Uncluttered)
+    function renderSuiteHeader(sy, title) {
         return `
             <g class="cad-suite-header" transform="translate(16, ${sy})">
-                <rect x="0" y="0" width="688" height="24" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
-                <!-- Left Accent Pill -->
-                <rect x="0" y="0" width="4" height="24" rx="2" fill="#00C2CB"/>
-                <text x="14" y="16" font-size="9" font-weight="800" fill="#0F172A" letter-spacing="0.5">${title}</text>
-                <text x="676" y="16" font-size="7.5" font-family="monospace" fill="#64748B" text-anchor="end">${subtitle}</text>
+                <rect x="0" y="0" width="688" height="22" rx="4" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+                <rect x="0" y="0" width="4" height="22" rx="2" fill="#00C2CB"/>
+                <text x="14" y="15" font-size="9" font-weight="800" fill="#475569" letter-spacing="0.5">${title}</text>
             </g>
         `;
     }
 
-    // Helper: Ultra-Spacious Vertical Cabin Card (Width = 688px, Height = 88px)
+    // Helper: Clean, Readable Vertical Cabin Card (Width = 688px, Height = 84px)
     function renderVerticalCabin(cabin, cy) {
         if (!cabin) return "";
         const bedId = cabin.bedId || `CABIN-${floorNum}`;
@@ -1275,7 +1252,7 @@ function render2DArchitecturalBlueprint(floorNum) {
         const bx = 16;
         const by = cy;
         const bw = 688;
-        const bh = 88;
+        const bh = 84;
 
         // Small Red Acuity Dot strictly for high-acuity/critical patients
         let redDotSvg = "";
@@ -1289,114 +1266,102 @@ function render2DArchitecturalBlueprint(floorNum) {
 
         // Live Mini ECG Waveform for Cardiac Monitor
         const ecgPoints = isOcc 
-            ? `M ${bx + 80} ${by + 48} l 3 0 l 2 -5 l 3 11 l 2 -8 l 2 2 l 5 0` 
-            : `M ${bx + 80} ${by + 48} l 17 0`;
+            ? `M ${bx + 78} ${by + 46} l 3 0 l 2 -5 l 3 11 l 2 -8 l 2 2 l 5 0` 
+            : `M ${bx + 78} ${by + 46} l 17 0`;
 
         // Medical Bed Graphic on the Left
         const bedGraphicSvg = `
-            <!-- Medical Headwall Strip -->
-            <rect x="${bx + 14}" y="${by + 12}" width="52" height="7" rx="2" fill="${isVacant ? '#E0F2FE' : '#E2E8F0'}" stroke="${isVacant ? '#00C2CB' : '#CBD5E1'}" stroke-width="0.8"/>
-            <circle cx="${bx + 22}" cy="${by + 15}" r="1.8" fill="#00C2CB"/>
-            <circle cx="${bx + 40}" cy="${by + 15}" r="1.8" fill="#A855F7"/>
-            <circle cx="${bx + 58}" cy="${by + 15}" r="1.8" fill="#EAB308"/>
+            <!-- Headwall Strip -->
+            <rect x="${bx + 14}" y="${by + 12}" width="50" height="6" rx="2" fill="${isVacant ? '#E0F2FE' : '#E2E8F0'}" stroke="${isVacant ? '#00C2CB' : '#CBD5E1'}" stroke-width="0.8"/>
+            <circle cx="${bx + 22}" cy="${by + 15}" r="1.6" fill="#00C2CB"/>
+            <circle cx="${bx + 39}" cy="${by + 15}" r="1.6" fill="#A855F7"/>
+            <circle cx="${bx + 56}" cy="${by + 15}" r="1.6" fill="#EAB308"/>
 
             <!-- Bed Frame & Mattress -->
-            <rect x="${bx + 16}" y="${by + 22}" width="48" height="52" rx="4" 
+            <rect x="${bx + 16}" y="${by + 20}" width="46" height="48" rx="4" 
                   fill="${isVacant ? '#E0F2FE' : '#F1F5F9'}" 
                   stroke="${isVacant ? '#00C2CB' : '#64748B'}" stroke-width="1.5"/>
             <!-- Headboard -->
-            <rect x="${bx + 16}" y="${by + 22}" width="48" height="4.5" rx="1" fill="${isVacant ? '#00C2CB' : '#334155'}"/>
+            <rect x="${bx + 16}" y="${by + 20}" width="46" height="4" rx="1" fill="${isVacant ? '#00C2CB' : '#334155'}"/>
             <!-- Pillow -->
-            <rect x="${bx + 26}" y="${by + 29}" width="28" height="12" rx="3" fill="${isVacant ? '#00C2CB' : '#64748B'}" opacity="${isVacant ? '0.9' : '0.8'}"/>
+            <rect x="${bx + 25}" y="${by + 26}" width="28" height="11" rx="3" fill="${isVacant ? '#00C2CB' : '#64748B'}" opacity="${isVacant ? '0.9' : '0.8'}"/>
 
-            <!-- Bedside IV Pole -->
-            <line x1="${bx + 8}" y1="${by + 20}" x2="${bx + 8}" y2="${by + 72}" stroke="#94A3B8" stroke-width="1.3"/>
-            <rect x="${bx + 5}" y="${by + 17}" width="6" height="10" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.7"/>
+            <!-- IV Stand -->
+            <line x1="${bx + 8}" y1="${by + 18}" x2="${bx + 8}" y2="${by + 68}" stroke="#94A3B8" stroke-width="1.3"/>
+            <rect x="${bx + 5}" y="${by + 15}" width="6" height="9" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.7"/>
 
-            <!-- Bedside Monitor Screen -->
-            <rect x="${bx + 76}" y="${by + 33}" width="25" height="26" rx="3" fill="#0F172A" stroke="${isVacant ? '#00C2CB' : '#38BDF8'}" stroke-width="1"/>
+            <!-- Monitor Screen with ECG -->
+            <rect x="${bx + 74}" y="${by + 31}" width="24" height="25" rx="3" fill="#0F172A" stroke="${isVacant ? '#00C2CB' : '#38BDF8'}" stroke-width="1"/>
             <path d="${ecgPoints}" stroke="${isOcc ? (isCrit ? '#EF4444' : '#10B981') : '#64748B'}" stroke-width="1.2" fill="none"/>
         `;
 
         let contentSvg = "";
         if (isVacant) {
             contentSvg = `
-                <!-- Vacant Cabin Body: Clean Light Teal Wash -->
+                <!-- Vacant Cabin: Soft Teal Card -->
                 <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" 
                       fill="#F0FDFA" stroke="#00C2CB" stroke-width="1.5" filter="url(#cyan-glow)"/>
                 
                 ${bedGraphicSvg}
 
-                <!-- Bed Tag -->
-                <rect x="${bx + 116}" y="${by + 14}" width="76" height="20" rx="3" fill="#00C2CB"/>
-                <text x="${bx + 154}" y="${by + 28}" font-size="9.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">${bedId}</text>
+                <!-- Bed Badge -->
+                <rect x="${bx + 114}" y="${by + 18}" width="80" height="22" rx="4" fill="#00C2CB"/>
+                <text x="${bx + 154}" y="${by + 33}" font-size="10.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">${bedId}</text>
 
-                <!-- Status Headline & Details -->
-                <text x="${bx + 204}" y="${by + 29}" font-size="12" font-weight="800" fill="#0F766E" letter-spacing="0.4">AVAILABLE FOR ADMISSION</text>
-                <text x="${bx + 116}" y="${by + 49}" font-size="9" font-weight="600" fill="#0369A1">
-                    Direct Triage Intake Ready &bull; Priority matching active &bull; Rapid turnover protocol
-                </text>
-                <text x="${bx + 116}" y="${by + 67}" font-size="8" fill="#64748B">
-                    Equipped: Wall O₂ (4.1 bar), Suction, Multi-lead Cardiac Telemetry, Infusion Drip Stand
+                <!-- Status & Simple Clear Subtitle -->
+                <text x="${bx + 208}" y="${by + 34}" font-size="13" font-weight="800" fill="#0F766E" letter-spacing="0.3">AVAILABLE</text>
+                <text x="${bx + 114}" y="${by + 56}" font-size="9.5" font-weight="600" fill="#64748B">
+                    Ready for patient admission &bull; Fully equipped &amp; sterilized
                 </text>
 
-                <!-- Action Button Pill on Right -->
-                <g transform="translate(${bx + bw - 146}, ${by + 26})">
-                    <rect x="0" y="0" width="134" height="36" rx="5" fill="#00C2CB"/>
-                    <text x="67" y="23" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="middle">⚡ ALLOCATE CABIN</text>
+                <!-- Clean Big Action Button on Right -->
+                <g transform="translate(${bx + bw - 160}, ${by + 24})">
+                    <rect x="0" y="0" width="144" height="36" rx="6" fill="#00C2CB"/>
+                    <text x="72" y="23" font-size="10.5" font-weight="800" fill="#FFFFFF" text-anchor="middle">+ ALLOCATE PATIENT</text>
                 </g>
             `;
         } else {
             const vit = patient.vitals || {};
-            const isHighRisk = patient.news2 >= 7;
+            const isHighRisk = (patient.esiTier === 1 || patient.news2 >= 7);
+            const complaintShort = patient.chiefComplaint ? patient.chiefComplaint.substring(0, 36) : 'Under Observation';
 
             contentSvg = `
-                <!-- Occupied Cabin Body: Pure White Card with Clean Slate Border -->
+                <!-- Occupied Cabin: Clean White Card -->
                 <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" 
-                      fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+                      fill="#FFFFFF" stroke="${isHighRisk ? '#FECACA' : '#CBD5E1'}" stroke-width="1.5"/>
                 
                 ${bedGraphicSvg}
 
-                <!-- Bed Tag -->
-                <rect x="${bx + 116}" y="${by + 13}" width="76" height="20" rx="3" fill="#1E293B"/>
-                <text x="${bx + 154}" y="${by + 27}" font-size="9" font-weight="800" fill="#FFFFFF" text-anchor="middle">${bedId}</text>
+                <!-- Bed Badge -->
+                <rect x="${bx + 114}" y="${by + 16}" width="80" height="22" rx="4" fill="#1E293B"/>
+                <text x="${bx + 154}" y="${by + 31}" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="middle">${bedId}</text>
 
-                <!-- Patient Name -->
-                <text x="${bx + 204}" y="${by + 28}" font-size="12.5" font-weight="800" fill="#0F172A">${escapeHtml(patient.name)}</text>
+                <!-- Patient Name & Demographics -->
+                <text x="${bx + 208}" y="${by + 32}" font-size="13" font-weight="800" fill="#0F172A">
+                    ${escapeHtml(patient.name)} <tspan font-size="10.5" font-weight="600" fill="#64748B">(${patient.age}y ${patient.gender})</tspan>
+                </text>
                 
-                <!-- Patient Metadata -->
-                <text x="${bx + 116}" y="${by + 48}" font-size="9" font-weight="600" fill="#475569">
-                    Age ${patient.age} ${patient.gender} &bull; ID #${patient.id} &bull; ${patient.assignedDoctor || 'Assigned Specialist'} &bull; In: ${patient.admissionTime || 'Just now'}
+                <!-- Simple Clean Condition & Doctor -->
+                <text x="${bx + 114}" y="${by + 56}" font-size="9.5" font-weight="600" fill="#475569">
+                    Condition: ${escapeHtml(complaintShort)} &bull; ${patient.assignedDoctor || 'On-Call Specialist'}
                 </text>
 
-                <!-- Chief Complaint -->
-                <text x="${bx + 116}" y="${by + 67}" font-size="8.5" fill="#64748B" font-style="italic">
-                    Complaint: ${escapeHtml((patient.chiefComplaint || 'Under Clinical Evaluation').substring(0, 48))}...
-                </text>
+                <!-- Right Side: Vitals Pill + Acuity Status Badge -->
+                <g transform="translate(${bx + bw - 260}, ${by + 16})">
+                    <!-- Clean Vitals Strip Pill -->
+                    <rect x="0" y="0" width="170" height="24" rx="4" fill="#F8FAFC" stroke="#E2E8F0"/>
+                    <text x="8" y="16" font-size="8" font-weight="700" fill="#64748B">HR: <tspan font-weight="800" fill="${(vit.heartRate > 100 || vit.heartRate < 55) ? '#DC2626' : '#0F172A'}">${vit.heartRate || '--'}</tspan></text>
+                    <text x="60" y="16" font-size="8" font-weight="700" fill="#64748B">BP: <tspan font-weight="800" fill="#0F172A">${vit.systolicBP || '--'}/${vit.diastolicBP || '--'}</tspan></text>
+                    <text x="120" y="16" font-size="8" font-weight="700" fill="#64748B">SpO₂: <tspan font-weight="800" fill="${(vit.spo2 < 92) ? '#DC2626' : '#0284C7'}">${vit.spo2 || '--'}%</tspan></text>
 
-                <!-- Vitals Pills Grid on Right -->
-                <g transform="translate(${bx + bw - 224}, ${by + 14})">
-                    <!-- Pulse -->
-                    <rect x="0" y="0" width="46" height="24" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
-                    <text x="23" y="10" font-size="6.5" font-weight="700" fill="#64748B" text-anchor="middle">PULSE</text>
-                    <text x="23" y="20" font-size="8" font-weight="800" fill="${(vit.heartRate > 100 || vit.heartRate < 55) ? '#DC2626' : '#0F172A'}" text-anchor="middle">${vit.heartRate || '--'}</text>
-
-                    <!-- BP -->
-                    <rect x="52" y="0" width="58" height="24" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
-                    <text x="81" y="10" font-size="6.5" font-weight="700" fill="#64748B" text-anchor="middle">BP</text>
-                    <text x="81" y="20" font-size="8" font-weight="800" fill="#0F172A" text-anchor="middle">${vit.systolicBP || '--'}/${vit.diastolicBP || '--'}</text>
-
-                    <!-- SpO2 -->
-                    <rect x="116" y="0" width="44" height="24" rx="3" fill="#F8FAFC" stroke="#E2E8F0"/>
-                    <text x="138" y="10" font-size="6.5" font-weight="700" fill="#64748B" text-anchor="middle">SpO₂</text>
-                    <text x="138" y="20" font-size="8" font-weight="800" fill="${(vit.spo2 < 92) ? '#DC2626' : '#0284C7'}" text-anchor="middle">${vit.spo2 || '--'}%</text>
-
-                    <!-- Row 2: NEWS2 & ESI Badge -->
-                    <rect x="0" y="30" width="84" height="24" rx="3" fill="${isHighRisk ? '#FEF2F2' : '#F0F9FF'}" stroke="${isHighRisk ? '#FECACA' : '#BAE6FD'}"/>
-                    <text x="42" y="46" font-size="8.5" font-weight="800" fill="${isHighRisk ? '#DC2626' : '#0369A1'}" text-anchor="middle">NEWS2: ${patient.news2}/20</text>
-
-                    <rect x="90" y="30" width="70" height="24" rx="3" fill="${patient.esiTier === 1 ? '#FEE2E2' : '#F1F5F9'}" stroke="${patient.esiTier === 1 ? '#EF4444' : '#CBD5E1'}"/>
-                    <text x="125" y="46" font-size="8" font-weight="800" fill="${patient.esiTier === 1 ? '#DC2626' : '#334155'}" text-anchor="middle">ESI TIER ${patient.esiTier}</text>
+                    <!-- Row 2: Status Risk Badge -->
+                    <rect x="0" y="30" width="170" height="24" rx="4" 
+                          fill="${isHighRisk ? '#FEF2F2' : '#F0FDF4'}" 
+                          stroke="${isHighRisk ? '#FECACA' : '#BBF7D0'}"/>
+                    <text x="85" y="46" font-size="9" font-weight="800" 
+                          fill="${isHighRisk ? '#DC2626' : '#166534'}" text-anchor="middle">
+                        ${isHighRisk ? `⚠ CRITICAL (NEWS2: ${patient.news2})` : `STABLE (NEWS2: ${patient.news2})`}
+                    </text>
                 </g>
 
                 ${redDotSvg}
@@ -1423,39 +1388,35 @@ function render2DArchitecturalBlueprint(floorNum) {
     }
 
     // ========================================================================
-    // VERTICAL DISTRIBUTION FOR ALL 5 FLOORS (FULL-SPAN, NO ANCILLARY CLUTTER)
+    // VERTICAL DISTRIBUTION FOR ALL 5 FLOORS (FULL-SPAN, CLEAN & EASY TO UNDERSTAND)
     // ========================================================================
     if (floorNum === 0) {
-        // Floor 0: Trauma & Acute Resuscitation (4 cabins)
+        // Floor 0: Trauma & Emergency (4 cabins)
         const cTrauma1 = cabins.find(c => c.bedId === "TRAUMA-1") || cabins[0];
         const cTrauma2 = cabins.find(c => c.bedId === "TRAUMA-2") || cabins[1];
         const cResus1  = cabins.find(c => c.bedId === "RESUS-1")  || cabins[2];
         const cResus2  = cabins.find(c => c.bedId === "RESUS-2")  || cabins[3];
 
-        // Suite 1: Trauma Resuscitation Suite
-        svgHtml += renderSuiteHeader(54, "TRAUMA RESUSCITATION SUITE", "STAT Hemorrhagic Shock Bays");
+        svgHtml += renderSuiteHeader(54, "TRAUMA RESUSCITATION SUITE");
         svgHtml += renderVerticalCabin(cTrauma1, 82);
-        svgHtml += renderVerticalCabin(cTrauma2, 176);
+        svgHtml += renderVerticalCabin(cTrauma2, 172);
 
-        // Suite 2: Acute Resuscitation Pavilion
-        svgHtml += renderSuiteHeader(270, "ACUTE RESUSCITATION PAVILION", "Emergency Thoracic & Cardiac Care");
-        svgHtml += renderVerticalCabin(cResus1, 298);
-        svgHtml += renderVerticalCabin(cResus2, 392);
+        svgHtml += renderSuiteHeader(262, "ACUTE RESUSCITATION PAVILION");
+        svgHtml += renderVerticalCabin(cResus1, 290);
+        svgHtml += renderVerticalCabin(cResus2, 380);
 
     } else if (floorNum === 1) {
-        // Floor 1: Critical Care & Cardiac ICU (3 cabins)
+        // Floor 1: Intensive Care & Cardiology (3 cabins)
         const cIcu1 = cabins.find(c => c.bedId === "ICU-1") || cabins[0];
         const cIcu2 = cabins.find(c => c.bedId === "ICU-2") || cabins[1];
         const cCcu1 = cabins.find(c => c.bedId === "CCU-1") || cabins[2];
 
-        // Suite 1: ICU
-        svgHtml += renderSuiteHeader(54, "INTENSIVE CARE UNIT (ICU)", "Negative Pressure Airlock & Dialysis");
+        svgHtml += renderSuiteHeader(54, "INTENSIVE CARE UNIT (ICU)");
         svgHtml += renderVerticalCabin(cIcu1, 82);
-        svgHtml += renderVerticalCabin(cIcu2, 176);
+        svgHtml += renderVerticalCabin(cIcu2, 172);
 
-        // Suite 2: CCU
-        svgHtml += renderSuiteHeader(270, "CORONARY CARE UNIT (CCU)", "Intra-Aortic Balloon Pump (IABP)");
-        svgHtml += renderVerticalCabin(cCcu1, 298);
+        svgHtml += renderSuiteHeader(262, "CORONARY CARE UNIT (CCU)");
+        svgHtml += renderVerticalCabin(cCcu1, 290);
 
     } else if (floorNum === 2) {
         // Floor 2: Pediatrics & Special Care (3 cabins)
@@ -1463,41 +1424,36 @@ function render2DArchitecturalBlueprint(floorNum) {
         const cPeds1 = cabins.find(c => c.bedId === "PEDS-1") || cabins[1];
         const cPeds2 = cabins.find(c => c.bedId === "PEDS-2") || cabins[2];
 
-        // Suite 1: PICU
-        svgHtml += renderSuiteHeader(54, "PEDIATRIC INTENSIVE CARE (PICU)", "Infant Warmers & Micro-Syringe Dosing");
+        svgHtml += renderSuiteHeader(54, "PEDIATRIC INTENSIVE CARE (PICU)");
         svgHtml += renderVerticalCabin(cPicu1, 82);
 
-        // Suite 2: Pediatric Ward
-        svgHtml += renderSuiteHeader(176, "PEDIATRIC GENERAL WARD", "Child-Safe Monitored Bedside Suites");
-        svgHtml += renderVerticalCabin(cPeds1, 204);
-        svgHtml += renderVerticalCabin(cPeds2, 298);
+        svgHtml += renderSuiteHeader(172, "PEDIATRIC GENERAL WARD");
+        svgHtml += renderVerticalCabin(cPeds1, 200);
+        svgHtml += renderVerticalCabin(cPeds2, 290);
 
     } else if (floorNum === 3) {
         // Floor 3: Stroke & Neuroscience Center (2 cabins)
         const cStroke1 = cabins.find(c => c.bedId === "STROKE-1") || cabins[0];
         const cNeuro1  = cabins.find(c => c.bedId === "NEURO-1")  || cabins[1];
 
-        // Suite 1: Stroke Acute
-        svgHtml += renderSuiteHeader(54, "ACUTE STROKE & NEUROVASCULAR UNIT", "Continuous NIHSS & Cerebral Oximetry");
+        svgHtml += renderSuiteHeader(54, "ACUTE STROKE & NEUROLOGY UNIT");
         svgHtml += renderVerticalCabin(cStroke1, 82);
-        svgHtml += renderVerticalCabin(cNeuro1, 176);
+        svgHtml += renderVerticalCabin(cNeuro1, 172);
 
     } else if (floorNum === 4) {
-        // Floor 4: Step-Down & Observation Wards (4 cabins)
+        // Floor 4: Observation & Step-Down Wards (4 cabins)
         const cObs1 = cabins.find(c => c.bedId === "OBS-1") || cabins[0];
         const cObs2 = cabins.find(c => c.bedId === "OBS-2") || cabins[1];
         const cObs3 = cabins.find(c => c.bedId === "OBS-3") || cabins[2];
         const cObs4 = cabins.find(c => c.bedId === "OBS-4") || cabins[3];
 
-        // Suite 1: Rapid Assessment
-        svgHtml += renderSuiteHeader(54, "RAPID ASSESSMENT & EXTENDED OBSERVATION", "Continuous Telemetry Monitoring");
+        svgHtml += renderSuiteHeader(54, "EXTENDED OBSERVATION UNIT");
         svgHtml += renderVerticalCabin(cObs1, 82);
-        svgHtml += renderVerticalCabin(cObs2, 176);
+        svgHtml += renderVerticalCabin(cObs2, 172);
 
-        // Suite 2: Short-Stay
-        svgHtml += renderSuiteHeader(270, "SHORT-STAY MEDICAL TELEMETRY", "Pre-Discharge Optimization Units");
-        svgHtml += renderVerticalCabin(cObs3, 298);
-        svgHtml += renderVerticalCabin(cObs4, 392);
+        svgHtml += renderSuiteHeader(262, "SHORT-STAY TELEMETRY WARD");
+        svgHtml += renderVerticalCabin(cObs3, 290);
+        svgHtml += renderVerticalCabin(cObs4, 380);
     }
 
     // ========================================================================
