@@ -53,6 +53,14 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                     Register Patient
                 </button>
+                <button class="btn btn-indigo" onclick="runSmartOptimizer()" title="Algorithmic multi-criteria patient-to-bed allocation">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    Smart Optimizer
+                </button>
+                <button class="btn btn-warning-soft" onclick="openMciModal()" title="Trigger Mass Casualty Disaster Surge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    MCI Disaster Surge
+                </button>
                 <button class="btn btn-secondary" onclick="autoAdmitRank1()">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                     Auto-Admit #1
@@ -322,6 +330,24 @@
                     </div>
                 </div>
 
+                <!-- Clinical Prognosis & Mortality Risk Gauge -->
+                <div class="dossier-card trajectory-card">
+                    <div class="card-section-title">
+                        <span>CLINICAL TRAJECTORY & MORTALITY RISK</span>
+                        <span class="trajectory-badge" id="dossier-trajectory-badge">STABLE</span>
+                    </div>
+                    <div class="trajectory-body">
+                        <div class="mortality-header-row">
+                            <span class="mort-title">Physiological Decompensation Index:</span>
+                            <span class="mort-val mono text-rose" id="dossier-mortality-val">0.0%</span>
+                        </div>
+                        <div class="mortality-bar-track">
+                            <div class="mortality-bar-fill" id="dossier-mortality-fill" style="width: 0%;"></div>
+                        </div>
+                        <div class="trajectory-desc" id="dossier-trajectory-text">Patient is hemodynamically stable. Routine ER observation.</div>
+                    </div>
+                </div>
+
                 <!-- Vital Signs Grid -->
                 <div class="dossier-card">
                     <div class="card-section-title">PHYSIOLOGICAL VITAL SIGNS (C++ DEFENSIVE ENCAPSULATION)</div>
@@ -364,6 +390,17 @@
                     </div>
                 </div>
 
+                <!-- Vitals Physiological Trend History (Time-Series) -->
+                <div class="dossier-card trend-card">
+                    <div class="card-section-title">
+                        <span>PHYSIOLOGICAL TREND TRAJECTORY (-20m to 0m)</span>
+                        <span class="trend-meta">Time-Series History</span>
+                    </div>
+                    <div class="trend-timeline-grid" id="dossier-trends-container">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
                 <!-- Specialized Subclass Properties -->
                 <div class="dossier-card special-card" id="special-subclass-card">
                     <div class="card-section-title">SPECIALTY CLINICAL INDICATORS (HIERARCHICAL OOP)</div>
@@ -384,6 +421,42 @@
                             <span class="special-key" id="spec-extra-key">Specialty Flags:</span>
                             <span class="special-val" id="spec-extra-val">None</span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Clinical Decision Support (CDSS): Evidence-Based Care Pathways -->
+                <div class="dossier-card cdss-card">
+                    <div class="card-section-title">
+                        <span id="cdss-protocol-title">CLINICAL CARE PATHWAY & PROTOCOL MILESTONES</span>
+                        <span class="cdss-guideline-badge" id="cdss-guideline-badge">EVIDENCE-BASED</span>
+                    </div>
+                    <p class="cdss-subtitle">Interactive guideline milestones backed by polymorphic C++ algorithms. Click any item to mark completed.</p>
+                    <div class="cdss-protocol-list" id="cdss-protocol-list">
+                        <!-- Populated dynamically with checkable milestones -->
+                    </div>
+                </div>
+
+                <!-- Weight-Based Emergency Pharmacology & Broselow Dosing -->
+                <div class="dossier-card pharma-card">
+                    <div class="card-section-title">
+                        <span>EMERGENCY PHARMACOLOGY & WEIGHT-BASED DOSING</span>
+                        <span class="pharma-badge">BROSELOW / ACLS</span>
+                    </div>
+                    <div class="pharma-table-responsive">
+                        <table class="pharma-table" id="pharma-table">
+                            <thead>
+                                <tr>
+                                    <th>DRUG</th>
+                                    <th>INDICATION</th>
+                                    <th>DOSE</th>
+                                    <th>ROUTE</th>
+                                    <th>INSTRUCTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pharma-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
@@ -865,6 +938,63 @@
                 <button class="btn btn-outline" onclick="printReportDocument()">🖨️ Print / Save PDF</button>
                 <button class="btn btn-outline" onclick="copyFormattedReportText()">📋 Copy Text</button>
                 <button class="btn btn-primary" onclick="closeModal('audit-modal')">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 5: Heuristic Smart Allocation Optimizer Results -->
+    <div class="modal-backdrop" id="optimizer-modal">
+        <div class="modal-box modal-lg">
+            <div class="modal-header">
+                <div>
+                    <h3>🤖 HEURISTIC SMART ALLOCATION OPTIMIZER</h3>
+                    <p class="modal-subtitle">Algorithmic Multi-Criteria Matching (ESI Priority &bull; Specialist Synergy &bull; Bay Availability)</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('optimizer-modal')">&times;</button>
+            </div>
+            <div class="optimizer-modal-body" id="optimizer-modal-body">
+                <!-- Populated via JS -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" onclick="closeModal('optimizer-modal')">Accept & Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 6: Mass Casualty Incident (MCI) Disaster Surge -->
+    <div class="modal-backdrop" id="mci-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div>
+                    <h3>🚨 MASS CASUALTY INCIDENT (MCI) SURGE SIMULATOR</h3>
+                    <p class="modal-subtitle">Simple Triage and Rapid Treatment (START) Disaster Protocol</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('mci-modal')">&times;</button>
+            </div>
+            <div class="mci-modal-body">
+                <p style="font-size:12.5px; color:#475569; margin-bottom:14px;">
+                    Simulate a catastrophic community disaster event. Automatically activates the <strong>START Protocol</strong>, surging 6 pre-triaged victims classified into <em>Immediate (Red)</em>, <em>Delayed (Yellow)</em>, and <em>Minor (Green)</em> cohorts.
+                </p>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>Select Disaster Scenario</label>
+                    <select id="mci-scenario-select">
+                        <option value="Highway-48 Multi-Vehicle Tanker Explosion">Highway-48 Multi-Vehicle Tanker Explosion (High Impact)</option>
+                        <option value="Metro Transit Light Rail Collision">Metro Transit Light Rail Collision & Structural Damage</option>
+                        <option value="Industrial Chemical Plant Explosion">Industrial Chemical Plant Explosion & Blast Wave</option>
+                        <option value="Downtown High-Rise Commercial Fire">Downtown High-Rise Commercial Fire & Smoke Inhalation</option>
+                    </select>
+                </div>
+                <div class="mci-surge-preview">
+                    <div class="mci-badge-row">
+                        <span class="mci-pill red">2x Immediate (Red)</span>
+                        <span class="mci-pill yellow">2x Delayed (Yellow)</span>
+                        <span class="mci-pill green">2x Minor (Green)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('mci-modal')">Cancel</button>
+                <button type="button" class="btn btn-danger" onclick="executeMciSurge()">⚡ Trigger Disaster Surge</button>
             </div>
         </div>
     </div>

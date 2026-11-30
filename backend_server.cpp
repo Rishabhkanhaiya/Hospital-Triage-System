@@ -11,6 +11,7 @@
 #include <chrono>
 #include <ctime>
 #include <thread>
+#include <cmath>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -45,7 +46,66 @@ struct CorsMiddleware {
 };
 
 // ============================================================================
-// PART 2: VITAL SIGNS CLASS (Encapsulation & NEWS2 Scoring)
+// PART 2: CLINICAL STRUCTURES (Protocols, Pharmacology & Trends)
+// ============================================================================
+struct ClinicalMilestone {
+    int id;
+    std::string title;
+    std::string guideline;
+    bool completed;
+    std::string timeCompleted;
+
+    crow::json::wvalue toJson() const {
+        crow::json::wvalue j;
+        j["id"] = id;
+        j["title"] = title;
+        j["guideline"] = guideline;
+        j["completed"] = completed;
+        j["timeCompleted"] = timeCompleted;
+        return j;
+    }
+};
+
+struct EmergencyDrug {
+    std::string name;
+    std::string indication;
+    double calculatedDose;
+    std::string unit;
+    std::string route;
+    std::string instructions;
+
+    crow::json::wvalue toJson() const {
+        crow::json::wvalue j;
+        j["name"] = name;
+        j["indication"] = indication;
+        j["calculatedDose"] = calculatedDose;
+        j["unit"] = unit;
+        j["route"] = route;
+        j["instructions"] = instructions;
+        return j;
+    }
+};
+
+struct VitalsTrend {
+    int offsetMinutes;
+    int hr;
+    int sbp;
+    int spo2;
+    int rr;
+
+    crow::json::wvalue toJson() const {
+        crow::json::wvalue j;
+        j["offsetMinutes"] = offsetMinutes;
+        j["hr"] = hr;
+        j["sbp"] = sbp;
+        j["spo2"] = spo2;
+        j["rr"] = rr;
+        return j;
+    }
+};
+
+// ============================================================================
+// PART 3: VITAL SIGNS CLASS (Encapsulation & NEWS2 Scoring)
 // ============================================================================
 class Vitals {
 private:
@@ -99,7 +159,6 @@ public:
     double getTemperature() const { return temperatureC; }
     int getRespRate() const { return respRate; }
 
-    // National Early Warning Score 2 (NEWS2) Standard Scoring
     int calculateNEWS2() const {
         int score = 0;
 
@@ -145,7 +204,7 @@ public:
 };
 
 // ============================================================================
-// PART 3: PERSON ABSTRACT BASE CLASS
+// PART 4: PERSON ABSTRACT BASE CLASS
 // ============================================================================
 class Person {
 protected:
@@ -171,7 +230,7 @@ public:
 };
 
 // ============================================================================
-// PART 4: DOCTOR CLASS (Derived from Person)
+// PART 5: DOCTOR CLASS (Derived from Person)
 // ============================================================================
 class Doctor : public Person {
 private:
@@ -217,7 +276,7 @@ public:
 };
 
 // ============================================================================
-// PART 5: PATIENT BASE CLASS & DERIVED SUBCLASSES
+// PART 6: PATIENT BASE CLASS & DERIVED SUBCLASSES
 // ============================================================================
 class Patient : public Person {
 protected:
@@ -231,19 +290,24 @@ protected:
     double billAmount;
     int arrivalSeq;
     int waitTimeMinutes;
+    std::string triageTag;   // START Triage Tag (RED, YELLOW, GREEN, BLACK)
+    std::vector<ClinicalMilestone> careProtocols;
+    std::vector<VitalsTrend> vitalsTrends;
 
 public:
     Patient(int id, std::string name, int age, std::string gender,
-            std::string complaint, const Vitals& v, int arrivalOrder)
+            std::string complaint, const Vitals& v, int arrivalOrder, std::string tag = "STANDARD")
         : Person(id, name, age, gender), chiefComplaint(complaint),
           esiTier(3), vitals(v), news2Score(0), assignedBay("Waiting Queue"),
-          assignedDoctor("Unassigned"), billAmount(250.0), arrivalSeq(arrivalOrder), waitTimeMinutes(0) {
+          assignedDoctor("Unassigned"), billAmount(250.0), arrivalSeq(arrivalOrder),
+          waitTimeMinutes(0), triageTag(tag) {
         recalculateAcuity();
+        initClinicalProtocols();
+        generateVitalsTrendHistory();
     }
 
     virtual ~Patient() = default;
 
-    // Strict clinical priority ordering: ESI Tier -> NEWS2 Score -> Arrival FIFO
     bool operator<(const Patient& other) const {
         if (esiTier != other.esiTier) return esiTier < other.esiTier;
         if (news2Score != other.news2Score) return news2Score > other.news2Score;
@@ -269,6 +333,7 @@ public:
     void setVitals(const Vitals& v) {
         vitals = v;
         recalculateAcuity();
+        generateVitalsTrendHistory();
     }
 
     void advanceWaitTime(int mins = 1) { waitTimeMinutes += mins; }
@@ -282,9 +347,11 @@ public:
     std::string getAssignedDoctor() const { return assignedDoctor; }
     double getBillAmount() const { return billAmount; }
     int getArrivalSeq() const { return arrivalSeq; }
+    std::string getTriageTag() const { return triageTag; }
 
     void setAssignedBay(const std::string& bay) { assignedBay = bay; }
     void setAssignedDoctor(const std::string& doc) { assignedDoctor = doc; }
+    void setTriageTag(const std::string& tag) { triageTag = tag; }
 
     void addLabOrder(const std::string& labName, double cost) {
         orderedLabs.push_back({labName, cost});
@@ -294,8 +361,66 @@ public:
     const std::vector<std::pair<std::string, double>>& getOrderedLabs() const { return orderedLabs; }
 
     virtual std::string getPreferredWard() const { return "OBSERVATION"; }
-
     std::string getCategoryTag() const override { return "General Medicine"; }
+
+    virtual double calculateMortalityRisk() const {
+        double risk = (news2Score * 3.8) + (age > 65 ? 8.5 : 2.0);
+        if (vitals.getSpO2() < 90) risk += 12.0;
+        if (vitals.getSystolicBP() < 85) risk += 15.0;
+        return std::min(94.5, std::max(1.2, risk));
+    }
+
+    virtual std::string getClinicalTrajectory() const {
+        if (news2Score >= 7 || vitals.getSpO2() <= 88) return "CRITICAL DECOMPENSATION (High Crash Risk)";
+        if (news2Score >= 5) return "UNSTABLE (Guarded Prognosis)";
+        if (news2Score >= 3) return "MONITORING (Subacute Trend)";
+        return "STABLE PHYSIOLOGY (Low Risk)";
+    }
+
+    virtual void initClinicalProtocols() {
+        careProtocols.clear();
+        careProtocols.push_back({1, "Surviving Sepsis: STAT Serum Lactate & Venous Blood Gas", "SSC 1-Hour Bundle", true, "10m ago"});
+        careProtocols.push_back({2, "Obtain Blood Cultures x2 Prior to Antimicrobial Therapy", "SSC Guideline", true, "8m ago"});
+        careProtocols.push_back({3, "Administer Broad-Spectrum IV Antibiotics (Piperacillin-Tazobactam)", "SSC Class I", false, ""});
+        careProtocols.push_back({4, "Rapid Crystalloid Infusion (30 mL/kg for MAP >= 65 mmHg)", "Fluid Protocol", false, ""});
+        careProtocols.push_back({5, "Repeat Serum Lactate within 2-4 Hours to Assess Clearance", "SSC Guideline", false, ""});
+    }
+
+    virtual std::vector<EmergencyDrug> getEmergencyDrugPlan() const {
+        std::vector<EmergencyDrug> drugs;
+        drugs.push_back({"Piperacillin-Tazobactam", "Broad-Spectrum Sepsis Coverage", 4.5, "g", "IV Infusion", "Infuse in 100 mL Normal Saline over 30 min"});
+        drugs.push_back({"Normal Saline 0.9%", "Volume Resuscitation Fluid", 2000, "mL", "IV Rapid Bolus", "Administer via 18G large-bore peripheral line"});
+        drugs.push_back({"Ondansetron", "Anti-Emetic Prophylaxis", 4.0, "mg", "IV Slow Push", "Push over 2-3 minutes"});
+        drugs.push_back({"Morphine Sulfate", "Acute Analgesia", 4.0, "mg", "IV Titration", "Slow IV push with continuous respiratory monitoring"});
+        return drugs;
+    }
+
+    void generateVitalsTrendHistory() {
+        vitalsTrends.clear();
+        int baseHr = vitals.getHeartRate();
+        int baseSbp = vitals.getSystolicBP();
+        int baseSpo2 = vitals.getSpO2();
+        int baseRr = vitals.getRespRate();
+
+        // 5 past history checkpoints (-20m, -15m, -10m, -5m, Current)
+        vitalsTrends.push_back({-20, std::max(40, baseHr - 14), std::min(180, baseSbp + 12), std::min(100, baseSpo2 + 4), std::max(12, baseRr - 4)});
+        vitalsTrends.push_back({-15, std::max(40, baseHr - 9), std::min(180, baseSbp + 8), std::min(100, baseSpo2 + 3), std::max(12, baseRr - 3)});
+        vitalsTrends.push_back({-10, std::max(40, baseHr - 4), std::min(180, baseSbp + 4), std::min(100, baseSpo2 + 1), std::max(12, baseRr - 1)});
+        vitalsTrends.push_back({-5, std::max(40, baseHr - 2), std::min(180, baseSbp + 1), std::min(100, baseSpo2), baseRr});
+        vitalsTrends.push_back({0, baseHr, baseSbp, baseSpo2, baseRr});
+    }
+
+    bool toggleProtocolMilestone(int milestoneId) {
+        for (auto& m : careProtocols) {
+            if (m.id == milestoneId) {
+                m.completed = !m.completed;
+                if (m.completed) m.timeCompleted = "Just now";
+                else m.timeCompleted = "";
+                return true;
+            }
+        }
+        return false;
+    }
 
     std::string getClinicalSummary() const override {
         std::ostringstream oss;
@@ -321,8 +446,12 @@ public:
         j["billAmount"] = billAmount;
         j["arrivalSeq"] = arrivalSeq;
         j["waitTimeMinutes"] = waitTimeMinutes;
+        j["triageTag"] = triageTag;
+        j["mortalityRisk"] = calculateMortalityRisk();
+        j["trajectory"] = getClinicalTrajectory();
         j["vitals"] = vitals.toJson();
 
+        // Labs
         std::vector<crow::json::wvalue> labsJson;
         for (const auto& lab : orderedLabs) {
             crow::json::wvalue l;
@@ -331,11 +460,35 @@ public:
             labsJson.push_back(std::move(l));
         }
         j["orderedLabs"] = std::move(labsJson);
+
+        // Protocols
+        std::vector<crow::json::wvalue> protoJson;
+        for (const auto& proto : careProtocols) {
+            protoJson.push_back(proto.toJson());
+        }
+        j["protocols"] = std::move(protoJson);
+
+        // Emergency Drugs
+        std::vector<crow::json::wvalue> drugJson;
+        for (const auto& drug : getEmergencyDrugPlan()) {
+            drugJson.push_back(drug.toJson());
+        }
+        j["drugs"] = std::move(drugJson);
+
+        // Vitals Trends
+        std::vector<crow::json::wvalue> trendJson;
+        for (const auto& t : vitalsTrends) {
+            trendJson.push_back(t.toJson());
+        }
+        j["trends"] = std::move(trendJson);
+
         return j;
     }
 };
 
-// Derived: Cardiac Patient
+// ============================================================================
+// Derived: Cardiac Patient (AHA STEMI Protocols & Anticoagulant Dosing)
+// ============================================================================
 class CardiacPatient : public Patient {
 private:
     double troponinLevel;
@@ -344,10 +497,11 @@ private:
 public:
     CardiacPatient(int id, std::string name, int age, std::string gender,
                    std::string complaint, const Vitals& v, int arrivalOrder,
-                   double trop, bool stElev)
-        : Patient(id, name, age, gender, complaint, v, arrivalOrder),
+                   double trop, bool stElev, std::string tag = "STANDARD")
+        : Patient(id, name, age, gender, complaint, v, arrivalOrder, tag),
           troponinLevel(trop), stElevation(stElev) {
         recalculateAcuity();
+        initClinicalProtocols();
     }
 
     double getTroponinLevel() const { return troponinLevel; }
@@ -355,7 +509,6 @@ public:
 
     void recalculateAcuity() override {
         Patient::recalculateAcuity();
-        // STEMI or severe myocardial injury automatically escalates to Tier 1
         if (stElevation || troponinLevel >= 0.04) {
             esiTier = 1;
         } else if (troponinLevel > 0.01 && esiTier > 2) {
@@ -365,6 +518,38 @@ public:
 
     std::string getPreferredWard() const override { return "ICU"; }
     std::string getCategoryTag() const override { return "Cardiology"; }
+
+    double calculateMortalityRisk() const override {
+        double r = Patient::calculateMortalityRisk();
+        if (stElevation) r += 28.5; // STEMI significantly elevates acute 30-day mortality
+        if (troponinLevel > 0.10) r += 14.0;
+        return std::min(96.0, r);
+    }
+
+    std::string getClinicalTrajectory() const override {
+        if (stElevation) return "ACUTE TRANSMURAL ISCHEMIA (Cath Lab Emergent)";
+        if (troponinLevel > 0.04) return "NON-STEMI MYOCARDIAL INJURY (High Risk)";
+        return "ACUTE CORONARY SYNDROME RULE-OUT";
+    }
+
+    void initClinicalProtocols() override {
+        careProtocols.clear();
+        careProtocols.push_back({101, "STAT 12-Lead Electrocardiogram (<10 min from arrival)", "AHA / ACC Class I", true, "4m ago"});
+        careProtocols.push_back({102, "Dual Antiplatelet Therapy (Aspirin 325 mg + Clopidogrel 300 mg)", "AHA Guideline", true, "2m ago"});
+        careProtocols.push_back({103, "Unfractionated Heparin Anticoagulation Bolus (60 U/kg IV)", "Antithrombotic Protocol", false, ""});
+        careProtocols.push_back({104, "High-Sensitivity Cardiac Troponin-I Serial Biomarker Run", "Biomarker Guideline", false, ""});
+        careProtocols.push_back({105, "Cardiac Catheterization Laboratory Emergent Activation (Door-to-Balloon < 90m)", "AHA STEMI Mandate", stElevation, stElevation ? "Triggered" : ""});
+    }
+
+    std::vector<EmergencyDrug> getEmergencyDrugPlan() const override {
+        std::vector<EmergencyDrug> drugs;
+        drugs.push_back({"Aspirin (Chewable)", "Platelet Cyclooxygenase-1 Inhibition", 325, "mg", "Oral (Chewed)", "Give immediately non-enteric coated"});
+        drugs.push_back({"Clopidogrel (Plavix)", "P2Y12 Platelet Receptor Inhibitor", 300, "mg", "Oral Loading", "Administer with Aspirin for DAPT"});
+        drugs.push_back({"Heparin Bolus", "Thrombin & Factor Xa Inhibition", 4000, "Units", "IV Bolus", "Give 60 Units/kg (Max 4000 Units) followed by 12 U/kg/hr infusion"});
+        drugs.push_back({"Nitroglycerin Sublingual", "Coronary Vasodilation / Preload Reduction", 0.4, "mg", "Sublingual Tab", "1 tab q5min max 3 doses if SBP > 100 mmHg"});
+        drugs.push_back({"Metoprolol Tartrate", "Cardioprotective Beta-Blockade", 5.0, "mg", "IV Slow Push", "Give 5 mg IV over 2 min if hemodynamically stable"});
+        return drugs;
+    }
 
     std::string getClinicalSummary() const override {
         return Patient::getClinicalSummary() + " [Cardiac: Trop=" + std::to_string(troponinLevel) + (stElevation ? " STEMI" : "") + "]";
@@ -378,7 +563,9 @@ public:
     }
 };
 
-// Derived: Trauma Patient
+// ============================================================================
+// Derived: Trauma Patient (ATLS Primary Survey & Massive Transfusion MTP)
+// ============================================================================
 class TraumaPatient : public Patient {
 private:
     int gcsScore;           // Glasgow Coma Scale (3-15)
@@ -387,10 +574,11 @@ private:
 public:
     TraumaPatient(int id, std::string name, int age, std::string gender,
                   std::string complaint, const Vitals& v, int arrivalOrder,
-                  int gcs, bool hemorrhage)
-        : Patient(id, name, age, gender, complaint, v, arrivalOrder),
+                  int gcs, bool hemorrhage, std::string tag = "STANDARD")
+        : Patient(id, name, age, gender, complaint, v, arrivalOrder, tag),
           gcsScore(gcs), activeHemorrhage(hemorrhage) {
         recalculateAcuity();
+        initClinicalProtocols();
     }
 
     int getGCS() const { return gcsScore; }
@@ -398,7 +586,6 @@ public:
 
     void recalculateAcuity() override {
         Patient::recalculateAcuity();
-        // Severe TBI (GCS <= 8) or active hemorrhage escalates to Tier 1
         if (activeHemorrhage || gcsScore <= 8) {
             esiTier = 1;
         } else if (gcsScore <= 12 && esiTier > 2) {
@@ -408,6 +595,38 @@ public:
 
     std::string getPreferredWard() const override { return "TRAUMA"; }
     std::string getCategoryTag() const override { return "Trauma Surgery"; }
+
+    double calculateMortalityRisk() const override {
+        double r = Patient::calculateMortalityRisk();
+        if (gcsScore <= 8) r += 32.0; // Severe Traumatic Brain Injury
+        if (activeHemorrhage) r += 26.0;
+        return std::min(98.0, r);
+    }
+
+    std::string getClinicalTrajectory() const override {
+        if (activeHemorrhage && vitals.getSystolicBP() < 90) return "HEMORRHAGIC CLASS IV SHOCK (Exsanguination Risk)";
+        if (gcsScore <= 8) return "SEVERE TRAUMATIC BRAIN INJURY (Immediate Intubation)";
+        return "POLYTRAUMA STABILIZATION PHASE";
+    }
+
+    void initClinicalProtocols() override {
+        careProtocols.clear();
+        careProtocols.push_back({201, "ATLS Primary Survey: Airway with Rigid C-Spine In-Line Stabilization", "ATLS Protocol", true, "5m ago"});
+        careProtocols.push_back({202, "Assess Bilateral Breath Sounds / Needle Thoracostomy for Tension Pneumothorax", "ATLS Level 1", true, "3m ago"});
+        careProtocols.push_back({203, "Direct Pressure / Combat Tourniquet Application for Exsanguinating Bleed", "Stop The Bleed", activeHemorrhage, activeHemorrhage ? "Applied" : "N/A"});
+        careProtocols.push_back({204, "Activate Massive Transfusion Protocol (MTP 1:1:1 PRBC:FFP:Platelets)", "Trauma Resuscitation", activeHemorrhage, ""});
+        careProtocols.push_back({205, "Emergent Whole-Body Trauma CT Pan-Scan (Head, Cervical, Chest, Pelvis)", "ACR Appropriateness", false, ""});
+    }
+
+    std::vector<EmergencyDrug> getEmergencyDrugPlan() const override {
+        std::vector<EmergencyDrug> drugs;
+        drugs.push_back({"Tranexamic Acid (TXA)", "Anti-Fibrinolytic Hemorrhage Control", 1000, "mg", "IV Infusion", "Give 1 g IV over 10 min within 3 hrs of injury (CRASH-2)"});
+        drugs.push_back({"Fentanyl Citrate", "Rapid Synthetic Opioid Analgesia", 75, "mcg", "IV Push", "1-1.5 mcg/kg slow push over 2 min"});
+        drugs.push_back({"Cefazolin", "Open Fracture Surgical Prophylaxis", 2000, "mg", "IV Piggyback", "Infuse in 100 mL D5W over 20 min"});
+        drugs.push_back({"Tetanus Toxoid Adsorbed", "Tetanus Wound Prophylaxis", 0.5, "mL", "Intramuscular", "Inject in deltoid muscle"});
+        drugs.push_back({"Uncrossmatched O-Neg PRBC", "Emergency Hemorrhagic Resuscitation", 2, "Units", "Rapid Blood Infuser", "Warm blood through Belmont rapid infuser"});
+        return drugs;
+    }
 
     std::string getClinicalSummary() const override {
         return Patient::getClinicalSummary() + " [Trauma: GCS=" + std::to_string(gcsScore) + (activeHemorrhage ? " Active Bleed" : "") + "]";
@@ -421,7 +640,9 @@ public:
     }
 };
 
-// Derived: Pediatric Patient
+// ============================================================================
+// Derived: Pediatric Patient (PALS & Broselow Weight-Adjusted Pharmacology)
+// ============================================================================
 class PediatricPatient : public Patient {
 private:
     double weightKg;
@@ -430,10 +651,11 @@ private:
 public:
     PediatricPatient(int id, std::string name, int age, std::string gender,
                      std::string complaint, const Vitals& v, int arrivalOrder,
-                     double weight, std::string guardian)
-        : Patient(id, name, age, gender, complaint, v, arrivalOrder),
+                     double weight, std::string guardian, std::string tag = "STANDARD")
+        : Patient(id, name, age, gender, complaint, v, arrivalOrder, tag),
           weightKg(weight), guardianName(guardian) {
         recalculateAcuity();
+        initClinicalProtocols();
     }
 
     double getWeightKg() const { return weightKg; }
@@ -441,7 +663,6 @@ public:
 
     void recalculateAcuity() override {
         Patient::recalculateAcuity();
-        // Pediatric respiratory distress or infant hyperpyrexia
         if (age < 2 && vitals.getTemperature() >= 39.0 && esiTier > 2) {
             esiTier = 2;
         }
@@ -452,6 +673,44 @@ public:
 
     std::string getPreferredWard() const override { return "PEDIATRICS"; }
     std::string getCategoryTag() const override { return "Pediatrics"; }
+
+    double calculateMortalityRisk() const override {
+        double r = (news2Score * 3.2);
+        if (vitals.getSpO2() <= 89) r += 18.0;
+        if (vitals.getTemperature() >= 39.5) r += 8.0;
+        return std::min(88.0, std::max(0.8, r));
+    }
+
+    std::string getClinicalTrajectory() const override {
+        if (vitals.getSpO2() <= 90) return "ACUTE PEDIATRIC RESPIRATORY DISTRESS (Impending Failure)";
+        if (vitals.getTemperature() >= 39.5) return "FEBRILE STATUS (Risk of Convulsion / Sepsis)";
+        return "PEDIATRIC OBSERVATION TREND";
+    }
+
+    void initClinicalProtocols() override {
+        careProtocols.clear();
+        careProtocols.push_back({301, "Pediatric Assessment Triangle (Appearance, Breathing, Circulation)", "PALS Standard", true, "6m ago"});
+        careProtocols.push_back({302, "Humidified High-Flow Oxygen via Pediatric Non-Rebreather Mask", "PALS Respiratory", true, "4m ago"});
+        careProtocols.push_back({303, "Broselow Pediatric Tape Weight & Equipment Sizing Calibration", "Broselow Protocol", true, "2m ago"});
+        careProtocols.push_back({304, "Weight-Adjusted Racemic Epinephrine Nebulization for Subglottic Edema", "Pediatric Croup Bundle", false, ""});
+        careProtocols.push_back({305, "Pediatric Intensive Care Unit (PICU) Rapid Specialist Evaluation", "PICU Consult", false, ""});
+    }
+
+    std::vector<EmergencyDrug> getEmergencyDrugPlan() const override {
+        std::vector<EmergencyDrug> drugs;
+        // Broselow weight calculations
+        double epiDose = std::round((weightKg * 0.01) * 100.0) / 100.0;
+        double fluidBolus = std::round(weightKg * 20.0);
+        double paracetamolDose = std::round(weightKg * 15.0);
+        double ceftriaxoneDose = std::round(weightKg * 50.0);
+
+        drugs.push_back({"Epinephrine (1:10,000)", "Anaphylaxis / Pediatric Arrest (0.01 mg/kg)", epiDose, "mg", "IV / IO Rapid", "Concentration 0.1 mg/mL. Flush with 5 mL NS"});
+        drugs.push_back({"Normal Saline 0.9% Bolus", "Pediatric Resuscitation Fluid (20 mL/kg)", fluidBolus, "mL", "IV Rapid Infusion", "Push over 10-15 min using push-pull syringe technique"});
+        drugs.push_back({"Acetaminophen / Paracetamol", "Pediatric Antipyretic (15 mg/kg)", paracetamolDose, "mg", "Oral Suspension", "120 mg/5 mL suspension"});
+        drugs.push_back({"Ceftriaxone", "Pediatric Meningitis / Sepsis (50 mg/kg)", ceftriaxoneDose, "mg", "IV Infusion", "Infuse in 50 mL D5W over 30 min"});
+        drugs.push_back({"Racemic Epinephrine 2.25%", "Subglottic Stridor Nebulization", 0.5, "mL", "Aerosolized Nebulizer", "Dilute in 3 mL NS, deliver with 6-8 L/min O2"});
+        return drugs;
+    }
 
     std::string getClinicalSummary() const override {
         return Patient::getClinicalSummary() + " [Pediatric: Wt=" + std::to_string(weightKg) + "kg, Guardian: " + guardianName + "]";
@@ -466,7 +725,7 @@ public:
 };
 
 // ============================================================================
-// PART 6: BED STRUCTURE
+// PART 7: BED STRUCTURE
 // ============================================================================
 struct Bed {
     std::string bedId;
@@ -491,7 +750,7 @@ struct Bed {
 };
 
 // ============================================================================
-// PART 7: HOSPITAL SYSTEM CORE ENGINE
+// PART 8: HOSPITAL SYSTEM CORE ENGINE
 // ============================================================================
 class HospitalSystem {
 private:
@@ -504,7 +763,6 @@ private:
 
 public:
     HospitalSystem() {
-        // Initialize 7 critical 2D ER Bays
         beds.push_back({"TRAUMA-1", "TRAUMA", false, nullptr, "None"});
         beds.push_back({"TRAUMA-2", "TRAUMA", false, nullptr, "None"});
         beds.push_back({"ICU-1", "ICU", false, nullptr, "None"});
@@ -513,7 +771,6 @@ public:
         beds.push_back({"OBS-2", "OBS", false, nullptr, "None"});
         beds.push_back({"OBS-3", "OBS", false, nullptr, "None"});
 
-        // Initialize On-Duty Medical Specialists
         doctors.push_back({501, "Dr. A. Kulkarni", 46, "Male", "Cardiology"});
         doctors.push_back({502, "Dr. P. Deshmukh", 42, "Male", "Trauma Surgery"});
         doctors.push_back({503, "Dr. S. Nair", 38, "Female", "Pediatrics"});
@@ -593,7 +850,6 @@ public:
         auto p = waitingQueue.front();
         std::string preferred = p->getPreferredWard();
 
-        // Find matching or available bay
         Bed* targetBed = nullptr;
         for (auto& b : beds) {
             if (!b.isOccupied && b.bayType == preferred) {
@@ -611,7 +867,6 @@ public:
         }
         if (!targetBed) return {false, "All 7 critical bays are currently occupied!"};
 
-        // Find appropriate doctor
         std::string chosenDoc = "Dr. R. Mehta";
         for (auto& d : doctors) {
             if (d.getAvailability()) {
@@ -641,6 +896,165 @@ public:
 
         sortQueue();
         return {true, "Patient #" + std::to_string(p->getId()) + " (" + p->getName() + ") admitted into " + targetBed->bedId + " under " + chosenDoc};
+    }
+
+    // Heuristic Clinical Decision Support: Multi-Criteria Bed Optimization
+    crow::json::wvalue runSmartOptimizer() {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        crow::json::wvalue res;
+
+        std::vector<crow::json::wvalue> assignments;
+        int matched = 0;
+
+        for (auto it = waitingQueue.begin(); it != waitingQueue.end();) {
+            auto p = *it;
+            std::string pref = p->getPreferredWard();
+
+            Bed* target = nullptr;
+            for (auto& b : beds) {
+                if (!b.isOccupied && b.bayType == pref) {
+                    target = &b;
+                    break;
+                }
+            }
+            if (!target) {
+                for (auto& b : beds) {
+                    if (!b.isOccupied) {
+                        target = &b;
+                        break;
+                    }
+                }
+            }
+
+            if (!target) {
+                ++it;
+                continue;
+            }
+
+            // Find matching specialist
+            std::string matchedDoc = "Dr. R. Mehta";
+            for (auto& d : doctors) {
+                if (d.getAvailability()) {
+                    if ((pref == "ICU" && d.getSpecialization() == "Cardiology") ||
+                        (pref == "TRAUMA" && d.getSpecialization() == "Trauma Surgery") ||
+                        (pref == "PEDIATRICS" && d.getSpecialization() == "Pediatrics")) {
+                        matchedDoc = d.getName();
+                        break;
+                    }
+                }
+            }
+
+            crow::json::wvalue item;
+            item["patientId"] = p->getId();
+            item["patientName"] = p->getName();
+            item["bedId"] = target->bedId;
+            item["doctor"] = matchedDoc;
+            item["acuity"] = p->getEsiTier();
+            item["news2"] = p->getNews2Score();
+            item["rationale"] = "Optimal match: ESI-" + std::to_string(p->getEsiTier()) + " with NEWS2=" + std::to_string(p->getNews2Score()) + " allocated to " + target->bayType + " bay under " + matchedDoc;
+
+            target->isOccupied = true;
+            target->patient = p;
+            target->assignedDoctor = matchedDoc;
+            p->setAssignedBay(target->bedId);
+            p->setAssignedDoctor(matchedDoc);
+
+            for (auto& d : doctors) {
+                if (d.getName() == matchedDoc) {
+                    d.assignToBay(target->bedId);
+                    break;
+                }
+            }
+
+            assignments.push_back(std::move(item));
+            it = waitingQueue.erase(it);
+            matched++;
+        }
+
+        sortQueue();
+
+        res["success"] = true;
+        res["matchedCount"] = matched;
+        res["assignments"] = std::move(assignments);
+        res["message"] = "Smart Clinical Optimizer completed. " + std::to_string(matched) + " patients allocated to optimal bays & specialists.";
+        return res;
+    }
+
+    // Mass Casualty Incident (MCI) Simulation Engine (START Protocol)
+    crow::json::wvalue triggerMassCasualtyIncident(const std::string& scenario) {
+        std::lock_guard<std::mutex> lock(sysMutex);
+
+        std::string title = scenario.empty() ? "Highway-48 Multi-Vehicle Collision" : scenario;
+
+        // Victim 1: START RED (Immediate) - Severe Blast Hemothorax
+        Vitals v1(142, 74, 46, 82, 36.2, 34);
+        auto p1 = std::make_shared<TraumaPatient>(
+            nextPatientId++, "Surge Victim Alpha (MCI-1)", 38, "Male",
+            "Crush thoracic injury, tension hemothorax, tracheal deviation [START RED]",
+            v1, nextArrivalSeq++, 6, true, "START RED (Immediate)");
+        waitingQueue.push_back(p1);
+
+        // Victim 2: START RED (Immediate) - Traumatic Amputation
+        Vitals v2(138, 80, 50, 88, 35.6, 28);
+        auto p2 = std::make_shared<TraumaPatient>(
+            nextPatientId++, "Surge Victim Beta (MCI-2)", 26, "Female",
+            "Traumatic left transfemoral amputation, arterial bleeding with tourniquet [START RED]",
+            v2, nextArrivalSeq++, 9, true, "START RED (Immediate)");
+        waitingQueue.push_back(p2);
+
+        // Victim 3: START YELLOW (Delayed) - Closed Compound Femur Fracture
+        Vitals v3(104, 118, 76, 95, 37.1, 20);
+        auto p3 = std::make_shared<TraumaPatient>(
+            nextPatientId++, "Surge Victim Gamma (MCI-3)", 44, "Male",
+            "Closed right femur fracture, stable hemodynamics, severe pain [START YELLOW]",
+            v3, nextArrivalSeq++, 15, false, "START YELLOW (Delayed)");
+        waitingQueue.push_back(p3);
+
+        // Victim 4: START YELLOW (Delayed) - Inhalation Smoke & Second-Degree Burns
+        Vitals v4(112, 126, 82, 93, 38.0, 22);
+        auto p4 = std::make_shared<Patient>(
+            nextPatientId++, "Surge Victim Delta (MCI-4)", 31, "Female",
+            "20% TBSA partial thickness burns, soot in oropharynx, stable vitals [START YELLOW]",
+            v4, nextArrivalSeq++, "START YELLOW (Delayed)");
+        waitingQueue.push_back(p4);
+
+        // Victim 5: START GREEN (Minor) - Lacerations (Walking Wounded)
+        Vitals v5(82, 122, 78, 98, 36.9, 16);
+        auto p5 = std::make_shared<Patient>(
+            nextPatientId++, "Surge Victim Epsilon (MCI-5)", 21, "Male",
+            "Multiple facial glass shrapnel lacerations, walking wounded [START GREEN]",
+            v5, nextArrivalSeq++, "START GREEN (Minor)");
+        waitingQueue.push_back(p5);
+
+        // Victim 6: START GREEN (Minor) - Blunt Contusion
+        Vitals v6(76, 120, 74, 99, 36.8, 14);
+        auto p6 = std::make_shared<Patient>(
+            nextPatientId++, "Surge Victim Zeta (MCI-6)", 50, "Male",
+            "Blunt shoulder contusion, ambulatory, no respiratory distress [START GREEN]",
+            v6, nextArrivalSeq++, "START GREEN (Minor)");
+        waitingQueue.push_back(p6);
+
+        sortQueue();
+
+        crow::json::wvalue res;
+        res["success"] = true;
+        res["scenario"] = title;
+        res["surgeCount"] = 6;
+        res["message"] = "MASS CASUALTY DISASTER MODE ACTIVATED: " + title + " (6 START Surge Victims Enqueued).";
+        return res;
+    }
+
+    bool togglePatientMilestone(int patientId, int milestoneId) {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        for (auto& p : waitingQueue) {
+            if (p->getId() == patientId) return p->toggleProtocolMilestone(milestoneId);
+        }
+        for (auto& b : beds) {
+            if (b.isOccupied && b.patient && b.patient->getId() == patientId) {
+                return b.patient->toggleProtocolMilestone(milestoneId);
+            }
+        }
+        return false;
     }
 
     bool orderLab(const std::string& bedId, const std::string& labName, double cost) {
@@ -745,16 +1159,13 @@ public:
         crow::json::wvalue res;
         res["escalated"] = false;
 
-        // Advance wait times
         for (auto& p : waitingQueue) {
             p->advanceWaitTime(5);
         }
 
-        // Look for the lowest priority patient or urgent patient and crash their vitals
         for (auto it = waitingQueue.rbegin(); it != waitingQueue.rend(); ++it) {
             auto& p = *it;
             if (p->getEsiTier() >= 3) {
-                // Decompensate vitals into septic shock / cardiac collapse
                 try {
                     Vitals crashVitals(152, 70, 44, 82, 39.8, 34);
                     p->setVitals(crashVitals);
@@ -857,6 +1268,7 @@ public:
                 << p->getVitals().getSystolicBP() << "/" << p->getVitals().getDiastolicBP()
                 << " mmHg, SpO2=" << p->getVitals().getSpO2() << "%, Temp=" << p->getVitals().getTemperature()
                 << " C, RR=" << p->getVitals().getRespRate() << " bpm\n"
+                << "   Mortality : " << std::fixed << std::setprecision(1) << p->calculateMortalityRisk() << "% | Trajectory: " << p->getClinicalTrajectory() << "\n"
                 << "   Wait Time : " << p->getWaitTime() << " mins | Preferred Bay: " << p->getPreferredWard() << "\n\n";
         }
 
@@ -889,7 +1301,6 @@ public:
         }
         oss << "================================================================================\n";
 
-        // Also write to triage_report.txt on disk
         std::ofstream out("triage_report.txt");
         if (out) {
             out << oss.str();
@@ -899,10 +1310,8 @@ public:
     }
 };
 
-// Global Hospital System Instance
 static HospitalSystem g_hospital;
 
-// Helper function to serve static files
 void serveFile(crow::response& res, const std::string& path, const std::string& contentType) {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
@@ -925,7 +1334,6 @@ void serveFile(crow::response& res, const std::string& path, const std::string& 
 // ============================================================================
 int run_server_app() {
 #ifdef _WIN32
-    // Ensure working directory is set to the folder where the executable is located
     char exePath[MAX_PATH];
     if (GetModuleFileNameA(NULL, exePath, MAX_PATH) > 0) {
         char* lastSlash = strrchr(exePath, '\\');
@@ -941,7 +1349,6 @@ int run_server_app() {
     std::cout << "  Engine: Pure C++17 REST API (Crow + Asio)" << std::endl;
     std::cout << "================================================================" << std::endl;
 
-    // Preload demo cases on startup
     g_hospital.loadDemoCases();
 
     crow::App<CorsMiddleware> app;
@@ -976,7 +1383,7 @@ int run_server_app() {
         return g_hospital.getDoctorsJson();
     });
 
-    // POST: Register New Patient with Dynamic Subclass Polymorphism
+    // POST: Register New Patient
     CROW_ROUTE(app, "/api/register").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
         auto body = crow::json::load(req.body);
         if (!body) {
@@ -1041,7 +1448,7 @@ int run_server_app() {
         }
     });
 
-    // POST: Dynamic Re-Triage (Inject Crash Vitals)
+    // POST: Dynamic Re-Triage
     CROW_ROUTE(app, "/api/retriage").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
         auto body = crow::json::load(req.body);
         if (!body) {
@@ -1082,7 +1489,7 @@ int run_server_app() {
         }
     });
 
-    // POST: Admit Patient to 2D Bay
+    // POST: Admit Patient
     CROW_ROUTE(app, "/api/admit").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
         auto body = crow::json::load(req.body);
         if (!body) {
@@ -1114,6 +1521,43 @@ int run_server_app() {
         if (ok) reply["message"] = "Patient admitted into " + bedId;
         else reply["error"] = "Bed occupied or patient not in queue.";
         res.code = ok ? 200 : 400;
+        res.set_header("Content-Type", "application/json");
+        res.write(reply.dump());
+        res.end();
+    });
+
+    // POST: Run Smart Clinical Allocation Optimizer
+    CROW_ROUTE(app, "/api/optimizer").methods(crow::HTTPMethod::Post)([]() {
+        return g_hospital.runSmartOptimizer();
+    });
+
+    // POST: Trigger Mass Casualty Incident (MCI) Surge
+    CROW_ROUTE(app, "/api/mci").methods(crow::HTTPMethod::Post)([](const crow::request& req) {
+        std::string scenario = "Highway-48 Multi-Vehicle Collision";
+        auto body = crow::json::load(req.body);
+        if (body && body.has("scenario")) {
+            scenario = std::string(body["scenario"].s());
+        }
+        return g_hospital.triggerMassCasualtyIncident(scenario);
+    });
+
+    // POST: Toggle Clinical Protocol Milestone
+    CROW_ROUTE(app, "/api/milestone").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
+        auto body = crow::json::load(req.body);
+        if (!body) {
+            res.code = 400;
+            res.write("{\"error\": \"Invalid JSON\"}");
+            res.end();
+            return;
+        }
+
+        int patientId = body["patientId"].i();
+        int milestoneId = body["milestoneId"].i();
+
+        bool ok = g_hospital.togglePatientMilestone(patientId, milestoneId);
+        crow::json::wvalue reply;
+        reply["success"] = ok;
+        res.code = ok ? 200 : 404;
         res.set_header("Content-Type", "application/json");
         res.write(reply.dump());
         res.end();
@@ -1171,7 +1615,7 @@ int run_server_app() {
         return res;
     });
 
-    // POST: Simulate Patient Deterioration (Live Decompensation)
+    // POST: Simulate Patient Deterioration
     CROW_ROUTE(app, "/api/simulate-deterioration").methods(crow::HTTPMethod::Post)([]() {
         return g_hospital.simulateDeterioration();
     });
@@ -1189,7 +1633,6 @@ int run_server_app() {
     std::cout << "[INFO] Listening on http://localhost:8080" << std::endl;
 
 #ifdef _WIN32
-    // Launch browser in a background thread once server starts listening
     std::thread([]() {
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
         ShellExecuteA(NULL, "open", "http://localhost:8080", NULL, NULL, SW_SHOWNORMAL);
@@ -1197,10 +1640,9 @@ int run_server_app() {
 #endif
 
     try {
-        // Start Crow Web Server on port 8080
         app.port(8080).multithreaded().run();
     } catch (...) {
-        // If already running on port 8080, the browser already opened to it
+        // Multi-instance safe
     }
 
     return 0;

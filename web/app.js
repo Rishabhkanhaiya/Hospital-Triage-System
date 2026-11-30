@@ -132,6 +132,9 @@ function renderQueue(queue) {
     container.innerHTML = queue.map(p => {
         const isSelected = state.selectedPatient && state.selectedPatient.id === p.id;
         const tierClass = `tier-${p.esiTier}`;
+        const startTag = (p.triageTag && p.triageTag.length > 0)
+            ? `<span class="chip alert" style="background:#FEE2E2; color:#DC2626; font-weight:800; border:1px solid #FECACA;">${escapeHtml(p.triageTag)}</span>`
+            : '';
 
         return `
             <div class="queue-card ${tierClass} ${isSelected ? 'selected' : ''}" onclick="selectPatient(${p.id})">
@@ -145,6 +148,7 @@ function renderQueue(queue) {
                 </div>
                 <div class="card-complaint">${escapeHtml(p.chiefComplaint)}</div>
                 <div class="card-vitals-chips">
+                    ${startTag}
                     <span class="chip ${p.vitals.heartRate >= 110 ? 'alert' : ''}">HR: ${p.vitals.heartRate}</span>
                     <span class="chip ${p.vitals.systolicBP <= 90 ? 'alert' : ''}">BP: ${p.vitals.systolicBP}/${p.vitals.diastolicBP}</span>
                     <span class="chip ${p.vitals.spo2 <= 92 ? 'alert' : ''}">SpO2: ${p.vitals.spo2}%</span>
@@ -271,6 +275,28 @@ function renderDossier(p) {
     else if (news2Score >= 5) fillBar.style.background = "#D97706";
     else fillBar.style.background = "#059669";
 
+    // 1. Clinical Trajectory & Mortality Risk
+    const trajBadge = document.getElementById("dossier-trajectory-badge");
+    const trajText = document.getElementById("dossier-trajectory-text");
+    const mortVal = document.getElementById("dossier-mortality-val");
+    const mortFill = document.getElementById("dossier-mortality-fill");
+    
+    const risk = p.mortalityRisk || 0;
+    if (mortVal) mortVal.textContent = `${risk.toFixed(1)}%`;
+    if (mortFill) mortFill.style.width = `${Math.min(100, risk)}%`;
+    
+    const trajectory = p.trajectory || "STABLE PHYSIOLOGY (Low Risk)";
+    if (trajBadge) trajBadge.textContent = trajectory.split("(")[0].trim();
+    if (trajText) trajText.textContent = trajectory;
+
+    if (risk >= 50) {
+        if (trajBadge) { trajBadge.style.background = "#FEE2E2"; trajBadge.style.color = "#DC2626"; }
+    } else if (risk >= 20) {
+        if (trajBadge) { trajBadge.style.background = "#FEF3C7"; trajBadge.style.color = "#D97706"; }
+    } else {
+        if (trajBadge) { trajBadge.style.background = "#ECFDF5"; trajBadge.style.color = "#059669"; }
+    }
+
     setVitalTile("hr", p.vitals.heartRate, "BPM", p.vitals.heartRate > 110 || p.vitals.heartRate < 50, 
                  p.vitals.heartRate > 110 ? "Tachycardia Alert" : (p.vitals.heartRate < 50 ? "Bradycardia Alert" : "Ref: 60-100"));
     
@@ -288,6 +314,22 @@ function renderDossier(p) {
 
     document.getElementById("v-wait").textContent = p.waitTimeMinutes || 0;
 
+    // 2. Vitals Trends Timeline
+    const trendsContainer = document.getElementById("dossier-trends-container");
+    if (trendsContainer && p.trends && p.trends.length > 0) {
+        trendsContainer.innerHTML = p.trends.map(t => `
+            <div class="trend-cell ${t.offsetMinutes === 0 ? 'current' : ''}">
+                <div class="trend-time">${t.offsetMinutes === 0 ? 'NOW' : t.offsetMinutes + 'm'}</div>
+                <div class="trend-metrics">
+                    <div class="trend-row-item"><span>HR:</span><strong>${t.hr}</strong></div>
+                    <div class="trend-row-item"><span>BP:</span><strong>${t.sbp}</strong></div>
+                    <div class="trend-row-item"><span>SpO2:</span><strong>${t.spo2}%</strong></div>
+                    <div class="trend-row-item"><span>RR:</span><strong>${t.rr}</strong></div>
+                </div>
+            </div>
+        `).join("");
+    }
+
     document.getElementById("spec-ward").textContent = p.preferredWard;
     document.getElementById("spec-bay").textContent = p.assignedBay || "Waiting Queue";
     document.getElementById("spec-doctor").textContent = p.assignedDoctor || "Unassigned";
@@ -301,6 +343,48 @@ function renderDossier(p) {
         extraText = `Weight: ${p.weightKg || 15} kg • Guardian: ${p.guardianName || "Parent"}`;
     }
     document.getElementById("spec-extra-val").textContent = extraText;
+
+    // 3. Clinical Care Protocols (CDSS)
+    const protoContainer = document.getElementById("cdss-protocol-list");
+    const protoTitle = document.getElementById("cdss-protocol-title");
+    if (protoTitle) {
+        if (p.category === "Cardiology") protoTitle.textContent = "AHA / ACC STEMI REPERFUSION BUNDLE";
+        else if (p.category === "Trauma Surgery") protoTitle.textContent = "ATLS LEVEL-1 RESUSCITATION BUNDLE";
+        else if (p.category === "Pediatrics") protoTitle.textContent = "PALS / BROSELOW PEDIATRIC BUNDLE";
+        else protoTitle.textContent = "SURVIVING SEPSIS CAMPAIGN 1-HOUR BUNDLE";
+    }
+    if (protoContainer && p.protocols && p.protocols.length > 0) {
+        protoContainer.innerHTML = p.protocols.map(m => `
+            <div class="milestone-item ${m.completed ? 'completed' : ''}" onclick="toggleMilestone(${p.id}, ${m.id})">
+                <div class="milestone-checkbox">${m.completed ? '✓' : ''}</div>
+                <div class="milestone-content">
+                    <div class="milestone-title">${escapeHtml(m.title)}</div>
+                    <div class="milestone-meta">
+                        <span>${escapeHtml(m.guideline)}</span>
+                        ${m.completed ? `<span class="text-emerald">&bull; Completed ${m.timeCompleted ? escapeHtml(m.timeCompleted) : ''}</span>` : '<span class="text-amber">&bull; Pending Action (Click to Check)</span>'}
+                    </div>
+                </div>
+            </div>
+        `).join("");
+    } else if (protoContainer) {
+        protoContainer.innerHTML = `<div style="color:#94A3B8; font-size:11px; padding:8px;">No protocol milestones active.</div>`;
+    }
+
+    // 4. Weight-Based Emergency Pharmacology
+    const pharmaTbody = document.getElementById("pharma-tbody");
+    if (pharmaTbody && p.drugs && p.drugs.length > 0) {
+        pharmaTbody.innerHTML = p.drugs.map(d => `
+            <tr>
+                <td><strong>${escapeHtml(d.name)}</strong></td>
+                <td><span class="chip">${escapeHtml(d.indication)}</span></td>
+                <td><strong class="mono text-indigo">${d.calculatedDose} ${escapeHtml(d.unit)}</strong></td>
+                <td>${escapeHtml(d.route)}</td>
+                <td style="color:#475569; font-size:10.5px;">${escapeHtml(d.instructions)}</td>
+            </tr>
+        `).join("");
+    } else if (pharmaTbody) {
+        pharmaTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94A3B8; padding:12px;">Standard emergency medications.</td></tr>`;
+    }
 
     document.getElementById("dossier-total-bill").textContent = `Total: $${p.billAmount.toFixed(2)}`;
     const labsList = document.getElementById("dossier-labs-list");
@@ -386,8 +470,14 @@ function renderStructuredReport() {
                 <td>${p.age}y / ${p.gender}</td>
                 <td><span class="chip">${escapeHtml(p.category)}</span></td>
                 <td>${escapeHtml(p.chiefComplaint)}</td>
-                <td><span class="acuity-pill tier-${p.esiTier}">${getAcuityTitle(p.esiTier)}</span></td>
-                <td><strong class="mono ${p.news2 >= 5 ? 'text-rose' : ''}">${p.news2}/20</strong></td>
+                <td>
+                    <span class="acuity-pill tier-${p.esiTier}">${getAcuityTitle(p.esiTier)}</span>
+                    ${p.triageTag ? `<br><span class="chip alert" style="font-size:9.5px; background:#FEE2E2; color:#DC2626; font-weight:800; margin-top:2px; display:inline-block;">${escapeHtml(p.triageTag)}</span>` : ''}
+                </td>
+                <td>
+                    <strong class="mono ${p.news2 >= 5 ? 'text-rose' : ''}">${p.news2}/20</strong>
+                    <div style="font-size:10px; color:${p.mortalityRisk >= 50 ? '#DC2626' : '#64748B'}; font-weight:700;">Risk: ${(p.mortalityRisk || 0).toFixed(0)}%</div>
+                </td>
                 <td class="mono">HR:${p.vitals.heartRate} | BP:${p.vitals.systolicBP}/${p.vitals.diastolicBP} | SpO2:${p.vitals.spo2}%</td>
                 <td>${p.waitTimeMinutes} mins</td>
                 <td><strong>${escapeHtml(p.preferredWard)}</strong></td>
@@ -867,7 +957,105 @@ function viewAuditReport() {
 }
 
 // ============================================================================
-// 14. UTILITY & MODAL HELPERS
+// 14. CLINICAL DECISION SUPPORT, OPTIMIZER & MASS CASUALTY ACTIONS
+// ============================================================================
+async function toggleMilestone(patientId, milestoneId) {
+    try {
+        const res = await fetch(`${API_BASE}/api/milestone`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ patientId, milestoneId })
+        }).then(r => r.json());
+
+        if (res.success) {
+            fetchSystemTelemetry();
+        } else {
+            showAlert("Could not toggle milestone.");
+        }
+    } catch (err) {
+        showAlert("Error connecting to server for milestone.");
+    }
+}
+
+async function runSmartOptimizer() {
+    try {
+        const res = await fetch(`${API_BASE}/api/optimizer`, {
+            method: "POST"
+        }).then(r => r.json());
+
+        if (res.success) {
+            const body = document.getElementById("optimizer-modal-body");
+            if (res.matchedCount === 0) {
+                body.innerHTML = `
+                    <div style="text-align:center; padding:24px; color:#64748B;">
+                        <h4>No Pending Allocations</h4>
+                        <p style="margin-top:6px;">Either all 7 critical bays are already occupied or the waiting queue is empty.</p>
+                    </div>`;
+            } else {
+                body.innerHTML = `
+                    <div style="margin-bottom:14px; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:8px; padding:12px;">
+                        <strong style="color:#1D4ED8; font-size:13.5px;">✅ Algorithmic Allocation Complete: ${res.matchedCount} Patients Optimized</strong>
+                        <p style="font-size:11.5px; color:#1E40AF; margin-top:2px;">Heuristic matching prioritized ESI Acuity Tiers, NEWS2 physiological severity, and specialized attending physician credentials.</p>
+                    </div>
+                    <div class="optimizer-list">
+                        ${res.assignments.map(a => `
+                            <div class="optimizer-assignment-card">
+                                <div class="optimizer-top-row">
+                                    <div>
+                                        <strong style="font-size:13px; color:#0F172A;">#${a.patientId} ${escapeHtml(a.patientName)}</strong>
+                                        <span class="acuity-pill tier-${a.acuity}" style="margin-left:6px;">ESI-${a.acuity} &bull; NEWS2: ${a.news2}</span>
+                                    </div>
+                                    <div>
+                                        <span class="ward-tag tag-trauma">${a.bedId}</span>
+                                        <span style="font-size:11.5px; color:#475569; margin-left:6px;">under <strong>${escapeHtml(a.doctor)}</strong></span>
+                                    </div>
+                                </div>
+                                <div class="optimizer-rationale">
+                                    💡 ${escapeHtml(a.rationale)}
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                `;
+            }
+            openModal("optimizer-modal");
+            showAlert(`🤖 Smart Optimizer matched ${res.matchedCount} patients to optimal bays & specialists!`);
+            fetchSystemTelemetry();
+        } else {
+            showAlert(`Optimizer Notice: ${res.message || "Failed"}`);
+        }
+    } catch (err) {
+        showAlert("Error running smart optimizer.");
+    }
+}
+
+function openMciModal() {
+    openModal("mci-modal");
+}
+
+async function executeMciSurge() {
+    const scenario = document.getElementById("mci-scenario-select").value;
+    try {
+        const res = await fetch(`${API_BASE}/api/mci`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ scenario })
+        }).then(r => r.json());
+
+        if (res.success) {
+            closeModal("mci-modal");
+            showCodeBlueAlert(`🚨 ${res.message}`);
+            fetchSystemTelemetry();
+        } else {
+            showAlert("Could not activate disaster mode.");
+        }
+    } catch (err) {
+        showAlert("Error triggering MCI surge.");
+    }
+}
+
+// ============================================================================
+// 15. UTILITY & MODAL HELPERS
 // ============================================================================
 function getAcuityTitle(tier) {
     switch (tier) {

@@ -105,7 +105,7 @@ The system evaluates patients using the global **Emergency Severity Index (ESI v
 
 ## 🖥️ Interactive Web Command Center Features
 
-1. **Interactive 2D Hospital ER Blueprint:**
+1. **Interactive 2D Hospital ER Blueprint & Bay Hit-Testing:**
    * **Zone A (Resuscitation & Trauma Suite):** Clickable bays (`TRAUMA-1`, `TRAUMA-2`) with live occupancy indicators.
    * **Zone B (Critical Cardiac ICU):** Clickable bays (`ICU-1`, `ICU-2`) with attending physician tracking.
    * **Zone C (Observation & Step-Down):** Clickable bays (`OBS-1`, `OBS-2`, `OBS-3`).
@@ -113,13 +113,44 @@ The system evaluates patients using the global **Emergency Severity Index (ESI v
    * **Click-to-Admit Workflow:** Select any patient from the queue, then click a vacant bay to admit them instantly.
    * **Occupied Bay Actions:** Click an occupied bay to order **STAT Diagnostics** (12-Lead ECG, Trauma CT, Troponin Panel, ABG) or **Discharge & Generate Itemized Bill**.
 
-2. **Live 60 FPS PQRST ECG Waveform Canvas:**
-   * Pure HTML5 canvas animation running at a smooth 60 FPS.
-   * Beat frequency, heart rate display, and waveform morphology dynamically calibrate in real time to the selected patient's physiological Heart Rate, SpO2, and ST-Elevation status.
+2. **Clinical Decision Support System (CDSS) & Evidence-Based Care Pathways:**
+   * Automated guideline bundles dynamically selected based on polymorphic subclass:
+     * **AHA / ACC STEMI Reperfusion Bundle:** STAT 12-lead ECG, Dual Antiplatelet Therapy, Heparin bolus, Serial Troponins, and emergent Cath Lab Door-to-Balloon activation ($<90$ min).
+     * **ATLS Level-1 Trauma Resuscitation Bundle:** Rigid C-spine stabilization, tension pneumothorax decompression, Stop-The-Bleed combat tourniquet, Massive Transfusion Protocol (MTP 1:1:1), and Whole-Body Trauma CT pan-scan.
+     * **PALS / Broselow Pediatric Bundle:** Pediatric Assessment Triangle, humidified high-flow O2, Broselow tape weight/equipment sizing, and racemic epinephrine nebulization.
+     * **Surviving Sepsis Campaign (SSC) 1-Hour Bundle:** STAT serum lactate, blood cultures $\times 2$, broad-spectrum IV antibiotics, and $30\text{ mL/kg}$ rapid crystalloid fluid resuscitation.
+   * Interactive checkable milestones with persistent state synchronization back to the C++ engine.
 
-3. **Live Deterioration Simulation & Re-Triage:**
-   * Dynamic decompensation engine crashes patient vitals into septic shock or acute coronary syndrome.
-   * Automatically re-triages patients, triggers dynamic polymorphism, jumps them straight to **Rank #1**, and broadcasts audio-visual **🚨 CODE BLUE ESCALATION** alerts.
+3. **Weight-Based Emergency Pharmacology & Broselow Calculator:**
+   * Dynamic calculation of precise milligrams, milliliters, routes of administration, and clinical instructions for life-saving therapeutics:
+     * **Cardiac:** Aspirin ($325\text{ mg}$ chewable), Clopidogrel ($300\text{ mg}$ loading dose), Unfractionated Heparin ($60\text{ U/kg}$ bolus), Nitroglycerin sublingual.
+     * **Trauma:** Tranexamic Acid (TXA $1.0\text{ g}$ in $100\text{ mL}$ NS), Fentanyl analgesia ($1.0\ \mu\text{g/kg}$), Cefazolin ($2.0\text{ g}$ open fracture prophylaxis).
+     * **Pediatrics:** Weight-adjusted Epinephrine ($0.01\text{ mg/kg}$ of 1:10,000), Ceftriaxone ($50\text{ mg/kg}$ IV), Paracetamol ($15\text{ mg/kg}$ oral suspension).
+
+4. **Multi-Parameter Physiological Trend Simulator (-20m to 0m):**
+   * Multi-point retrospective bio-telemetry checkpoints capturing Heart Rate, Systolic BP, $\text{SpO}_2$, and Respiratory Rate evolution.
+   * Dynamic **Clinical Decompensation Index** calculating acute mortality risk percentage and clinical trajectory classification (e.g. *Critical Decompensation*, *Unstable*, *Guarded*, or *Stable*).
+
+5. **Heuristic Multi-Criteria Smart Allocation Optimizer:**
+   * 1-Click algorithmic matching engine evaluating:
+     1. Acuity urgency (ESI Tier 1 vs Tier 2 vs Tier 3)
+     2. Physiological severity (NEWS2 $\ge 7$)
+     3. Ward capability (Trauma Suite vs Cardiac ICU vs Observation)
+     4. Specialized physician credential matching (Cardiology, Trauma Surgery, Pediatrics, Emergency Medicine)
+   * Displays an interactive visual decision-matrix rationale breakdown.
+
+6. **Mass Casualty Incident (MCI) START Protocol Simulator:**
+   * Simulates catastrophic community disasters (**Highway-48 Tanker Fire**, **Rail Derailment**, **Industrial Plant Blast**).
+   * Automatically classifies casualties using the **Simple Triage and Rapid Treatment (START)** system:
+     * 🔴 **Immediate (Red):** Severe respiratory failure, tension hemothorax, traumatic amputation.
+     * 🟡 **Delayed (Yellow):** Closed femur fracture, severe burns with stable hemodynamics.
+     * 🟢 **Minor (Green):** Ambulatory walking wounded with shrapnel lacerations.
+
+7. **Structured Formatted Clinical Audit Report Engine:**
+   * Dedicated executive reporting tab with:
+     * 5 high-level KPI executive cards (Total Volume, Critical Resuscitations, Bay Utilization %, Staff Availability, Department Billing).
+     * 3 rich, responsive tables: Active Waiting Queue, Critical Bay Occupancy & Diagnostics, and Specialist Attending Coverage.
+     * 1-Click Print / Save PDF styling, formatted text copy, and download audit file capability.
 
 ---
 
@@ -157,6 +188,9 @@ g++ -Wall -Wextra simple_emergency_triage.cpp -o simple_triage.exe
 | `POST` | `/api/register` | Registers a patient into the appropriate subclass (`Cardiac`, `Trauma`, `Pediatric`, `General`). |
 | `POST` | `/api/retriage` | Injects updated vitals and triggers dynamic acuity recalculation and queue re-sorting. |
 | `POST` | `/api/admit` | Admits a patient into a specific bay or auto-allocates the Rank #1 patient. |
+| `POST` | `/api/optimizer` | Executes heuristic multi-criteria bed & specialist allocation algorithm. |
+| `POST` | `/api/mci` | Simulates a Mass Casualty Incident (START protocol disaster surge). |
+| `POST` | `/api/milestone` | Toggles completion status of patient care pathway clinical milestones. |
 | `POST` | `/api/order-lab` | Orders STAT diagnostics (`ECG`, `CT`, `Troponin`, `ABG`) and appends to patient bill. |
 | `POST` | `/api/discharge` | Discharges patient from bay, releases attending physician, and generates invoice. |
 | `POST` | `/api/demo` | Resets and loads 5 benchmark clinical cases across all subclasses. |
