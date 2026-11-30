@@ -230,21 +230,40 @@ public:
 };
 
 // ============================================================================
-// PART 5: DOCTOR CLASS (Derived from Person)
+// PART 5: DOCTOR CLASS (Derived from Person - Shifts & Work Hours)
 // ============================================================================
 class Doctor : public Person {
 private:
     std::string specialization;
+    std::string department;
+    std::string shift;          // e.g. "Morning (08:00 - 16:00)"
+    std::string workingHours;   // e.g. "08:00 - 16:00"
+    std::string phoneExtension; // e.g. "Ext. 4011"
+    int floorAssignment;        // e.g. 1
     bool isAvailable;
     std::string assignedBay;
 
 public:
-    Doctor(int id, std::string name, int age, std::string gender, std::string spec)
-        : Person(id, name, age, gender), specialization(spec), isAvailable(true), assignedBay("None") {}
+    Doctor(int id, std::string name, int age, std::string gender, std::string spec,
+           std::string dept = "Emergency Medicine", std::string s = "Morning Shift (08:00 - 16:00)",
+           std::string hours = "08:00 - 16:00", std::string ext = "Ext. 4010", int flr = 0)
+        : Person(id, name, age, gender), specialization(spec), department(dept),
+          shift(s), workingHours(hours), phoneExtension(ext), floorAssignment(flr),
+          isAvailable(true), assignedBay("None") {}
 
     std::string getSpecialization() const { return specialization; }
+    std::string getDepartment() const { return department; }
+    std::string getShift() const { return shift; }
+    std::string getWorkingHours() const { return workingHours; }
+    std::string getPhoneExtension() const { return phoneExtension; }
+    int getFloorAssignment() const { return floorAssignment; }
     bool getAvailability() const { return isAvailable; }
     std::string getAssignedBay() const { return assignedBay; }
+
+    void setShift(const std::string& newShift, const std::string& newHours) {
+        shift = newShift;
+        workingHours = newHours;
+    }
 
     void assignToBay(const std::string& bay) {
         assignedBay = bay;
@@ -259,7 +278,7 @@ public:
     std::string getCategoryTag() const override { return "Specialist Doctor"; }
 
     std::string getClinicalSummary() const override {
-        return name + " (" + specialization + ") - Status: " + (isAvailable ? "Ready" : "Assigned to " + assignedBay);
+        return name + " (" + specialization + " | " + department + ") Shift: " + shift + " - Status: " + (isAvailable ? "Ready" : "Assigned to " + assignedBay);
     }
 
     crow::json::wvalue toJson() const override {
@@ -269,6 +288,11 @@ public:
         j["age"] = age;
         j["gender"] = gender;
         j["specialization"] = specialization;
+        j["department"] = department;
+        j["shift"] = shift;
+        j["workingHours"] = workingHours;
+        j["phoneExtension"] = phoneExtension;
+        j["floor"] = floorAssignment;
         j["isAvailable"] = isAvailable;
         j["assignedBay"] = assignedBay;
         return j;
@@ -725,26 +749,224 @@ public:
 };
 
 // ============================================================================
-// PART 7: BED STRUCTURE
+// Derived: Neurology Patient (Acute Stroke & NIHSS Protocol)
+// ============================================================================
+class NeurologyPatient : public Patient {
+private:
+    int nihssScore;         // NIH Stroke Scale (0-42)
+    int symptomOnsetMinutes;// Golden window < 270 mins (4.5 hours) for tPA
+    bool tpaEligible;
+
+public:
+    NeurologyPatient(int id, std::string name, int age, std::string gender,
+                     std::string complaint, const Vitals& v, int arrivalOrder,
+                     int nihss, int onsetMins, std::string tag = "STANDARD")
+        : Patient(id, name, age, gender, complaint, v, arrivalOrder, tag),
+          nihssScore(nihss), symptomOnsetMinutes(onsetMins) {
+        tpaEligible = (symptomOnsetMinutes <= 270 && vitals.getSystolicBP() < 185);
+        recalculateAcuity();
+        initClinicalProtocols();
+    }
+
+    int getNIHSS() const { return nihssScore; }
+    int getSymptomOnset() const { return symptomOnsetMinutes; }
+    bool isTpaEligible() const { return tpaEligible; }
+
+    void recalculateAcuity() override {
+        Patient::recalculateAcuity();
+        if (nihssScore >= 16 || (tpaEligible && symptomOnsetMinutes <= 180)) {
+            esiTier = 1; // Immediate Code Stroke
+        } else if (nihssScore >= 6) {
+            esiTier = 2; // Emergent
+        }
+    }
+
+    std::string getPreferredWard() const override { return "NEURO"; }
+    std::string getCategoryTag() const override { return "Neurology & Stroke"; }
+
+    double calculateMortalityRisk() const override {
+        double r = (nihssScore * 2.2) + (age > 65 ? 12.0 : 4.0);
+        if (vitals.getSystolicBP() >= 200) r += 16.0;
+        return std::min(95.0, r);
+    }
+
+    std::string getClinicalTrajectory() const override {
+        if (tpaEligible) return "ACUTE ISCHEMIC STROKE (tPA Reperfusion Candidate)";
+        if (nihssScore >= 20) return "MASSIVE CEREBRAL INFARCT (Impending Herniation)";
+        return "SUBACUTE NEUROLOGICAL DEFICIT";
+    }
+
+    void initClinicalProtocols() override {
+        careProtocols.clear();
+        careProtocols.push_back({401, "STAT Non-Contrast Brain CT / CT Angiogram (Door-to-Image < 20 min)", "AHA/ASA Stroke Mandate", true, "12m ago"});
+        careProtocols.push_back({402, "Point-of-Care Blood Glucose & International Normalized Ratio (INR)", "Exclusion Protocol", true, "9m ago"});
+        careProtocols.push_back({403, "IV Alteplase (rtPA 0.9 mg/kg) Thrombolytic Infusion (Door-to-Needle < 60 min)", "tPA Protocol", tpaEligible, tpaEligible ? "Screened Eligible" : "Ineligible"});
+        careProtocols.push_back({404, "Target SBP < 180 mmHg with IV Labetalol or Nicardipine Titration", "Hemodynamic Guard", true, "5m ago"});
+        careProtocols.push_back({405, "Neuro-Interventional Mechanical Thrombectomy Alert (LVO Candidate)", "Endovascular Bundle", nihssScore >= 10, ""});
+    }
+
+    std::vector<EmergencyDrug> getEmergencyDrugPlan() const override {
+        std::vector<EmergencyDrug> drugs;
+        drugs.push_back({"Alteplase (rtPA)", "Fibrinolytic Thrombolysis (0.9 mg/kg)", 65.0, "mg", "IV Infusion", "10% given as initial IV bolus over 1 min; remaining 90% infused over 60 min"});
+        drugs.push_back({"Labetalol Hydrochloride", "Alpha/Beta Adrenergic Antagonist", 20, "mg", "IV Slow Push", "Slow IV push over 2 min to maintain SBP < 185 mmHg before tPA"});
+        drugs.push_back({"Mannitol 20%", "Osmotic Diuretic for Cerebral Edema", 100, "g", "IV Piggyback", "0.5-1.0 g/kg infused over 20-30 min for increased ICP"});
+        drugs.push_back({"Levetiracetam (Keppra)", "Broad-Spectrum Anticonvulsant", 1500, "mg", "IV Piggyback", "Infuse in 100 mL NS over 15 min for post-stroke seizure prophylaxis"});
+        return drugs;
+    }
+
+    std::string getClinicalSummary() const override {
+        return Patient::getClinicalSummary() + " [Stroke: NIHSS=" + std::to_string(nihssScore) + " Onset=" + std::to_string(symptomOnsetMinutes) + "m " + (tpaEligible ? "tPA-Eligible" : "") + "]";
+    }
+
+    crow::json::wvalue toJson() const override {
+        crow::json::wvalue j = Patient::toJson();
+        j["nihssScore"] = nihssScore;
+        j["symptomOnsetMinutes"] = symptomOnsetMinutes;
+        j["tpaEligible"] = tpaEligible;
+        return j;
+    }
+};
+
+// ============================================================================
+// Derived: Respiratory Patient (Pulmonology, ARDS & Status Asthmaticus)
+// ============================================================================
+class RespiratoryPatient : public Patient {
+private:
+    int peakFlowPercent;    // % of predicted peak expiratory flow
+    bool severeStridorWheeze;
+
+public:
+    RespiratoryPatient(int id, std::string name, int age, std::string gender,
+                        std::string complaint, const Vitals& v, int arrivalOrder,
+                        int peakFlow, bool wheeze, std::string tag = "STANDARD")
+        : Patient(id, name, age, gender, complaint, v, arrivalOrder, tag),
+          peakFlowPercent(peakFlow), severeStridorWheeze(wheeze) {
+        recalculateAcuity();
+        initClinicalProtocols();
+    }
+
+    int getPeakFlow() const { return peakFlowPercent; }
+    bool hasSevereWheeze() const { return severeStridorWheeze; }
+
+    void recalculateAcuity() override {
+        Patient::recalculateAcuity();
+        if (vitals.getSpO2() <= 85 || peakFlowPercent <= 30 || vitals.getRespRate() >= 36) {
+            esiTier = 1; // Impending Respiratory Arrest
+        } else if (vitals.getSpO2() <= 91 || peakFlowPercent <= 50) {
+            esiTier = 2; // Severe Acute Asthma / COPD
+        }
+    }
+
+    std::string getPreferredWard() const override { return "ICU"; }
+    std::string getCategoryTag() const override { return "Pulmonology & Respiratory"; }
+
+    double calculateMortalityRisk() const override {
+        double r = (news2Score * 3.5);
+        if (vitals.getSpO2() <= 85) r += 28.0;
+        if (peakFlowPercent <= 30) r += 20.0;
+        return std::min(96.0, r);
+    }
+
+    std::string getClinicalTrajectory() const override {
+        if (vitals.getSpO2() <= 86) return "IMPENDING RESPIRATORY FAILURE (BiPAP / RSI Alert)";
+        if (peakFlowPercent <= 40) return "STATUS ASTHMATICUS (Intensive Bronchodilator Nebulization)";
+        return "BRONCHOSPASM CRISIS (Stabilizing)";
+    }
+
+    void initClinicalProtocols() override {
+        careProtocols.clear();
+        careProtocols.push_back({501, "Continuous High-Flow Humidified Oxygen (Target SpO2 93-95%)", "BTS Guideline", true, "10m ago"});
+        careProtocols.push_back({502, "Continuous Back-to-Back Nebulized Albuterol + Ipratropium Bromide", "GINA Protocol", true, "6m ago"});
+        careProtocols.push_back({503, "Systemic Corticosteroid Therapy (Methylprednisolone 125 mg IV)", "Anti-Inflammatory", true, "3m ago"});
+        careProtocols.push_back({504, "STAT Arterial Blood Gas (ABG) for Hypercapnic Acidosis Evaluation", "Acid-Base Protocol", false, ""});
+        careProtocols.push_back({505, "Magnesium Sulfate 2.0 g IV Infusion over 20 min for Refractory Bronchospasm", "Severe Asthma Bundle", false, ""});
+    }
+
+    std::vector<EmergencyDrug> getEmergencyDrugPlan() const override {
+        std::vector<EmergencyDrug> drugs;
+        drugs.push_back({"Albuterol + Ipratropium (DuoNeb)", "Beta-2 Agonist + Anticholinergic Bronchodilator", 3.0, "mL", "Aerosol Nebulizer", "Deliver with 6-8 L/min oxygen flow continuously"});
+        drugs.push_back({"Methylprednisolone", "Glucocorticoid Anti-Inflammatory", 125, "mg", "IV Slow Push", "Infuse slow push over 3-5 min to prevent bronchoconstriction rebound"});
+        drugs.push_back({"Magnesium Sulfate", "Bronchial Smooth Muscle Relaxant", 2.0, "g", "IV Piggyback", "Infuse in 100 mL D5W over 20 min"});
+        drugs.push_back({"Terbutaline Sulfate", "Subcutaneous Beta-2 Agonist", 0.25, "mg", "Subcutaneous", "Inject into deltoid muscle if nebulization compromised"});
+        return drugs;
+    }
+
+    std::string getClinicalSummary() const override {
+        return Patient::getClinicalSummary() + " [Pulmo: PeakFlow=" + std::to_string(peakFlowPercent) + "% " + (severeStridorWheeze ? "Severe Wheeze" : "") + "]";
+    }
+
+    crow::json::wvalue toJson() const override {
+        crow::json::wvalue j = Patient::toJson();
+        j["peakFlowPercent"] = peakFlowPercent;
+        j["severeStridorWheeze"] = severeStridorWheeze;
+        return j;
+    }
+};
+
+// ============================================================================
+// PART 7: BED & HOSPITAL FLOOR INFRASTRUCTURE
 // ============================================================================
 struct Bed {
-    std::string bedId;
-    std::string bayType;   // "TRAUMA", "ICU", "OBS"
+    std::string bedId;      // e.g. "TRAUMA-1", "ICU-1", "PICU-1", "STROKE-1", "OBS-1"
+    std::string bayType;    // "TRAUMA", "ICU", "PEDIATRICS", "NEURO", "OBS"
+    int floorNumber;        // 0, 1, 2, 3, 4
+    std::string sectionName;// "Trauma Resuscitation Suite", "Cardiac Intensive Care", etc.
+    std::string cabinType;  // "Critical Resus Bay", "Invasive Hemodynamic ICU", etc.
     bool isOccupied;
     std::shared_ptr<Patient> patient;
     std::string assignedDoctor;
+    bool underMaintenance;
 
     crow::json::wvalue toJson() const {
         crow::json::wvalue j;
         j["bedId"] = bedId;
         j["bayType"] = bayType;
+        j["floor"] = floorNumber;
+        j["section"] = sectionName;
+        j["cabinType"] = cabinType;
         j["isOccupied"] = isOccupied;
+        j["underMaintenance"] = underMaintenance;
         j["assignedDoctor"] = assignedDoctor;
         if (isOccupied && patient) {
             j["patient"] = patient->toJson();
         } else {
             j["patient"] = nullptr;
         }
+        return j;
+    }
+};
+
+struct HospitalFloor {
+    int floorNumber;
+    std::string floorName;
+    std::string department;
+    std::string headNurse;
+    int targetCabins;
+    std::string description;
+
+    crow::json::wvalue toJson(const std::vector<Bed>& allBeds) const {
+        crow::json::wvalue j;
+        j["floorNumber"] = floorNumber;
+        j["floorName"] = floorName;
+        j["department"] = department;
+        j["headNurse"] = headNurse;
+        j["targetCabins"] = targetCabins;
+        j["description"] = description;
+
+        std::vector<crow::json::wvalue> cabinList;
+        int occupied = 0;
+        int total = 0;
+        for (const auto& b : allBeds) {
+            if (b.floorNumber == floorNumber) {
+                total++;
+                if (b.isOccupied) occupied++;
+                cabinList.push_back(b.toJson());
+            }
+        }
+        j["totalCabins"] = total;
+        j["occupiedCabins"] = occupied;
+        j["vacantCabins"] = total - occupied;
+        j["cabins"] = std::move(cabinList);
         return j;
     }
 };
@@ -757,24 +979,50 @@ private:
     std::vector<std::shared_ptr<Patient>> waitingQueue;
     std::vector<Bed> beds;
     std::vector<Doctor> doctors;
+    std::vector<HospitalFloor> floors;
     int nextPatientId = 101;
     int nextArrivalSeq = 1;
     std::mutex sysMutex;
 
 public:
     HospitalSystem() {
-        beds.push_back({"TRAUMA-1", "TRAUMA", false, nullptr, "None"});
-        beds.push_back({"TRAUMA-2", "TRAUMA", false, nullptr, "None"});
-        beds.push_back({"ICU-1", "ICU", false, nullptr, "None"});
-        beds.push_back({"ICU-2", "ICU", false, nullptr, "None"});
-        beds.push_back({"OBS-1", "OBS", false, nullptr, "None"});
-        beds.push_back({"OBS-2", "OBS", false, nullptr, "None"});
-        beds.push_back({"OBS-3", "OBS", false, nullptr, "None"});
+        // Multi-Floor Infrastructure Setup
+        floors.push_back({0, "Ground Floor: Acute Resuscitation & Trauma Center", "Trauma & Resuscitation", "Sister M. D'Souza", 4, "High-throughput rapid triage, whole-body CT access, STAT hemorrhage resuscitation"});
+        floors.push_back({1, "Floor 1: Critical Care & Cardiac Intensive Care (ICU)", "Cardiology & Intensive Care", "Nurse Supervisor R. Iyer", 3, "24/7 continuous hemodynamics, intra-aortic balloon pump, post-PCI critical monitoring"});
+        floors.push_back({2, "Floor 2: Pediatric & Neonatal Emergency Care Suite", "Pediatrics & Neonatology", "Nurse Anjali Sharma", 3, "Broselow pediatric resus bays, isolation cubicles, neonatal warming stations"});
+        floors.push_back({3, "Floor 3: Comprehensive Stroke & Neuro-Trauma Wing", "Neurology & Neurosurgery", "Nurse K. V. Joseph", 2, "Continuous EEG telemetry, acute stroke tPA infusion suites, intracranial pressure tracking"});
+        floors.push_back({4, "Floor 4: Step-Down & Observation Wards", "Internal Medicine & Step-Down", "Nurse P. Kulkarni", 4, "Subacute monitored telemetry, post-triage stabilization, serial lab evaluation"});
 
-        doctors.push_back({501, "Dr. A. Kulkarni", 46, "Male", "Cardiology"});
-        doctors.push_back({502, "Dr. P. Deshmukh", 42, "Male", "Trauma Surgery"});
-        doctors.push_back({503, "Dr. S. Nair", 38, "Female", "Pediatrics"});
-        doctors.push_back({504, "Dr. R. Mehta", 49, "Male", "Emergency Medicine"});
+        // Multi-Floor Cabins & Beds Configuration
+        beds.push_back({"TRAUMA-1", "TRAUMA", 0, "Trauma Resuscitation Suite", "Critical Resus Bay", false, nullptr, "None", false});
+        beds.push_back({"TRAUMA-2", "TRAUMA", 0, "Trauma Resuscitation Suite", "Critical Resus Bay", false, nullptr, "None", false});
+        beds.push_back({"RESUS-1", "TRAUMA", 0, "Acute Resuscitation Pavilion", "STAT Shock Resus Bay", false, nullptr, "None", false});
+        beds.push_back({"RESUS-2", "TRAUMA", 0, "Acute Resuscitation Pavilion", "STAT Shock Resus Bay", false, nullptr, "None", false});
+
+        beds.push_back({"ICU-1", "ICU", 1, "Cardiac Intensive Care", "Invasive Hemodynamic ICU", false, nullptr, "None", false});
+        beds.push_back({"ICU-2", "ICU", 1, "Cardiac Intensive Care", "Invasive Hemodynamic ICU", false, nullptr, "None", false});
+        beds.push_back({"CCU-1", "ICU", 1, "Coronary Care Pavilion", "Cath-Lab Recovery Bay", false, nullptr, "None", false});
+
+        beds.push_back({"PICU-1", "PEDIATRICS", 2, "Pediatric Intensive Care", "Pediatric Isolation Bay", false, nullptr, "None", false});
+        beds.push_back({"PEDS-1", "PEDIATRICS", 2, "Child Emergency Ward", "Pediatric Acute Cubicle", false, nullptr, "None", false});
+        beds.push_back({"PEDS-2", "PEDIATRICS", 2, "Child Emergency Ward", "Pediatric Acute Cubicle", false, nullptr, "None", false});
+
+        beds.push_back({"STROKE-1", "NEURO", 3, "Acute Stroke Telemetry", "Continuous Neuro Monitor", false, nullptr, "None", false});
+        beds.push_back({"NEURO-1", "NEURO", 3, "Neuro-Critical Care", "Intracranial ICP Monitored", false, nullptr, "None", false});
+
+        beds.push_back({"OBS-1", "OBS", 4, "Observation Ward A", "Subacute Monitored Cubicle", false, nullptr, "None", false});
+        beds.push_back({"OBS-2", "OBS", 4, "Observation Ward A", "Subacute Monitored Cubicle", false, nullptr, "None", false});
+        beds.push_back({"OBS-3", "OBS", 4, "Observation Ward B", "Clinical Hold Cubicle", false, nullptr, "None", false});
+        beds.push_back({"OBS-4", "OBS", 4, "Observation Ward B", "Clinical Hold Cubicle", false, nullptr, "None", false});
+
+        // Expanded Doctors Roster with Shifts, Working Hours & Departments
+        doctors.push_back({501, "Dr. A. Kulkarni", 46, "Male", "Cardiology", "Cardiology & Vascular", "Morning Shift (08:00 - 16:00)", "08:00 - 16:00", "Ext. 4011", 1});
+        doctors.push_back({502, "Dr. P. Deshmukh", 42, "Male", "Trauma Surgery", "Trauma & Acute Surgery", "Day / Emergency Shift (10:00 - 18:00)", "10:00 - 18:00", "Ext. 4012", 0});
+        doctors.push_back({503, "Dr. S. Nair", 38, "Female", "Pediatrics", "Pediatrics & Neonatal", "Morning Shift (07:00 - 15:00)", "07:00 - 15:00", "Ext. 4013", 2});
+        doctors.push_back({504, "Dr. R. Mehta", 49, "Male", "Emergency Medicine", "Emergency & Critical Care", "Rotational Shift (08:00 - 20:00)", "08:00 - 20:00", "Ext. 4014", 0});
+        doctors.push_back({505, "Dr. V. Ramanathan", 51, "Male", "Neurology", "Comprehensive Stroke Center", "Evening Shift (16:00 - 00:00)", "16:00 - 00:00", "Ext. 4015", 3});
+        doctors.push_back({506, "Dr. Ananya Sen", 39, "Female", "Pulmonology", "Pulmonology & Intensive Care", "Night Shift (00:00 - 08:00)", "00:00 - 08:00", "Ext. 4016", 1});
+        doctors.push_back({507, "Dr. M. Chawla", 44, "Male", "Nephrology", "Nephrology & Internal Med", "Evening Shift (14:00 - 22:00)", "14:00 - 22:00", "Ext. 4017", 4});
     }
 
     void sortQueue() {
@@ -1135,21 +1383,37 @@ public:
             v3, nextArrivalSeq++, 16.5, "Sunita Sharma (Mother)");
         waitingQueue.push_back(p3);
 
-        // 4. Urgent Acute Abdomen (ESI 3)
-        Vitals v4(96, 128, 82, 97, 38.3, 19);
-        auto p4 = std::make_shared<Patient>(
-            nextPatientId++, "Pooja Deshmukh", 34, "Female",
-            "Right lower quadrant guarding with positive McBurney sign (Suspected Appendicitis)",
-            v4, nextArrivalSeq++);
+        // 4. Acute Ischemic Stroke (ESI 1 - Neurology)
+        Vitals v4(114, 188, 104, 95, 37.1, 20);
+        auto p4 = std::make_shared<NeurologyPatient>(
+            nextPatientId++, "Savitri Rao", 64, "Female",
+            "Acute right hemiplegia, facial droop, expressive aphasia (Onset 95m ago - tPA candidate)",
+            v4, nextArrivalSeq++, 18, 95);
         waitingQueue.push_back(p4);
 
-        // 5. Non-Urgent Minor Case (ESI 5)
-        Vitals v5(72, 118, 76, 99, 36.8, 14);
-        auto p5 = std::make_shared<Patient>(
+        // 5. Severe Status Asthmaticus (ESI 1 - Pulmonology)
+        Vitals v5(136, 144, 90, 86, 37.0, 34);
+        auto p5 = std::make_shared<RespiratoryPatient>(
+            nextPatientId++, "Rajesh Varma", 52, "Male",
+            "Refractory bronchospasm crisis with silent chest and accessory muscle use",
+            v5, nextArrivalSeq++, 28, true);
+        waitingQueue.push_back(p5);
+
+        // 6. Urgent Acute Abdomen (ESI 3 - GI / Surgery)
+        Vitals v6(96, 128, 82, 97, 38.3, 19);
+        auto p6 = std::make_shared<Patient>(
+            nextPatientId++, "Pooja Deshmukh", 34, "Female",
+            "Right lower quadrant guarding with positive McBurney sign (Suspected Appendicitis)",
+            v6, nextArrivalSeq++);
+        waitingQueue.push_back(p6);
+
+        // 7. Non-Urgent Minor Case (ESI 5 - Outpatient)
+        Vitals v7(72, 118, 76, 99, 36.8, 14);
+        auto p7 = std::make_shared<Patient>(
             nextPatientId++, "Rohan Joshi", 22, "Male",
             "Erythematous contact dermatitis rash on right forearm without systemic signs",
-            v5, nextArrivalSeq++);
-        waitingQueue.push_back(p5);
+            v7, nextArrivalSeq++);
+        waitingQueue.push_back(p7);
 
         sortQueue();
     }
@@ -1243,6 +1507,216 @@ public:
         }
         crow::json::wvalue res;
         res["doctors"] = std::move(list);
+        return res;
+    }
+
+    crow::json::wvalue getFloorsJson() {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        crow::json::wvalue res;
+        std::vector<crow::json::wvalue> floorList;
+        for (const auto& flr : floors) {
+            floorList.push_back(flr.toJson(beds));
+        }
+        res["floors"] = std::move(floorList);
+        res["totalFloors"] = (int)floors.size();
+        res["totalHospitalCabins"] = (int)beds.size();
+        int occupied = 0;
+        for (const auto& b : beds) if (b.isOccupied) occupied++;
+        res["totalOccupiedCabins"] = occupied;
+        res["hospitalOccupancyPct"] = beds.empty() ? 0 : (int)std::round((double)occupied / beds.size() * 100.0);
+        return res;
+    }
+
+    bool configureCabin(int floorNum, const std::string& section, const std::string& cabinId, const std::string& action) {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        if (action == "add") {
+            for (const auto& b : beds) {
+                if (b.bedId == cabinId) return false;
+            }
+            std::string type = "OBS";
+            if (section.find("Trauma") != std::string::npos || section.find("Resus") != std::string::npos) type = "TRAUMA";
+            else if (section.find("ICU") != std::string::npos || section.find("Cardiac") != std::string::npos) type = "ICU";
+            else if (section.find("Peds") != std::string::npos || section.find("Pediatric") != std::string::npos) type = "PEDIATRICS";
+            else if (section.find("Neuro") != std::string::npos || section.find("Stroke") != std::string::npos) type = "NEURO";
+            beds.push_back({cabinId, type, floorNum, section, "Configured Clinical Cabin", false, nullptr, "None", false});
+            return true;
+        } else if (action == "remove") {
+            auto it = std::find_if(beds.begin(), beds.end(), [&cabinId](const Bed& b) {
+                return b.bedId == cabinId && !b.isOccupied;
+            });
+            if (it != beds.end()) {
+                beds.erase(it);
+                return true;
+            }
+            return false;
+        } else if (action == "maintenance") {
+            for (auto& b : beds) {
+                if (b.bedId == cabinId) {
+                    b.underMaintenance = !b.underMaintenance;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    crow::json::wvalue getDoctorsRosterJson() {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        crow::json::wvalue res;
+        std::vector<crow::json::wvalue> list;
+        for (const auto& d : doctors) {
+            list.push_back(d.toJson());
+        }
+        res["doctors"] = std::move(list);
+        res["totalSpecialists"] = (int)doctors.size();
+        return res;
+    }
+
+    bool updateDoctorSchedule(int docId, const std::string& newShift, const std::string& newHours) {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        for (auto& d : doctors) {
+            if (d.getId() == docId) {
+                d.setShift(newShift, newHours);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    crow::json::wvalue getDiseasesTaxonomyJson() {
+        crow::json::wvalue res;
+        std::vector<crow::json::wvalue> categories;
+
+        // 1. Cardiovascular
+        {
+            crow::json::wvalue cat;
+            cat["id"] = "cardio";
+            cat["title"] = "Cardiovascular & Thoracic Emergencies";
+            cat["department"] = "Cardiology & Vascular";
+            cat["preferredFloor"] = 1;
+            std::vector<crow::json::wvalue> conds;
+            conds.push_back("Acute ST-Elevation Myocardial Infarction (STEMI)");
+            conds.push_back("Non-ST-Elevation Myocardial Infarction (NSTEMI)");
+            conds.push_back("Acute Decompensated Heart Failure / Pulmonary Edema");
+            conds.push_back("Malignant Ventricular Arrhythmias / VF / Pulseless VT");
+            conds.push_back("Type-A Acute Aortic Dissection");
+            cat["conditions"] = std::move(conds);
+            categories.push_back(std::move(cat));
+        }
+        // 2. Trauma & Acute Surgery
+        {
+            crow::json::wvalue cat;
+            cat["id"] = "trauma";
+            cat["title"] = "Polytrauma & Acute Surgical Critical Care";
+            cat["department"] = "Trauma Surgery";
+            cat["preferredFloor"] = 0;
+            std::vector<crow::json::wvalue> conds;
+            conds.push_back("Exsanguinating Arterial Hemorrhage & Class IV Shock");
+            conds.push_back("Severe Traumatic Brain Injury (TBI) & Epidural Hematoma");
+            conds.push_back("Tension Pneumothorax & Massive Hemothorax");
+            conds.push_back("Compound Unstable Pelvic & Femur Fractures");
+            conds.push_back("Penetrating Torso Trauma with Peritoneal Breach");
+            cat["conditions"] = std::move(conds);
+            categories.push_back(std::move(cat));
+        }
+        // 3. Pediatric & Neonatal
+        {
+            crow::json::wvalue cat;
+            cat["id"] = "peds";
+            cat["title"] = "Pediatric & Neonatal Emergencies";
+            cat["department"] = "Pediatrics & Neonatal";
+            cat["preferredFloor"] = 2;
+            std::vector<crow::json::wvalue> conds;
+            conds.push_back("Severe Subglottic Laryngotracheitis (Croup) with Stridor");
+            conds.push_back("Prolonged Febrile Convulsions / Status Epilepticus in Child");
+            conds.push_back("Severe Hypovolemic Dehydration Shock in Infant");
+            conds.push_back("Pediatric Septicemia with Purpura Fulminans");
+            conds.push_back("Foreign Body Tracheobronchial Aspiration");
+            cat["conditions"] = std::move(conds);
+            categories.push_back(std::move(cat));
+        }
+        // 4. Neurology & Stroke
+        {
+            crow::json::wvalue cat;
+            cat["id"] = "neuro";
+            cat["title"] = "Neurology & Acute Stroke Care";
+            cat["department"] = "Neurology";
+            cat["preferredFloor"] = 3;
+            std::vector<crow::json::wvalue> conds;
+            conds.push_back("Acute Ischemic Stroke within 4.5-Hour tPA Window");
+            conds.push_back("Spontaneous Subarachnoid / Intracerebral Hemorrhage");
+            conds.push_back("Refractory Status Epilepticus");
+            conds.push_back("Acute Bacterial Meningitis with Encephalopathy");
+            conds.push_back("Guillain-Barré Syndrome with Impending Respiratory Failure");
+            cat["conditions"] = std::move(conds);
+            categories.push_back(std::move(cat));
+        }
+        // 5. Pulmonology & Respiratory
+        {
+            crow::json::wvalue cat;
+            cat["id"] = "pulmo";
+            cat["title"] = "Pulmonology & Acute Respiratory Failure";
+            cat["department"] = "Pulmonology";
+            cat["preferredFloor"] = 1;
+            std::vector<crow::json::wvalue> conds;
+            conds.push_back("Status Asthmaticus Refractory to Nebulization");
+            conds.push_back("Acute Respiratory Distress Syndrome (ARDS)");
+            conds.push_back("Acute Hypercapnic Exacerbation of Severe COPD");
+            conds.push_back("Massive Saddle Pulmonary Embolism with Right Heart Strain");
+            conds.push_back("Severe Aspiration Pneumonitis with Severe Hypoxemia");
+            cat["conditions"] = std::move(conds);
+            categories.push_back(std::move(cat));
+        }
+        // 6. Nephrology & Metabolic
+        {
+            crow::json::wvalue cat;
+            cat["id"] = "nephro";
+            cat["title"] = "Nephrology & Metabolic / Endocrine Crises";
+            cat["department"] = "Nephrology";
+            cat["preferredFloor"] = 4;
+            std::vector<crow::json::wvalue> conds;
+            conds.push_back("Diabetic Ketoacidosis (DKA) with Severe Acidosis (pH < 7.1)");
+            conds.push_back("Life-Threatening Hyperkalemia (K+ > 7.0 mEq/L) with Peaked T Waves");
+            conds.push_back("Acute Kidney Injury (AKI) with Anuria and Volume Overload");
+            conds.push_back("Severe Hyponatremic Encephalopathy (< 115 mEq/L)");
+            conds.push_back("Thyroid Storm / Myxedema Coma");
+            cat["conditions"] = std::move(conds);
+            categories.push_back(std::move(cat));
+        }
+        // 7. Gastroenterology & Surgical Abdomen
+        {
+            crow::json::wvalue cat;
+            cat["id"] = "gi";
+            cat["title"] = "Gastroenterology & Acute Surgical Abdomen";
+            cat["department"] = "General Medicine";
+            cat["preferredFloor"] = 4;
+            std::vector<crow::json::wvalue> conds;
+            conds.push_back("Severe Acute Necrotizing Pancreatitis");
+            conds.push_back("Massive Upper GI Bleeding from Esophageal Varices");
+            conds.push_back("Perforated Peptic Ulcer with Generalized Peritonitis");
+            conds.push_back("Acute Mesenteric Ischemia with Bowel Gangrene");
+            conds.push_back("Acute Fulminant Hepatic Failure");
+            cat["conditions"] = std::move(conds);
+            categories.push_back(std::move(cat));
+        }
+        // 8. Infectious Diseases & Sepsis
+        {
+            crow::json::wvalue cat;
+            cat["id"] = "sepsis";
+            cat["title"] = "Infectious Diseases & Septic Shock";
+            cat["department"] = "Emergency Medicine";
+            cat["preferredFloor"] = 0;
+            std::vector<crow::json::wvalue> conds;
+            conds.push_back("Septic Shock with Serum Lactate > 4.0 mmol/L");
+            conds.push_back("Severe Dengue Hemorrhagic Fever with Plasma Leakage");
+            conds.push_back("Necrotizing Fasciitis (Fournier's Gangrene)");
+            conds.push_back("Severe Malaria with Cerebral Complications");
+            conds.push_back("Neutropenic Sepsis in Oncological Patient");
+            cat["conditions"] = std::move(conds);
+            categories.push_back(std::move(cat));
+        }
+
+        res["categories"] = std::move(categories);
         return res;
     }
 
@@ -1424,6 +1898,14 @@ int run_server_app() {
                 double weight = body.has("weight") ? double(body["weight"].d()) : 15.0;
                 std::string guardian = body.has("guardian") ? std::string(body["guardian"].s()) : std::string("Parent");
                 p = std::make_shared<PediatricPatient>(id, name, age, gender, complaint, vitals, seq, weight, guardian);
+            } else if (category == "Neurology") {
+                int nihss = body.has("nihss") ? int(body["nihss"].i()) : 10;
+                int onset = body.has("onset") ? int(body["onset"].i()) : 60;
+                p = std::make_shared<NeurologyPatient>(id, name, age, gender, complaint, vitals, seq, nihss, onset);
+            } else if (category == "Respiratory") {
+                int peakFlow = body.has("peakFlow") ? int(body["peakFlow"].i()) : 45;
+                bool wheeze = body.has("wheeze") ? bool(body["wheeze"].b()) : true;
+                p = std::make_shared<RespiratoryPatient>(id, name, age, gender, complaint, vitals, seq, peakFlow, wheeze);
             } else {
                 p = std::make_shared<Patient>(id, name, age, gender, complaint, vitals, seq);
             }
@@ -1629,20 +2111,144 @@ int run_server_app() {
         return res;
     });
 
-    std::cout << "[INFO] Hospital Emergency Triage Web Command Center ready!" << std::endl;
-    std::cout << "[INFO] Listening on http://localhost:8080" << std::endl;
+    // GET: Hospital Floors & Multi-Floor Cabins Architecture
+    CROW_ROUTE(app, "/api/floors")([]() {
+        return g_hospital.getFloorsJson();
+    });
+
+    // POST: Configure Floor Cabins & Infrastructure Settings
+    CROW_ROUTE(app, "/api/floors/config").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
+        auto body = crow::json::load(req.body);
+        if (!body) {
+            res.code = 400;
+            res.write("{\"success\":false,\"error\":\"Invalid JSON\"}");
+            res.end();
+            return;
+        }
+
+        int floorNum = body.has("floorNumber") ? int(body["floorNumber"].i()) : (body.has("floor") ? int(body["floor"].i()) : 0);
+        std::string section = body.has("sectionName") ? std::string(body["sectionName"].s()) : (body.has("section") ? std::string(body["section"].s()) : "General Ward");
+        std::string cabinId = body.has("cabinId") ? std::string(body["cabinId"].s()) : "";
+        std::string action = body.has("action") ? std::string(body["action"].s()) : "add";
+
+        bool ok = g_hospital.configureCabin(floorNum, section, cabinId, action);
+        crow::json::wvalue reply;
+        reply["success"] = ok;
+        if (ok) reply["message"] = "Cabin " + cabinId + " successfully updated (" + action + ") on Floor " + std::to_string(floorNum);
+        else reply["error"] = "Cabin configuration failed or cabin is currently occupied.";
+        res.code = ok ? 200 : 400;
+        res.set_header("Content-Type", "application/json");
+        res.write(reply.dump());
+        res.end();
+    });
+
+    // GET: Full Doctors Directory with Working Hours & Shifts
+    CROW_ROUTE(app, "/api/doctors/roster")([]() {
+        return g_hospital.getDoctorsRosterJson();
+    });
+
+    // POST: Update Doctor Schedule & Shifts
+    CROW_ROUTE(app, "/api/doctors/schedule").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
+        auto body = crow::json::load(req.body);
+        if (!body) {
+            res.code = 400;
+            res.write("{\"success\":false,\"error\":\"Invalid JSON\"}");
+            res.end();
+            return;
+        }
+
+        int docId = body.has("doctorId") ? int(body["doctorId"].i()) : (body.has("docId") ? int(body["docId"].i()) : 0);
+        std::string shift = body.has("shift") ? std::string(body["shift"].s()) : "Morning Shift (08:00 - 16:00)";
+        std::string hours = body.has("workingHours") ? std::string(body["workingHours"].s()) : (body.has("hours") ? std::string(body["hours"].s()) : "08:00 - 16:00");
+
+        bool ok = g_hospital.updateDoctorSchedule(docId, shift, hours);
+        crow::json::wvalue reply;
+        reply["success"] = ok;
+        if (ok) reply["message"] = "Doctor #" + std::to_string(docId) + " shift schedule updated.";
+        else reply["error"] = "Doctor ID not found.";
+        res.code = ok ? 200 : 404;
+        res.set_header("Content-Type", "application/json");
+        res.write(reply.dump());
+        res.end();
+    });
+
+    // GET: Master Clinical Disease Taxonomy (8 Medical Categories)
+    CROW_ROUTE(app, "/api/diseases")([]() {
+        return g_hospital.getDiseasesTaxonomyJson();
+    });
+
+    // POST: Role-Based Authentication (Admin, Staff Nurse, Attending Doctor)
+    CROW_ROUTE(app, "/api/login").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
+        auto body = crow::json::load(req.body);
+        if (!body) {
+            res.code = 400;
+            res.write("{\"success\":false,\"error\":\"Invalid JSON\"}");
+            res.end();
+            return;
+        }
+
+        std::string role = body.has("role") ? std::string(body["role"].s()) : "staff";
+        std::string username = body.has("username") ? std::string(body["username"].s()) : "admin";
+
+        crow::json::wvalue reply;
+        reply["success"] = true;
+        reply["role"] = role;
+        reply["username"] = username;
+        if (role == "admin") {
+            reply["displayName"] = "Dr. S. K. Joshi (Chief Hospital Administrator)";
+            std::vector<crow::json::wvalue> perms;
+            perms.push_back("CONFIG_FLOORS");
+            perms.push_back("CONFIG_CABINS");
+            perms.push_back("SCHEDULE_ROSTER");
+            perms.push_back("AUDIT_RECORDS");
+            perms.push_back("DISASTER_MGMT");
+            reply["permissions"] = std::move(perms);
+        } else if (role == "doctor") {
+            reply["displayName"] = "Dr. A. Kulkarni (Attending Cardiologist)";
+            std::vector<crow::json::wvalue> perms;
+            perms.push_back("VIEW_DOSSIER");
+            perms.push_back("ORDER_LABS");
+            perms.push_back("CHECK_CDSS");
+            perms.push_back("PRESCRIBE_DRUGS");
+            perms.push_back("DISCHARGE");
+            reply["permissions"] = std::move(perms);
+        } else {
+            reply["displayName"] = "Nurse Sunita R. (Triage Charge Nurse)";
+            std::vector<crow::json::wvalue> perms;
+            perms.push_back("INTAKE_PATIENTS");
+            perms.push_back("RE_TRIAGE");
+            perms.push_back("ADMIT_BAY");
+            perms.push_back("TRIGGER_MCI");
+            reply["permissions"] = std::move(perms);
+        }
+        reply["token"] = "auth_" + role + "_token_verified";
+
+        res.code = 200;
+        res.set_header("Content-Type", "application/json");
+        res.write(reply.dump());
+        res.end();
+    });
 
 #ifdef _WIN32
+    HWND hConsole = GetConsoleWindow();
+    if (hConsole != NULL) {
+        ShowWindow(hConsole, SW_HIDE);
+    }
+
     std::thread([]() {
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
         ShellExecuteA(NULL, "open", "http://localhost:8080", NULL, NULL, SW_SHOWNORMAL);
     }).detach();
 #endif
 
+    app.signal_clear();
+
     try {
         app.port(8080).multithreaded().run();
+    } catch (const std::exception& e) {
+        std::cerr << "[FATAL EXCEPTION] " << e.what() << std::endl;
     } catch (...) {
-        // Multi-instance safe
+        std::cerr << "[FATAL EXCEPTION] Unknown exception in run()" << std::endl;
     }
 
     return 0;

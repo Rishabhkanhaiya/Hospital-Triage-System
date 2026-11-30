@@ -1,68 +1,79 @@
 ================================================================================
      HOSPITAL EMERGENCY TRIAGE & ACUITY SYSTEM - CLINICAL AUDIT REPORT          
 ================================================================================
-Generated At: 2026-11-30 20:46:47
+Generated At: 2026-11-30 21:15:04
 
 [1] ACTIVE WAITING QUEUE (6 Patients)
 --------------------------------------------------------------------------------
-Rank #1 | ID: 107 | Surge Victim Beta (MCI-2) (26y/Female) | Trauma Surgery
-   Complaint : Traumatic left transfemoral amputation, arterial bleeding with tourniquet [START RED]
-   Acuity    : ESI Tier 1 | NEWS2 Score: 13/20
-   Vitals    : HR=138 bpm, BP=80/50 mmHg, SpO2=88%, Temp=35.6 C, RR=28 bpm
-   Mortality : 98.0% | Trajectory: HEMORRHAGIC CLASS IV SHOCK (Exsanguination Risk)
-   Wait Time : 0 mins | Preferred Bay: TRAUMA
-
-Rank #2 | ID: 106 | Surge Victim Alpha (MCI-1) (38y/Male) | Trauma Surgery
-   Complaint : Crush thoracic injury, tension hemothorax, tracheal deviation [START RED]
+Rank #1 | ID: 103 | Aarav Sharma (4y/Male) | Pediatrics
+   Complaint : Severe subglottic croup with audible inspiratory stridor and sternal retractions
    Acuity    : ESI Tier 1 | NEWS2 Score: 12/20
-   Vitals    : HR=142 bpm, BP=74/46 mmHg, SpO2=82%, Temp=36.2 C, RR=34 bpm
+   Vitals    : HR=154 bpm, BP=102/64 mmHg, SpO2=89%, Temp=39.4 C, RR=38 bpm
+   Mortality : 56.4% | Trajectory: ACUTE PEDIATRIC RESPIRATORY DISTRESS (Impending Failure)
+   Wait Time : 0 mins | Preferred Bay: PEDIATRICS
+
+Rank #2 | ID: 102 | Aditya Patil (29y/Male) | Trauma Surgery
+   Complaint : High-speed motorcycle collision, compound femur fracture with pulsatile arterial bleed
+   Acuity    : ESI Tier 1 | NEWS2 Score: 11/20
+   Vitals    : HR=126 bpm, BP=88/56 mmHg, SpO2=91%, Temp=35.8 C, RR=24 bpm
    Mortality : 98.0% | Trajectory: HEMORRHAGIC CLASS IV SHOCK (Exsanguination Risk)
    Wait Time : 0 mins | Preferred Bay: TRAUMA
 
-Rank #3 | ID: 109 | Surge Victim Delta (MCI-4) (31y/Female) | General Medicine
-   Complaint : 20% TBSA partial thickness burns, soot in oropharynx, stable vitals [START YELLOW]
-   Acuity    : ESI Tier 2 | NEWS2 Score: 6/20
-   Vitals    : HR=112 bpm, BP=126/82 mmHg, SpO2=93%, Temp=38.0 C, RR=22 bpm
-   Mortality : 24.8% | Trajectory: UNSTABLE (Guarded Prognosis)
-   Wait Time : 0 mins | Preferred Bay: OBSERVATION
+Rank #3 | ID: 105 | Rajesh Varma (52y/Male) | Pulmonology & Respiratory
+   Complaint : Refractory bronchospasm crisis with silent chest and accessory muscle use
+   Acuity    : ESI Tier 1 | NEWS2 Score: 9/20
+   Vitals    : HR=136 bpm, BP=144/90 mmHg, SpO2=86%, Temp=37.0 C, RR=34 bpm
+   Mortality : 51.5% | Trajectory: IMPENDING RESPIRATORY FAILURE (BiPAP / RSI Alert)
+   Wait Time : 0 mins | Preferred Bay: ICU
 
-Rank #4 | ID: 108 | Surge Victim Gamma (MCI-3) (44y/Male) | Trauma Surgery
-   Complaint : Closed right femur fracture, stable hemodynamics, severe pain [START YELLOW]
+Rank #4 | ID: 104 | Savitri Rao (64y/Female) | Neurology & Stroke
+   Complaint : Acute right hemiplegia, facial droop, expressive aphasia (Onset 95m ago - tPA candidate)
+   Acuity    : ESI Tier 1 | NEWS2 Score: 3/20
+   Vitals    : HR=114 bpm, BP=188/104 mmHg, SpO2=95%, Temp=37.1 C, RR=20 bpm
+   Mortality : 43.6% | Trajectory: SUBACUTE NEUROLOGICAL DEFICIT
+   Wait Time : 0 mins | Preferred Bay: NEURO
+
+Rank #5 | ID: 106 | Pooja Deshmukh (34y/Female) | General Medicine
+   Complaint : Right lower quadrant guarding with positive McBurney sign (Suspected Appendicitis)
    Acuity    : ESI Tier 4 | NEWS2 Score: 2/20
-   Vitals    : HR=104 bpm, BP=118/76 mmHg, SpO2=95%, Temp=37.1 C, RR=20 bpm
-   Mortality : 9.6% | Trajectory: POLYTRAUMA STABILIZATION PHASE
-   Wait Time : 0 mins | Preferred Bay: TRAUMA
-
-Rank #5 | ID: 110 | Surge Victim Epsilon (MCI-5) (21y/Male) | General Medicine
-   Complaint : Multiple facial glass shrapnel lacerations, walking wounded [START GREEN]
-   Acuity    : ESI Tier 5 | NEWS2 Score: 0/20
-   Vitals    : HR=82 bpm, BP=122/78 mmHg, SpO2=98%, Temp=36.9 C, RR=16 bpm
-   Mortality : 2.0% | Trajectory: STABLE PHYSIOLOGY (Low Risk)
+   Vitals    : HR=96 bpm, BP=128/82 mmHg, SpO2=97%, Temp=38.3 C, RR=19 bpm
+   Mortality : 9.6% | Trajectory: STABLE PHYSIOLOGY (Low Risk)
    Wait Time : 0 mins | Preferred Bay: OBSERVATION
 
-Rank #6 | ID: 111 | Surge Victim Zeta (MCI-6) (50y/Male) | General Medicine
-   Complaint : Blunt shoulder contusion, ambulatory, no respiratory distress [START GREEN]
+Rank #6 | ID: 107 | Rohan Joshi (22y/Male) | General Medicine
+   Complaint : Erythematous contact dermatitis rash on right forearm without systemic signs
    Acuity    : ESI Tier 5 | NEWS2 Score: 0/20
-   Vitals    : HR=76 bpm, BP=120/74 mmHg, SpO2=99%, Temp=36.8 C, RR=14 bpm
+   Vitals    : HR=72 bpm, BP=118/76 mmHg, SpO2=99%, Temp=36.8 C, RR=14 bpm
    Mortality : 2.0% | Trajectory: STABLE PHYSIOLOGY (Low Risk)
    Wait Time : 0 mins | Preferred Bay: OBSERVATION
 
 [2] 2D EMERGENCY ROOM BAY OCCUPANCY (7 Critical Bays)
 --------------------------------------------------------------------------------
-Bay [TRAUMA-1] (TRAUMA) : OCCUPIED by #103 Aarav Sharma | Attending: Dr. S. Nair | Current Bill: $400.00
-   STAT Labs Ordered:
-     - 12-Lead Electrocardiogram (ECG) ($150.00)
-Bay [TRAUMA-2] (TRAUMA) : OCCUPIED by #102 Aditya Patil | Attending: Dr. P. Deshmukh | Current Bill: $250.00
+Bay [TRAUMA-1] (TRAUMA) : VACANT (Ready for Admission)
+Bay [TRAUMA-2] (TRAUMA) : VACANT (Ready for Admission)
+Bay [ RESUS-1] (TRAUMA) : VACANT (Ready for Admission)
+Bay [ RESUS-2] (TRAUMA) : VACANT (Ready for Admission)
 Bay [   ICU-1] (ICU) : OCCUPIED by #101 Vikram Singhania | Attending: Dr. A. Kulkarni | Current Bill: $250.00
-Bay [   ICU-2] (ICU) : OCCUPIED by #104 Pooja Deshmukh | Attending: Dr. R. Mehta | Current Bill: $250.00
-Bay [   OBS-1] (OBS) : OCCUPIED by #105 Rohan Joshi | Attending: Dr. R. Mehta | Current Bill: $250.00
+Bay [   ICU-2] (ICU) : VACANT (Ready for Admission)
+Bay [   CCU-1] (ICU) : VACANT (Ready for Admission)
+Bay [  PICU-1] (PEDIATRICS) : VACANT (Ready for Admission)
+Bay [  PEDS-1] (PEDIATRICS) : VACANT (Ready for Admission)
+Bay [  PEDS-2] (PEDIATRICS) : VACANT (Ready for Admission)
+Bay [STROKE-1] (NEURO) : VACANT (Ready for Admission)
+Bay [ NEURO-1] (NEURO) : VACANT (Ready for Admission)
+Bay [   OBS-1] (OBS) : VACANT (Ready for Admission)
 Bay [   OBS-2] (OBS) : VACANT (Ready for Admission)
 Bay [   OBS-3] (OBS) : VACANT (Ready for Admission)
+Bay [   OBS-4] (OBS) : VACANT (Ready for Admission)
+Bay [ NEURO-2] (OBS) : VACANT (Ready for Admission)
 
 [3] ON-DUTY SPECIALIST ROSTER
 --------------------------------------------------------------------------------
 ID: 501 |    Dr. A. Kulkarni |         Cardiology | Status: BUSY in ICU-1
-ID: 502 |    Dr. P. Deshmukh |     Trauma Surgery | Status: BUSY in TRAUMA-2
-ID: 503 |        Dr. S. Nair |         Pediatrics | Status: BUSY in TRAUMA-1
-ID: 504 |       Dr. R. Mehta | Emergency Medicine | Status: BUSY in OBS-1
+ID: 502 |    Dr. P. Deshmukh |     Trauma Surgery | Status: READY
+ID: 503 |        Dr. S. Nair |         Pediatrics | Status: READY
+ID: 504 |       Dr. R. Mehta | Emergency Medicine | Status: READY
+ID: 505 |  Dr. V. Ramanathan |          Neurology | Status: READY
+ID: 506 |     Dr. Ananya Sen |        Pulmonology | Status: READY
+ID: 507 |      Dr. M. Chawla |         Nephrology | Status: READY
 ================================================================================
