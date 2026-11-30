@@ -1,6 +1,6 @@
-# 🏥 Hospital Emergency Triage System
+# 🏥 Hospital Emergency Command Center & 2D Acuity Telemetry System
 
-An automated Emergency Room (ER) patient prioritization and acuity management system developed in **C++** implementing core **Object-Oriented Programming (OOPS)** principles.
+An advanced, interactive **2D Medical Command Center Desktop Application** and patient acuity management system developed in **C++17** implementing core **Object-Oriented Programming (OOPS)** principles and native Windows 2D GDI graphics.
 
 Developed as a Course Project by 2nd Year B.Tech students in the **Department of Computer Science Engineering (Artificial Intelligence)** at **Vishwakarma Institute of Technology, Pune**.
 
@@ -10,7 +10,6 @@ Developed as a Course Project by 2nd Year B.Tech students in the **Department of
 1. **Rishabh Joshi** (1251070307)
 2. **Ujjwal Jain** (1251071062)
 3. **Shubham Kale** (1251071039)
-
 
 ---
 
@@ -22,34 +21,33 @@ In traditional public service systems (banks, railway ticket counters), queues f
 * Manual paper triage is subjective, prone to nursing cognitive fatigue, and fails when a patient's vital signs deteriorate silently while waiting in the hall.
 
 **The Solution:**
-Our system automates physiological vitals assessment, classifies patients into standard clinical acuity tiers, maintains a priority queue using operator overloading, and dynamically escalates deteriorating patients in real time.
+Our system automates physiological vitals assessment, classifies patients into standard clinical acuity tiers (ESI v4 & National Early Warning Score NEWS2), visualizes an interactive **2D Hospital Floor Plan**, monitors live **30 FPS PQRST ECG waveforms**, and dynamically escalates deteriorating patients in real time with audio-visual Code Blue alerts.
 
 ---
 
-## 🚦 Clinical Urgency Tiers
+## 🚦 Clinical Urgency Tiers & Scoring
 
-The system scores patients based on the global **Emergency Severity Index (ESI v4)** criteria:
+The system evaluates patients using the global **Emergency Severity Index (ESI v4)** and the **National Early Warning Score (NEWS2)**:
 
-| Priority Level | Clinical Tier | Color Tag | Criteria & Physiological Triggers | Target Response |
+| Priority Level | Clinical Tier | Color Tag | Physiological Triggers & NEWS2 | Target Response |
 |:---:|:---:|:---:|---|:---:|
-| **Level 1** | **CRITICAL** | 🔴 `[RED]` | $\text{SpO}_2 < 88\%$, $\text{Heart Rate} > 130$ or $< 45\text{ bpm}$, $\text{Systolic BP} < 80\text{ mmHg}$, or severe trauma hemorrhage. | **0 mins (Immediate)** |
-| **Level 2** | **URGENT** | 🟡 `[YELLOW]` | $\text{SpO}_2 < 94\%$, $\text{Heart Rate} > 100\text{ bpm}$, $\text{Systolic BP} > 160\text{ mmHg}$ or $< 90\text{ mmHg}$, high fever with respiratory distress. | **$<$ 15 mins** |
-| **Level 3** | **NORMAL** | 🟢 `[GREEN]` | Stable baseline vitals, minor lacerations, localized sprains, clinic level. | **$<$ 60 mins** |
+| **Level 1** | **CRITICAL** | 🔴 `[RED]` | $\text{NEWS2} \ge 7$, $\text{SpO}_2 < 88\%$, $\text{HR} > 135\text{ bpm}$, $\text{Systolic BP} < 80\text{ mmHg}$, STEMI elevation, or active hemorrhage. | **0 mins (Immediate Resuscitation)** |
+| **Level 2** | **URGENT** | 🟡 `[YELLOW]` | $\text{NEWS2} \in [4, 6]$, $\text{SpO}_2 < 94\%$, $\text{HR} > 105\text{ bpm}$, acute abdominal pain, pediatric fever $\ge 39.4^\circ\text{C}$. | **$<$ 15 mins (Urgent Care)** |
+| **Level 3** | **NORMAL** | 🟢 `[GREEN]` | $\text{NEWS2} \le 3$, stable baseline vitals, minor lacerations, localized sprains, ambulatory level. | **$<$ 60 mins (Clinic / Observation)** |
 
 ---
 
-## 🧬 OOPS Concepts Demonstrated in C++
+## 🧬 OOPS Concepts Demonstrated in C++17
 
 | OOP Concept | Implementation in Code | Description |
 |---|---|---|
-| **Encapsulation & Data Hiding** | `class Vitals` | Biological variables (`heartRate`, `systolicBP`, `spo2`) are private. Public setters enforce medical invariants (e.g. $\text{SpO}_2 \in [0, 100]\%$) and throw `invalid_argument` exceptions on violation. |
-| **Inheritance** | `class Person` $\rightarrow$ `class Patient`, `class Doctor` | Base class `Person` encapsulates identity (`id`, `name`, `age`, `phone`). Both `Patient` and `Doctor` inherit publicly from `Person`, sharing core attributes without redundancy. |
-| **Hierarchical Inheritance** | `class Patient` $\rightarrow$ `CardiacPatient`, `TraumaPatient` | Specialized patient classes add sub-domain parameters (`severeChestPain`, `ecgStatus`, `injuryType`, `activeBleeding`). |
-| **Object Composition** | `class BedManager` in `HospitalSystem` | System controller composes a real-time hospital resource manager to dynamically track ICU beds, trauma resuscitation bays, and observation units. |
-| **Runtime Polymorphism** | `virtual void displayDetails() const override` | Virtual functions and destructors (`virtual ~Person()`) resolved at runtime through vtables for specialized clinical cards. |
-| **Compile-Time Polymorphism** | `bool operator<(const Patient& other) const` | Overloaded `<` operator to rank patients in the waiting queue by urgency priority first, with FIFO arrival tie-breaking. |
-| **Exception Handling** | `try`, `throw`, `catch` | Defensive boundary checking catches invalid input parameters without crashing the program. |
-| **File Handling / Streams** | `std::ofstream` | Serializes patient intake and queue snapshots to persistent audit files (`triage_report.txt`). |
+| **Encapsulation & Defensive Design** | `class Vitals` | Private biological variables (`heartRate`, `systolicBP`, `diastolicBP`, `spo2`, `temperatureC`, `respRate`). Public setters enforce medical invariants and throw `std::invalid_argument` exceptions on out-of-range inputs. Includes authentic `calculateNEWS2()` algorithm. |
+| **Abstraction & Base Inheritance** | `class Person` $\rightarrow$ `Patient`, `Doctor` | Abstract base class `Person` declares pure virtual methods (`getCategoryTag()`, `getClinicalSummary()`) and encapsulates identity (`id`, `name`, `age`, `phone`). Inherited publicly by both `Patient` and `Doctor`. |
+| **Hierarchical Polymorphism** | `class Patient` $\rightarrow$ `CardiacPatient`, `TraumaPatient`, `PediatricPatient` | Specialized derived subclasses add domain parameters (`troponinLevel`, `stElevation`, `gcsScore`, `activeHemorrhage`, `weightKg`, `guardianName`) and override `recalculateAcuity()`. |
+| **Runtime Polymorphism** | `virtual string getClinicalSummary()` | Resolved dynamically via `std::shared_ptr<Patient>` vtables to format specialized clinical cards and bio-telemetry reports. |
+| **Compile-Time Polymorphism** | `bool operator<(const Patient& other) const` | Overloaded `<` operator rankings: ESI Acuity Tier $\rightarrow$ NEWS2 Score $\rightarrow$ FIFO Arrival Order sequence. |
+| **Object Composition** | `class HospitalSystem` | System controller composes `std::vector<Bed2D>`, `std::vector<Doctor>`, `std::vector<std::shared_ptr<Patient>>`, `std::vector<std::string> auditLog`, and file streams. |
+| **File I/O & Audit Serialization** | `std::ofstream` | Generates computerized clinical audit logs, bed status, lab orders, and itemized billing summaries (`triage_report.txt`). |
 
 ---
 
@@ -57,99 +55,74 @@ The system scores patients based on the global **Emergency Severity Index (ESI v
 
 ```
                        ┌─────────────────────────┐
-                       │       class Vitals      │  (Encapsulation)
+                       │       class Vitals      │  (Encapsulation & NEWS2)
                        └────────────┬────────────┘
                                     │ has-a (Composition)
         ┌───────────────────────────┴───────────────────────────┐
-        │                      class Person                     │  (Base Entity)
+        │                 abstract class Person                 │  (Base Entity)
         └─────────────┬───────────────────────────┬─────────────┘
                       │ is-a                      │ is-a
         ┌─────────────▼─────────────┐   ┌─────────▼─────────────┐
         │       class Patient       │   │      class Doctor     │  (Staff Management)
         └─────────────┬─────────────┘   └───────────────────────┘
                       │ is-a
-        ┌─────────────┴─────────────┐
-        │                           │
-  ┌─────▼────────────────┐    ┌─────▼──────────────┐   ┌───────────────────────┐
-  │ class CardiacPatient │    │ class TraumaPatient│   │    class BedManager   │ (ICU / Bays)
-  └──────────────────────┘    └────────────────────┘   └───────────┬───────────┘
-                 │                      │                          │
-                 └──────────────┬───────┴──────────────────────────┘
-                                │ has-a (Controller)
-                 ┌──────────────▼────────────────────────┐
-                 │          class HospitalSystem         │
-                 └──────────────────────┬────────────────┘
-                                        │
-                 ┌──────────────────────▼────────────────┐
-                 │                  int main()           │  (Interactive CLI)
-                 └───────────────────────────────────────┘
+        ┌─────────────┼───────────────────────────┐
+        │             │                           │
+  ┌─────▼──────────┐ ┌▼──────────────────┐ ┌──────▼─────────────────┐
+  │ CardiacPatient │ │   TraumaPatient   │ │    PediatricPatient    │  (Subclasses)
+  └────────────────┘ └───────────────────┘ └────────────────────────┘
+         │                    │                           │
+         └────────────────────┼───────────────────────────┘
+                              │ has-a (shared_ptr)
+               ┌──────────────▼───────────────────────────┐
+               │           class HospitalSystem           │  (Controller)
+               └──────────────┬───────────────────────────┘
+                              │
+               ┌──────────────▼───────────────────────────┐
+               │    2D Medical Command Center (Win32)     │  (Zero-Flicker GUI)
+               └──────────────────────────────────────────┘
 ```
 
 ---
 
-## ⚡ The Key Innovation: Dynamic Clinical Re-Triage
+## 🖥️ 2D Command Center Features (`triage_gui.cpp`)
 
-In standard queue systems, priority is static once assigned. In our system:
-1. Patient **P101 (Siddharth Verma)** arrives with a mild ankle sprain $\rightarrow$ Assigned **Priority 3 (Normal Green)** at the bottom of the queue (**Rank #4**).
-2. While waiting, the patient suffers acute shock and hypoxia $\rightarrow$ Vitals crash: $\text{HR} = 150\text{ bpm}$, $\text{BP} = 70/45\text{ mmHg}$, $\text{SpO}_2 = 82\%$.
-3. The nurse enters new vitals via Option 5 (`reTriagePatient()`).
-4. The system updates the vitals, recalculates the priority to **Priority 1 (Critical Red)**, re-sorts the queue, and **instantly promotes the patient from Rank #4 straight to Rank #1**!
+1. **Interactive 2D Hospital ER Floor Plan (`FloorMap2D`):**
+   * **Zone A (Triage Waiting Lounge):** Real-time interactive patient pods color-coded by ESI tier. Clicking any pod focuses on that patient and highlights their clinically recommended treatment bay.
+   * **Zone B (Treatment Wards & Beds):** 7 clickable 2D beds across Trauma Resuscitation, ICU, and Pediatric/Observation bays.
+     * **Click-to-Admit:** Select a waiting patient and click any vacant bed to admit them directly.
+     * **Occupied Bed Actions:** Click an occupied bed to order **STAT Diagnostics** (12-Lead ECG, Trauma CT, Troponin Panel, ABG) or **Discharge & Bill**.
+   * **Zone C (Physicians' Command Station):** 4 specialist cards showing live status (`READY` vs `BUSY with Patient ID in Bed ID`).
+
+2. **Live 30 FPS PQRST ECG Waveform (Pure GDI):**
+   * Real-time scrolling cardiac trace generated at ~30 FPS on an oscilloscope grid.
+   * Beat frequency and waveform morphology dynamically reflect the selected patient's live Heart Rate, SpO2, and pathological STEMI ST-Elevation.
+
+3. **Live ER Simulation Clock & Deterioration Engine:**
+   * Toggleable `[Live Sim: ON/OFF]` advances wait times and periodically simulates sudden physiological collapse.
+   * Promotes deteriorating patients straight to **Rank #1**, flashes a **🚨 CODE BLUE ESCALATION** header, and emits a Win32 audio alert.
+
+4. **Zero-Flicker Double-Buffered Rendering:**
+   * All custom 2D drawings are composited onto an off-screen memory `HDC` backbuffer before blitting via `BitBlt` to the window, completely eliminating screen tearing and flicker.
 
 ---
 
-## 🚀 How to Run (Desktop GUI & Console)
+## 🚀 How to Compile & Run
 
 ### Option 1: 1-Click Desktop Runner (GUI or Console)
 Double-click `run.bat` in the project root (or `run_emergency_triage.bat` on your Desktop):
-* **Option 1**: Launches the **Full Windows Native GUI Application** (`HospitalTriageGUI.exe`).
+* **Option 1**: Launches the **2D Medical Command Center Desktop GUI** (`HospitalTriageGUI.exe`).
 * **Option 2**: Launches the **Interactive Terminal Console** (`simple_triage.exe`).
+* **Option 3**: Recompiles both applications.
 
 ### Option 2: Manual Terminal Compilation
 ```bash
-# Compile Full Native Desktop GUI (Pure C++ Win32 / Common Controls)
-g++ -O2 -Wall -Wextra triage_gui.cpp -o HospitalTriageGUI.exe -mwindows -lcomctl32 -lgdi32
+# Compile 2D Medical Command Center GUI (C++17 Win32 / GDI)
+g++ -std=c++17 -O2 -Wall -Wextra triage_gui.cpp -o HospitalTriageGUI.exe -mwindows -lcomctl32 -lgdi32
 
 # Compile Interactive Terminal Console
 g++ -Wall -Wextra simple_emergency_triage.cpp -o simple_triage.exe
 ```
-
----
-
-## 🖥️ Desktop GUI Features & Architecture
-The C++ GUI application provides an emergency department control dashboard:
-* **Real-time Live Triage Table**: Displays patients sorted by clinical urgency with color-coded row status (🔴 Critical Red, 🟡 Urgent Amber, 🟢 Normal Mint).
-* **Live KPI Telemetry Cards**: Instant visual counters for Level 1, 2, and 3 patient counts, available ICU beds, and on-duty doctors.
-* **1-Click Clinical Demo**: Instant load of benchmark patient cases for viva demonstration.
-* **Patient Registration Modal**: Full intake form with automatic NEWS2 acuity calculation and vital validation.
-* **Dynamic Re-Triage Simulator**: Select any waiting patient, inject shock vitals, and watch them jump live to Rank #1 on the board!
-* **Automated Doctor & Bed Match**: On admission, automatically matches specialized doctors and reserves trauma/ICU beds.
-* **Audit File Export**: Exports full ER audit snapshots to `triage_report.txt`.
-
----
-
-## 🎮 Interactive Menu Options
-```
----------------------------- MENU OPTIONS ----------------------------
- 1. [DEMO] Load 4 Sample Patients (Fast Viva Demo)
- 2. Register New Patient (Manual Entry)
- 3. Show Live Waiting Queue (Sorted by Priority)
- 4. Admit Next Patient (Auto-Match Doctor & Bed)
- 5. Dynamic Re-Triage (Simulate Patient Condition Getting Worse)
- 6. Hospital Resource Dashboard (Beds & On-Duty Doctors)
- 7. Save Triage & Resource Audit Report to File
- 8. Future Scope & Architecture Summary
- 0. Exit System
-----------------------------------------------------------------------
-```
-
----
-
-## 🔮 Future Scope
-1. **Automated Doctor & Specialist Allocation**: Matching specialized patient classes (`CardiacPatient`, `TraumaPatient`) directly to on-duty specialists (Cardiologists, Trauma Surgeons) via an `EmergencyDoctor` class.
-2. **Hospital Ward & ICU Bed Management**: Tracking real-time occupancy of Resuscitation Bays, ICU beds, and Observation units with automated bed reservations upon admission.
-3. **Emergency Diagnostic Lab & Radiology Orders**: Automated ordering of emergency STAT tests (ECG, CT scans, X-rays, Blood Gas tests) directly from triage.
-4. **Electronic Health Record (EHR) Discharge & Billing**: Generating computerized discharge summaries and itemized bills based on clinical resources consumed.
-5. **IoT Wireless Patient Telemetry**: Connecting wireless pulse oximeter bands to stream live vitals and trigger automatic re-triage alerts without manual nurse data entry.
 
 ---
 

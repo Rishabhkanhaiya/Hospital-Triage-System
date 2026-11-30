@@ -1,13 +1,13 @@
 @echo off
-title Hospital Emergency Triage System
+title Hospital Emergency Command Center & Triage System
 cls
 echo ======================================================================
-echo       HOSPITAL EMERGENCY TRIAGE & ACUITY SYSTEM (OOPS C++)
+echo   HOSPITAL 2D COMMAND CENTER & EMERGENCY TRIAGE SYSTEM (OOPS C++17)
 echo ======================================================================
 echo.
-echo  [1] Launch Desktop GUI Application (Full Visual Interface)
-echo  [2] Launch Terminal CLI Console (Standard Menu Interface)
-echo  [3] Recompile Both Applications (GUI + Console)
+echo  [1] Launch 2D Medical Command Center (Advanced Visual GUI)
+echo  [2] Launch Interactive Terminal Console (Standard CLI)
+echo  [3] Recompile Both Applications (C++17 GUI + Console)
 echo  [0] Exit
 echo.
 echo ======================================================================
@@ -21,8 +21,8 @@ if "%choice%"=="0" exit /b
 
 :run_gui
 if not exist HospitalTriageGUI.exe (
-    echo [INFO] Compiling GUI application...
-    g++ -O2 -Wall -Wextra triage_gui.cpp -o HospitalTriageGUI.exe -mwindows -lcomctl32 -lgdi32
+    echo [INFO] Compiling 2D Command Center GUI application...
+    g++ -std=c++17 -O2 -Wall -Wextra triage_gui.cpp -o HospitalTriageGUI.exe -mwindows -lcomctl32 -lgdi32
 )
 start "" HospitalTriageGUI.exe
 exit /b
@@ -37,9 +37,9 @@ pause
 exit /b
 
 :recompile
-echo [1/2] Compiling GUI Application (HospitalTriageGUI.exe)...
-g++ -O2 -Wall -Wextra triage_gui.cpp -o HospitalTriageGUI.exe -mwindows -lcomctl32 -lgdi32
-if %ERRORLEVEL% EQU 0 (echo     [SUCCESS] GUI compiled cleanly!) else (echo     [ERROR] GUI compilation failed!)
+echo [1/2] Compiling 2D Command Center GUI (HospitalTriageGUI.exe)...
+g++ -std=c++17 -O2 -Wall -Wextra triage_gui.cpp -o HospitalTriageGUI.exe -mwindows -lcomctl32 -lgdi32
+if %ERRORLEVEL% EQU 0 (echo     [SUCCESS] 2D Command Center GUI compiled cleanly!) else (echo     [ERROR] GUI compilation failed!)
 
 echo [2/2] Compiling Console Application (simple_triage.exe)...
 g++ -Wall -Wextra simple_emergency_triage.cpp -o simple_triage.exe
