@@ -107,7 +107,8 @@ function updateHeaderStats(data) {
     document.getElementById("stat-beds-pct").textContent = `(${pct}%)`;
 
     document.getElementById("stat-docs").textContent = `${data.readyDoctors || 0}/${data.totalDoctors || 4}`;
-    document.getElementById("stat-clock").textContent = data.serverTime || new Date().toLocaleTimeString();
+    const clockEl = document.getElementById("stat-clock");
+    if (clockEl) clockEl.textContent = data.serverTime || new Date().toLocaleTimeString();
 }
 
 // ============================================================================
