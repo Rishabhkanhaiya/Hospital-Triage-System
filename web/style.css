@@ -1194,9 +1194,15 @@ body.app-layout {
 /* ========================================================================== */
 .command-grid-layout {
     display: grid;
-    grid-template-columns: 310px 1fr 390px;
+    grid-template-columns: 240px 1fr 300px;
     height: 100%;
     overflow: hidden;
+}
+
+@media (max-width: 1366px) {
+    .command-grid-layout {
+        grid-template-columns: 220px 1fr 280px;
+    }
 }
 
 .panel {
@@ -1554,19 +1560,19 @@ body.app-layout {
 
 #blueprint-2d-svg {
     width: 100%;
-    max-width: 740px;
+    max-width: 500px;
     height: auto;
     filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.08));
 }
 
 /* Right Blueprint Sidebar (3D Tower + Level Controller Stack + Legend) */
 .blueprint-tower-sidebar {
-    width: 255px;
+    width: 190px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 12px;
+    gap: 8px;
+    padding: 10px;
     background: #FFFFFF;
     border-left: 1px solid #E2E8F0;
     overflow-y: auto;
@@ -1659,8 +1665,8 @@ body.app-layout {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: 6px;
+    padding: 5px 6px;
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 6px;
@@ -1684,14 +1690,15 @@ body.app-layout {
 }
 
 .tower-level-btn .level-num {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
     color: #0284C7;
     background: #F0F9FF;
-    padding: 2px 6px;
+    padding: 2px 4px;
     border-radius: 4px;
-    min-width: 24px;
+    min-width: 20px;
     text-align: center;
+    flex-shrink: 0;
 }
 
 .tower-level-btn.active .level-num {
@@ -1707,7 +1714,7 @@ body.app-layout {
 }
 
 .tower-level-btn .level-name {
-    font-size: 10.5px;
+    font-size: 9.5px;
     font-weight: 700;
     color: #0F172A;
     white-space: nowrap;
@@ -1716,19 +1723,20 @@ body.app-layout {
 }
 
 .tower-level-btn .level-meta {
-    font-size: 8.5px;
+    font-size: 8px;
     color: #64748B;
 }
 
 .tower-level-btn .level-pill {
-    font-size: 8.5px;
+    font-size: 7.5px;
     font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 4px;
+    padding: 2px 4px;
+    border-radius: 3px;
     background: #F1F5F9;
     color: #475569;
     border: 1px solid #E2E8F0;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .tower-level-btn .level-pill.occupied {
