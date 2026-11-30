@@ -3,57 +3,81 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hospital Emergency Triage & Acuity System | 2D Medical Command Center</title>
+    <title>Hospital Emergency Triage & Acuity System | Clinical Command Center</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 </head>
-<body>
-    <!-- Top Telemetry Bar -->
-    <header class="top-nav">
-        <div class="brand">
-            <div class="pulse-indicator"></div>
-            <div>
+<body class="light-theme">
+    <!-- Top Modern Navigation Bar -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="brand-logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M2 12h20"/>
+                </svg>
+            </div>
+            <div class="brand-info">
                 <h1>HOSPITAL EMERGENCY TRIAGE & ACUITY SYSTEM</h1>
-                <p class="subtitle">2D Medical Command Center &bull; C++17 Crow REST Backend &bull; High-Throughput Clinical Telemetry</p>
+                <p class="brand-sub">Clinical Command Center &bull; High-Performance C++17 REST Engine &bull; Automated NEWS2 Acuity</p>
             </div>
         </div>
 
-        <div class="telemetry-stats">
-            <div class="stat-pill">
-                <span class="stat-label">WAITING</span>
-                <span class="stat-val text-amber" id="stat-waiting">0</span>
+        <div class="header-telemetry">
+            <div class="metric-card">
+                <span class="metric-label">WAITING QUEUE</span>
+                <div class="metric-value-row">
+                    <span class="metric-num text-amber" id="stat-waiting">0</span>
+                    <span class="metric-sub">Patients</span>
+                </div>
             </div>
-            <div class="stat-pill">
-                <span class="stat-label">BEDS OCCUPIED</span>
-                <span class="stat-val text-cyan" id="stat-beds">0/7</span>
+
+            <div class="metric-card">
+                <span class="metric-label">BAY OCCUPANCY</span>
+                <div class="metric-value-row">
+                    <span class="metric-num text-indigo" id="stat-beds">0/7</span>
+                    <span class="metric-sub" id="stat-beds-pct">0%</span>
+                </div>
             </div>
-            <div class="stat-pill">
-                <span class="stat-label">SPECIALISTS READY</span>
-                <span class="stat-val text-emerald" id="stat-docs">0/4</span>
+
+            <div class="metric-card">
+                <span class="metric-label">SPECIALISTS READY</span>
+                <div class="metric-value-row">
+                    <span class="metric-num text-emerald" id="stat-docs">4/4</span>
+                    <span class="metric-sub">On Duty</span>
+                </div>
             </div>
-            <div class="stat-pill clock-pill">
-                <span class="stat-label">ER TIME</span>
-                <span class="stat-val text-white mono" id="stat-clock">00:00:00</span>
+
+            <div class="metric-card clock-card">
+                <span class="metric-label">ER MILITARY CLOCK</span>
+                <div class="metric-value-row">
+                    <span class="live-dot-green"></span>
+                    <span class="metric-num mono" id="stat-clock">00:00:00</span>
+                </div>
             </div>
         </div>
 
         <div class="header-actions">
             <button class="btn btn-primary" onclick="openRegisterModal()">
-                <span class="icon">+</span> Register Patient
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Register Patient
             </button>
             <button class="btn btn-secondary" onclick="autoAdmitRank1()">
-                <span class="icon">🩺</span> Auto-Admit #1
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                Auto-Admit #1
             </button>
-            <button class="btn btn-danger" onclick="triggerDeterioration()">
-                <span class="icon">🚨</span> Crash Patient
+            <button class="btn btn-danger-soft" onclick="triggerDeterioration()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                Simulate Crash
             </button>
             <button class="btn btn-outline" onclick="loadDemoCases()">
-                <span class="icon">⚡</span> 5 Demo Cases
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                5 Demo Cases
             </button>
             <button class="btn btn-outline" onclick="viewAuditReport()">
-                <span class="icon">📄</span> Audit Report
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                Audit Report
             </button>
         </div>
     </header>
@@ -61,144 +85,167 @@
     <!-- Code Blue Alert Banner -->
     <div id="code-blue-banner" class="alert-banner hidden">
         <div class="alert-content">
-            <span class="alert-icon">⚠️</span>
-            <div id="alert-text"><strong>CODE BLUE ESCALATION:</strong> Patient decompensation simulated.</div>
+            <span class="alert-beacon">🚨</span>
+            <div id="alert-text"><strong>CODE BLUE ALERT:</strong> Acute patient decompensation simulated.</div>
         </div>
-        <button class="alert-close" onclick="dismissAlert()">✕</button>
+        <button class="alert-close" onclick="dismissAlert()">&times;</button>
     </div>
 
     <!-- Main Command Center Grid -->
-    <main class="dashboard-grid">
+    <main class="dashboard-layout">
         <!-- Column 1: Live Priority Triage Queue -->
-        <section class="panel queue-panel">
+        <section class="panel queue-section">
             <div class="panel-header">
                 <div>
                     <h2>LIVE TRIAGE QUEUE</h2>
-                    <span class="panel-badge" id="queue-count">0 Enqueued</span>
+                    <p class="panel-subtitle">Sorted by ESI Tier &bull; NEWS2 Score &bull; FIFO</p>
                 </div>
-                <div class="sort-tag">ESI Tier &rarr; NEWS2 &rarr; FIFO</div>
+                <span class="badge-count" id="queue-count">0 Enqueued</span>
             </div>
 
-            <div class="queue-list" id="queue-container">
-                <!-- Patient cards dynamically populated here -->
-                <div class="empty-state">Loading triage queue from C++ backend...</div>
+            <div class="queue-scroll" id="queue-container">
+                <div class="empty-state">Connecting to C++17 REST backend...</div>
             </div>
         </section>
 
         <!-- Column 2: 2D Interactive Hospital ER Blueprint -->
-        <section class="panel floor-panel">
+        <section class="panel floor-section">
             <div class="panel-header">
                 <div>
                     <h2>2D EMERGENCY DEPARTMENT FLOOR PLAN</h2>
-                    <span class="panel-tag">Interactive Hit-Testing & Bay Allocation</span>
+                    <p class="panel-subtitle">Interactive Bay Hit-Testing &bull; Click to Admit / Inspect</p>
                 </div>
-                <div class="legend">
-                    <span class="legend-item"><span class="dot dot-red"></span> Trauma</span>
-                    <span class="legend-item"><span class="dot dot-amber"></span> ICU</span>
-                    <span class="legend-item"><span class="dot dot-cyan"></span> Obs</span>
-                    <span class="legend-item"><span class="dot dot-emerald"></span> Vacant</span>
+                <div class="floor-legend">
+                    <span class="legend-chip"><span class="legend-dot dot-trauma"></span> Trauma Suite</span>
+                    <span class="legend-chip"><span class="legend-dot dot-icu"></span> Cardiac ICU</span>
+                    <span class="legend-chip"><span class="legend-dot dot-obs"></span> Observation</span>
+                    <span class="legend-chip"><span class="legend-dot dot-vacant"></span> Vacant Bay</span>
                 </div>
             </div>
 
-            <div class="floor-map-canvas-container">
-                <!-- Zone A: Resuscitation & Trauma -->
-                <div class="zone-box zone-trauma" id="zone-trauma">
-                    <div class="zone-title">ZONE A: RESUSCITATION & TRAUMA SUITE</div>
-                    <div class="bays-grid">
+            <div class="floor-scroll">
+                <!-- Zone A: Resuscitation & Trauma Suite -->
+                <div class="ward-block ward-trauma" id="zone-trauma">
+                    <div class="ward-header">
+                        <div class="ward-title-group">
+                            <span class="ward-tag tag-trauma">ZONE A</span>
+                            <span class="ward-name">RESUSCITATION & TRAUMA SUITE</span>
+                        </div>
+                        <span class="ward-meta">Equipped with STAT Defibrillators & Rapid Infusers</span>
+                    </div>
+                    <div class="bays-row">
                         <div class="bay-card vacant" id="bay-TRAUMA-1" onclick="handleBayClick('TRAUMA-1')">
-                            <div class="bay-head">
-                                <span class="bay-code">TRAUMA-1</span>
-                                <span class="bay-status-badge">VACANT</span>
+                            <div class="bay-top">
+                                <span class="bay-id">TRAUMA-1</span>
+                                <span class="bay-pill pill-vacant">VACANT</span>
                             </div>
-                            <div class="bay-body">
-                                <div class="bay-patient-name">Ready for Admission</div>
-                                <div class="bay-meta">Click to admit selected</div>
+                            <div class="bay-center">
+                                <div class="bay-title">Ready for Admission</div>
+                                <div class="bay-desc">Click to admit selected patient</div>
                             </div>
                         </div>
 
                         <div class="bay-card vacant" id="bay-TRAUMA-2" onclick="handleBayClick('TRAUMA-2')">
-                            <div class="bay-head">
-                                <span class="bay-code">TRAUMA-2</span>
-                                <span class="bay-status-badge">VACANT</span>
+                            <div class="bay-top">
+                                <span class="bay-id">TRAUMA-2</span>
+                                <span class="bay-pill pill-vacant">VACANT</span>
                             </div>
-                            <div class="bay-body">
-                                <div class="bay-patient-name">Ready for Admission</div>
-                                <div class="bay-meta">Click to admit selected</div>
+                            <div class="bay-center">
+                                <div class="bay-title">Ready for Admission</div>
+                                <div class="bay-desc">Click to admit selected patient</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Zone B: Critical Cardiac ICU -->
-                <div class="zone-box zone-icu" id="zone-icu">
-                    <div class="zone-title">ZONE B: CRITICAL CARDIAC ICU</div>
-                    <div class="bays-grid">
+                <div class="ward-block ward-icu" id="zone-icu">
+                    <div class="ward-header">
+                        <div class="ward-title-group">
+                            <span class="ward-tag tag-icu">ZONE B</span>
+                            <span class="ward-name">CRITICAL CARDIAC INTENSIVE CARE UNIT (ICU)</span>
+                        </div>
+                        <span class="ward-meta">Continuous 12-Lead Telemetry & Invasive Hemodynamics</span>
+                    </div>
+                    <div class="bays-row">
                         <div class="bay-card vacant" id="bay-ICU-1" onclick="handleBayClick('ICU-1')">
-                            <div class="bay-head">
-                                <span class="bay-code">ICU-1</span>
-                                <span class="bay-status-badge">VACANT</span>
+                            <div class="bay-top">
+                                <span class="bay-id">ICU-1</span>
+                                <span class="bay-pill pill-vacant">VACANT</span>
                             </div>
-                            <div class="bay-body">
-                                <div class="bay-patient-name">Ready for Admission</div>
-                                <div class="bay-meta">Click to admit selected</div>
+                            <div class="bay-center">
+                                <div class="bay-title">Ready for Admission</div>
+                                <div class="bay-desc">Click to admit selected patient</div>
                             </div>
                         </div>
 
                         <div class="bay-card vacant" id="bay-ICU-2" onclick="handleBayClick('ICU-2')">
-                            <div class="bay-head">
-                                <span class="bay-code">ICU-2</span>
-                                <span class="bay-status-badge">VACANT</span>
+                            <div class="bay-top">
+                                <span class="bay-id">ICU-2</span>
+                                <span class="bay-pill pill-vacant">VACANT</span>
                             </div>
-                            <div class="bay-body">
-                                <div class="bay-patient-name">Ready for Admission</div>
-                                <div class="bay-meta">Click to admit selected</div>
+                            <div class="bay-center">
+                                <div class="bay-title">Ready for Admission</div>
+                                <div class="bay-desc">Click to admit selected patient</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Zone C: Step-Down & Observation -->
-                <div class="zone-box zone-obs" id="zone-obs">
-                    <div class="zone-title">ZONE C: OBSERVATION & STEP-DOWN WARDS</div>
-                    <div class="bays-grid three-col">
+                <!-- Zone C: Step-Down & Observation Wards -->
+                <div class="ward-block ward-obs" id="zone-obs">
+                    <div class="ward-header">
+                        <div class="ward-title-group">
+                            <span class="ward-tag tag-obs">ZONE C</span>
+                            <span class="ward-name">OBSERVATION & STEP-DOWN WARDS</span>
+                        </div>
+                        <span class="ward-meta">Post-Triage Clinical Monitoring & Diagnostics</span>
+                    </div>
+                    <div class="bays-row three-col">
                         <div class="bay-card vacant" id="bay-OBS-1" onclick="handleBayClick('OBS-1')">
-                            <div class="bay-head">
-                                <span class="bay-code">OBS-1</span>
-                                <span class="bay-status-badge">VACANT</span>
+                            <div class="bay-top">
+                                <span class="bay-id">OBS-1</span>
+                                <span class="bay-pill pill-vacant">VACANT</span>
                             </div>
-                            <div class="bay-body">
-                                <div class="bay-patient-name">Ready for Admission</div>
-                                <div class="bay-meta">Click to admit</div>
+                            <div class="bay-center">
+                                <div class="bay-title">Ready for Admission</div>
+                                <div class="bay-desc">Click to admit</div>
                             </div>
                         </div>
 
                         <div class="bay-card vacant" id="bay-OBS-2" onclick="handleBayClick('OBS-2')">
-                            <div class="bay-head">
-                                <span class="bay-code">OBS-2</span>
-                                <span class="bay-status-badge">VACANT</span>
+                            <div class="bay-top">
+                                <span class="bay-id">OBS-2</span>
+                                <span class="bay-pill pill-vacant">VACANT</span>
                             </div>
-                            <div class="bay-body">
-                                <div class="bay-patient-name">Ready for Admission</div>
-                                <div class="bay-meta">Click to admit</div>
+                            <div class="bay-center">
+                                <div class="bay-title">Ready for Admission</div>
+                                <div class="bay-desc">Click to admit</div>
                             </div>
                         </div>
 
                         <div class="bay-card vacant" id="bay-OBS-3" onclick="handleBayClick('OBS-3')">
-                            <div class="bay-head">
-                                <span class="bay-code">OBS-3</span>
-                                <span class="bay-status-badge">VACANT</span>
+                            <div class="bay-top">
+                                <span class="bay-id">OBS-3</span>
+                                <span class="bay-pill pill-vacant">VACANT</span>
                             </div>
-                            <div class="bay-body">
-                                <div class="bay-patient-name">Ready for Admission</div>
-                                <div class="bay-meta">Click to admit</div>
+                            <div class="bay-center">
+                                <div class="bay-title">Ready for Admission</div>
+                                <div class="bay-desc">Click to admit</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Zone D: Specialists' Station -->
-                <div class="zone-box zone-doctors">
-                    <div class="zone-title">ZONE D: ON-DUTY SPECIALIST STATIONS</div>
+                <div class="ward-block ward-doctors">
+                    <div class="ward-header">
+                        <div class="ward-title-group">
+                            <span class="ward-tag tag-doctors">ZONE D</span>
+                            <span class="ward-name">ON-DUTY SPECIALIST PHYSICIAN STATIONS</span>
+                        </div>
+                        <span class="ward-meta">Automated Specialist Pairing based on Patient Subclass</span>
+                    </div>
                     <div class="doctors-grid" id="doctors-container">
                         <!-- Populated dynamically -->
                     </div>
@@ -206,91 +253,154 @@
             </div>
         </section>
 
-        <!-- Column 3: Live PQRST ECG Waveform & Telemetry Inspector -->
-        <section class="panel telemetry-panel">
+        <!-- Column 3: Rich Patient Clinical Dossier & STAT Labs Hub (No ECG) -->
+        <section class="panel dossier-section">
             <div class="panel-header">
                 <div>
-                    <h2>CARDIAC TELEMETRY</h2>
-                    <span class="live-pill"><span class="live-dot"></span> LIVE 60 FPS</span>
+                    <h2>PATIENT CLINICAL DOSSIER</h2>
+                    <p class="panel-subtitle">Physiological Vitals &bull; STAT Labs &bull; Invoicing</p>
                 </div>
-                <div class="ecg-bpm" id="ecg-bpm-label">HR: -- BPM</div>
+                <span class="dossier-status-pill" id="dossier-status-pill">SELECT A PATIENT</span>
             </div>
 
-            <!-- Real-time HTML5 ECG Canvas -->
-            <div class="canvas-wrapper">
-                <canvas id="ecgCanvas" width="380" height="150"></canvas>
-                <div class="lead-label">Lead II &bull; 25mm/s &bull; 10mm/mV</div>
-            </div>
-
-            <!-- Patient Inspector Details -->
-            <div class="inspector-card" id="inspector-card">
-                <div class="inspector-header">
-                    <div class="inspector-badge" id="insp-acuity">NO SELECTION</div>
-                    <div class="inspector-id" id="insp-id">ID: --</div>
-                </div>
-
-                <h3 class="insp-name" id="insp-name">Select a patient or bay</h3>
-                <p class="insp-sub" id="insp-sub">Click any queue card or occupied bay to view clinical details.</p>
-
-                <!-- Vitals Grid -->
-                <div class="vitals-grid">
-                    <div class="vital-box">
-                        <span class="v-label">HEART RATE</span>
-                        <span class="v-val" id="v-hr">--</span>
-                        <span class="v-unit">BPM</span>
-                    </div>
-                    <div class="vital-box">
-                        <span class="v-label">BLOOD PRESSURE</span>
-                        <span class="v-val" id="v-bp">--/--</span>
-                        <span class="v-unit">mmHg</span>
-                    </div>
-                    <div class="vital-box">
-                        <span class="v-label">SpO2 SAT</span>
-                        <span class="v-val" id="v-spo2">--%</span>
-                        <span class="v-unit">Oxygen</span>
-                    </div>
-                    <div class="vital-box">
-                        <span class="v-label">RESP RATE</span>
-                        <span class="v-val" id="v-rr">--</span>
-                        <span class="v-unit">breaths/min</span>
-                    </div>
-                    <div class="vital-box">
-                        <span class="v-label">TEMPERATURE</span>
-                        <span class="v-val" id="v-temp">--</span>
-                        <span class="v-unit">&deg;C</span>
-                    </div>
-                    <div class="vital-box highlight">
-                        <span class="v-label">NEWS2 SCORE</span>
-                        <span class="v-val text-amber" id="v-news2">--</span>
-                        <span class="v-unit">Severity 0-20</span>
+            <div class="dossier-scroll" id="dossier-content">
+                <!-- Patient Identity Header -->
+                <div class="dossier-patient-hero">
+                    <div class="hero-avatar" id="hero-avatar">--</div>
+                    <div class="hero-details">
+                        <div class="hero-top-row">
+                            <span class="patient-id-badge" id="hero-id">ID: --</span>
+                            <span class="patient-cat-badge" id="hero-cat">General</span>
+                        </div>
+                        <h3 class="hero-name" id="hero-name">Select a Patient or Bay</h3>
+                        <p class="hero-complaint" id="hero-complaint">Click any patient card in the triage queue or an occupied bed to view their clinical chart.</p>
                     </div>
                 </div>
 
-                <!-- Special Clinical Attributes -->
-                <div class="clinical-special-box" id="clinical-special-box">
-                    <div class="spec-row" id="spec-row-1"><strong>Category:</strong> <span id="insp-cat">--</span></div>
-                    <div class="spec-row" id="spec-row-2"><strong>Complaint:</strong> <span id="insp-complaint">--</span></div>
-                    <div class="spec-row" id="spec-row-3"><strong>Assigned Bay:</strong> <span id="insp-bay">--</span></div>
-                    <div class="spec-row" id="spec-row-4"><strong>Attending Doctor:</strong> <span id="insp-doc">--</span></div>
+                <!-- Acuity & NEWS2 Assessment Meter -->
+                <div class="dossier-card acuity-card">
+                    <div class="card-section-title">
+                        <span>CLINICAL ACUITY & SEVERITY ASSESSMENT</span>
+                        <span class="acuity-tier-label" id="dossier-esi-label">ESI TIER: --</span>
+                    </div>
+                    
+                    <div class="news2-meter-box">
+                        <div class="meter-info-row">
+                            <span class="meter-title">NEWS2 Score (National Early Warning Score)</span>
+                            <span class="meter-score mono" id="dossier-news2-score">0 / 20</span>
+                        </div>
+                        <div class="meter-bar-track">
+                            <div class="meter-bar-fill" id="news2-meter-fill" style="width: 0%;"></div>
+                        </div>
+                        <div class="meter-legend-row">
+                            <span class="legend-level text-emerald">Low (0-4)</span>
+                            <span class="legend-level text-amber">Medium (5-6)</span>
+                            <span class="legend-level text-rose">High Risk (&ge;7)</span>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Diagnostic Lab Orders & Billing -->
-                <div class="orders-section">
-                    <div class="orders-title">
-                        <span>ORDERED STAT LABS</span>
-                        <span class="bill-total" id="insp-bill">$0.00</span>
-                    </div>
-                    <div class="labs-list" id="insp-labs-list">
-                        <div class="no-labs">No diagnostics ordered yet.</div>
+                <!-- Vital Signs Grid -->
+                <div class="dossier-card">
+                    <div class="card-section-title">PHYSIOLOGICAL VITAL SIGNS (C++ DEFENSIVE ENCAPSULATION)</div>
+                    <div class="vitals-modern-grid">
+                        <div class="vital-tile" id="tile-hr">
+                            <div class="tile-label">HEART RATE</div>
+                            <div class="tile-val"><span id="v-hr" class="mono">--</span> <small>BPM</small></div>
+                            <div class="tile-status" id="v-hr-status">Ref: 60-100</div>
+                        </div>
+
+                        <div class="vital-tile" id="tile-bp">
+                            <div class="tile-label">BLOOD PRESSURE</div>
+                            <div class="tile-val"><span id="v-bp" class="mono">--/--</span> <small>mmHg</small></div>
+                            <div class="tile-status" id="v-bp-status">Ref: 120/80</div>
+                        </div>
+
+                        <div class="vital-tile" id="tile-spo2">
+                            <div class="tile-label">SpO2 SATURATION</div>
+                            <div class="tile-val"><span id="v-spo2" class="mono">--%</span> <small>O2</small></div>
+                            <div class="tile-status" id="v-spo2-status">Ref: 95-100%</div>
+                        </div>
+
+                        <div class="vital-tile" id="tile-rr">
+                            <div class="tile-label">RESPIRATORY RATE</div>
+                            <div class="tile-val"><span id="v-rr" class="mono">--</span> <small>bpm</small></div>
+                            <div class="tile-status" id="v-rr-status">Ref: 12-20</div>
+                        </div>
+
+                        <div class="vital-tile" id="tile-temp">
+                            <div class="tile-label">TEMPERATURE</div>
+                            <div class="tile-val"><span id="v-temp" class="mono">--</span> <small>&deg;C</small></div>
+                            <div class="tile-status" id="v-temp-status">Ref: 36.5-37.5</div>
+                        </div>
+
+                        <div class="vital-tile highlight-tile" id="tile-wait">
+                            <div class="tile-label">WAIT DURATION</div>
+                            <div class="tile-val"><span id="v-wait" class="mono">--</span> <small>mins</small></div>
+                            <div class="tile-status">Elapsed in ER</div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Action Buttons on Inspector -->
-                <div class="inspector-actions" id="inspector-actions">
-                    <button class="btn btn-sm btn-warning" id="btn-retriage-selected" onclick="openRetriageModalForSelected()" disabled>
+                <!-- Specialized Subclass Properties -->
+                <div class="dossier-card special-card" id="special-subclass-card">
+                    <div class="card-section-title">SPECIALTY CLINICAL INDICATORS (HIERARCHICAL OOP)</div>
+                    <div class="special-properties-grid" id="special-properties-list">
+                        <div class="special-item">
+                            <span class="special-key">Preferred Ward:</span>
+                            <span class="special-val" id="spec-ward">--</span>
+                        </div>
+                        <div class="special-item">
+                            <span class="special-key">Current Location:</span>
+                            <span class="special-val" id="spec-bay">Waiting Queue</span>
+                        </div>
+                        <div class="special-item">
+                            <span class="special-key">Attending Physician:</span>
+                            <span class="special-val" id="spec-doctor">Unassigned</span>
+                        </div>
+                        <div class="special-item" id="spec-extra-row">
+                            <span class="special-key" id="spec-extra-key">Specialty Flags:</span>
+                            <span class="special-val" id="spec-extra-val">None</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STAT Diagnostic Labs & Running Bill -->
+                <div class="dossier-card labs-card">
+                    <div class="card-section-title">
+                        <span>ORDER STAT DIAGNOSTIC LABS</span>
+                        <span class="running-total" id="dossier-total-bill">Total: $0.00</span>
+                    </div>
+
+                    <div class="quick-labs-grid">
+                        <button class="btn-lab" onclick="orderLabFromDossier('12-Lead Electrocardiogram (ECG)', 150)">
+                            + 12-Lead ECG ($150)
+                        </button>
+                        <button class="btn-lab" onclick="orderLabFromDossier('Troponin-I High Sensitivity Panel', 220)">
+                            + Troponin-I Panel ($220)
+                        </button>
+                        <button class="btn-lab" onclick="orderLabFromDossier('Emergency Whole-Body Trauma CT', 850)">
+                            + Trauma CT Scan ($850)
+                        </button>
+                        <button class="btn-lab" onclick="orderLabFromDossier('Arterial Blood Gas (ABG) & Lactate', 180)">
+                            + ABG & Lactate ($180)
+                        </button>
+                    </div>
+
+                    <div class="ordered-labs-container">
+                        <div class="ordered-labs-header">Ordered Diagnostics for Active Patient:</div>
+                        <div class="ordered-labs-list" id="dossier-labs-list">
+                            <div class="no-labs-msg">No STAT tests ordered yet. Click above to order.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dossier Action Toolbar -->
+                <div class="dossier-actions-bar">
+                    <button class="btn btn-warning" id="btn-retriage-dossier" onclick="openRetriageModalForSelected()" disabled>
                         🚨 Inject Crash Vitals
                     </button>
-                    <button class="btn btn-sm btn-primary" id="btn-admit-selected" onclick="admitSelectedPatient()" disabled>
+                    <button class="btn btn-primary" id="btn-admit-dossier" onclick="admitSelectedPatient()" disabled>
                         🛏️ Admit to Recommended Bay
                     </button>
                 </div>
@@ -302,8 +412,11 @@
     <div class="modal-backdrop" id="register-modal">
         <div class="modal-box">
             <div class="modal-header">
-                <h3>REGISTER NEW EMERGENCY PATIENT</h3>
-                <button class="modal-close" onclick="closeModal('register-modal')">&times;</button>
+                <div>
+                    <h3>REGISTER NEW EMERGENCY PATIENT</h3>
+                    <p class="modal-subtitle">Defensive Vitals Validation &bull; Polymorphic Subclass Intake</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('register-modal')">&times;</button>
             </div>
             <form id="register-form" onsubmit="handleRegisterSubmit(event)">
                 <div class="form-row">
@@ -337,7 +450,7 @@
                     </div>
                     <div class="form-group flex-2">
                         <label>Chief Complaint / Symptoms</label>
-                        <input type="text" id="reg-complaint" required placeholder="e.g. Severe chest pain, dyspnea">
+                        <input type="text" id="reg-complaint" required placeholder="e.g. Severe chest pain radiating to left arm">
                     </div>
                 </div>
 
@@ -345,13 +458,14 @@
                 <div class="dynamic-box" id="dynamic-fields-cardiac" style="display: none;">
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Troponin-I Level (ng/mL)</label>
+                            <label>Troponin-I Level (ng/mL) [Ref: &lt;0.04]</label>
                             <input type="number" step="0.01" id="reg-troponin" value="0.02" min="0">
                         </div>
                         <div class="form-group flex-center">
-                            <label class="checkbox-label">
+                            <label class="checkbox-container">
                                 <input type="checkbox" id="reg-st-elevation">
-                                <span>ST-Elevation on ECG (STEMI Alert)</span>
+                                <span class="checkmark"></span>
+                                <span class="checkbox-text">ST-Elevation on ECG (STEMI Alert)</span>
                             </label>
                         </div>
                     </div>
@@ -364,9 +478,10 @@
                             <input type="number" id="reg-gcs" value="15" min="3" max="15">
                         </div>
                         <div class="form-group flex-center">
-                            <label class="checkbox-label">
+                            <label class="checkbox-container">
                                 <input type="checkbox" id="reg-hemorrhage">
-                                <span>Active Arterial Hemorrhage</span>
+                                <span class="checkmark"></span>
+                                <span class="checkbox-text">Active Arterial Hemorrhage</span>
                             </label>
                         </div>
                     </div>
@@ -386,7 +501,7 @@
                 </div>
 
                 <!-- Vitals Entry -->
-                <div class="vitals-input-heading">CLINICAL VITAL SIGNS (Defensive Encapsulation)</div>
+                <div class="vitals-input-heading">CLINICAL VITAL SIGNS (DEFENSIVE VALIDATION)</div>
                 <div class="vitals-input-grid">
                     <div class="form-group">
                         <label>Heart Rate (BPM)</label>
@@ -409,7 +524,7 @@
                         <input type="number" id="reg-rr" value="16" min="4" max="60" required>
                     </div>
                     <div class="form-group">
-                        <label>Temp (&deg;C)</label>
+                        <label>Temperature (&deg;C)</label>
                         <input type="number" step="0.1" id="reg-temp" value="37.0" min="30" max="44" required>
                     </div>
                 </div>
@@ -426,8 +541,11 @@
     <div class="modal-backdrop" id="retriage-modal">
         <div class="modal-box">
             <div class="modal-header">
-                <h3>🚨 DYNAMIC RE-TRIAGE & CRASH INJECTION</h3>
-                <button class="modal-close" onclick="closeModal('retriage-modal')">&times;</button>
+                <div>
+                    <h3>🚨 DYNAMIC RE-TRIAGE & CRASH INJECTION</h3>
+                    <p class="modal-subtitle">Inject Decompensating Physiological Parameters</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('retriage-modal')">&times;</button>
             </div>
             <form id="retriage-form" onsubmit="handleRetriageSubmit(event)">
                 <input type="hidden" id="retriage-id">
@@ -436,9 +554,18 @@
                 </div>
 
                 <div class="quick-crash-presets">
-                    <button type="button" class="btn btn-sm btn-danger" onclick="applyCrashPreset('cardiac')">💥 Massive STEMI (HR:148, BP:70/45, SpO2:84%)</button>
-                    <button type="button" class="btn btn-sm btn-danger" onclick="applyCrashPreset('septic')">🦠 Septic Shock (HR:136, BP:78/40, Temp:40.2C)</button>
-                    <button type="button" class="btn btn-sm btn-danger" onclick="applyCrashPreset('hypoxia')">🫁 Acute Hypoxia (SpO2:78%, RR:38)</button>
+                    <div class="presets-label">QUICK DECOMPENSATION PRESETS:</div>
+                    <div class="preset-buttons-row">
+                        <button type="button" class="btn btn-sm btn-danger-soft" onclick="applyCrashPreset('cardiac')">
+                            💥 Massive STEMI (HR:148, BP:70/45, SpO2:84%)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger-soft" onclick="applyCrashPreset('septic')">
+                            🦠 Septic Shock (HR:136, BP:78/40, Temp:40.2&deg;C)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-danger-soft" onclick="applyCrashPreset('hypoxia')">
+                            🫁 Acute Hypoxia (SpO2:78%, RR:38)
+                        </button>
+                    </div>
                 </div>
 
                 <div class="vitals-input-grid">
@@ -463,7 +590,7 @@
                         <input type="number" id="retriage-rr" min="4" max="60" required>
                     </div>
                     <div class="form-group">
-                        <label>Temp (&deg;C)</label>
+                        <label>Temperature (&deg;C)</label>
                         <input type="number" step="0.1" id="retriage-temp" min="30" max="44" required>
                     </div>
                 </div>
@@ -480,8 +607,11 @@
     <div class="modal-backdrop" id="bay-modal">
         <div class="modal-box">
             <div class="modal-header">
-                <h3 id="bay-modal-title">CLINICAL BAY ACTIONS</h3>
-                <button class="modal-close" onclick="closeModal('bay-modal')">&times;</button>
+                <div>
+                    <h3 id="bay-modal-title">CLINICAL BAY ACTIONS</h3>
+                    <p class="modal-subtitle">Direct Bed Management & Diagnostics</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('bay-modal')">&times;</button>
             </div>
             <div class="bay-modal-body">
                 <div class="bay-details-summary" id="bay-modal-summary">
@@ -509,7 +639,7 @@
                 <div class="modal-footer bay-modal-footer">
                     <button type="button" class="btn btn-outline" onclick="closeModal('bay-modal')">Close</button>
                     <button type="button" class="btn btn-danger" onclick="dischargeActiveBay()">
-                        🏁 Discharge Patient & Generate Bill
+                        🏁 Discharge Patient & Generate Invoice
                     </button>
                 </div>
             </div>
@@ -520,8 +650,11 @@
     <div class="modal-backdrop" id="audit-modal">
         <div class="modal-box modal-wide">
             <div class="modal-header">
-                <h3>CLINICAL AUDIT & OCCUPANCY REPORT</h3>
-                <button class="modal-close" onclick="closeModal('audit-modal')">&times;</button>
+                <div>
+                    <h3>CLINICAL AUDIT & OCCUPANCY REPORT</h3>
+                    <p class="modal-subtitle">Computerized ER Log Serialized by C++ HospitalSystem</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('audit-modal')">&times;</button>
             </div>
             <pre class="audit-viewer" id="audit-text">Loading audit report...</pre>
             <div class="modal-footer">

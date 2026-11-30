@@ -1,6 +1,6 @@
 // ============================================================================
 // Hospital Emergency Triage & Acuity System - Client Web Controller
-// Connects to Pure C++17 Crow REST API on http://localhost:8080
+// Light SaaS Clinical Theme &bull; C++17 Crow REST Backend
 // ============================================================================
 
 const API_BASE = "";
@@ -19,7 +19,6 @@ let state = {
 // 1. LIFECYCLE & POLLING
 // ============================================================================
 document.addEventListener("DOMContentLoaded", () => {
-    initECGMonitor();
     fetchSystemTelemetry();
     setInterval(fetchSystemTelemetry, 1500); // Poll backend every 1.5s
 });
@@ -38,18 +37,21 @@ async function fetchSystemTelemetry() {
         renderBeds(bedsRes.beds || []);
         renderDoctors(docsRes.doctors || []);
 
-        // Refresh selected patient reference if present
-        if (state.selectedPatient) {
+        // Default select Rank #1 if no selection yet
+        if (!state.selectedPatient && queueRes.queue && queueRes.queue.length > 0) {
+            selectPatient(queueRes.queue[0].id);
+        } else if (state.selectedPatient) {
+            // Keep fresh reference of selected patient
             const freshInQueue = (queueRes.queue || []).find(p => p.id === state.selectedPatient.id);
             if (freshInQueue) {
                 state.selectedPatient = freshInQueue;
-                renderInspector(state.selectedPatient);
+                renderDossier(state.selectedPatient);
             } else {
                 // Check if in bed
                 for (const b of (bedsRes.beds || [])) {
                     if (b.patient && b.patient.id === state.selectedPatient.id) {
                         state.selectedPatient = b.patient;
-                        renderInspector(state.selectedPatient);
+                        renderDossier(state.selectedPatient);
                         break;
                     }
                 }
@@ -66,7 +68,13 @@ async function fetchSystemTelemetry() {
 function updateHeaderStats(data) {
     if (!data) return;
     document.getElementById("stat-waiting").textContent = data.totalWaiting || 0;
-    document.getElementById("stat-beds").textContent = `${data.occupiedBeds || 0}/${data.totalBeds || 7}`;
+    
+    const occ = data.occupiedBeds || 0;
+    const tot = data.totalBeds || 7;
+    document.getElementById("stat-beds").textContent = `${occ}/${tot}`;
+    const pct = Math.round((occ / tot) * 100);
+    document.getElementById("stat-beds-pct").textContent = `${pct}% Occupied`;
+
     document.getElementById("stat-docs").textContent = `${data.readyDoctors || 0}/${data.totalDoctors || 4}`;
     document.getElementById("stat-clock").textContent = data.serverTime || new Date().toLocaleTimeString();
 }
@@ -83,7 +91,9 @@ function renderQueue(queue) {
         container.innerHTML = `
             <div class="empty-state">
                 <p>Waiting queue is currently empty.</p>
-                <p style="margin-top:6px;"><button class="btn btn-sm btn-outline" onclick="loadDemoCases()">Load 5 Demo Cases</button></p>
+                <p style="margin-top:8px;">
+                    <button class="btn btn-sm btn-outline" onclick="loadDemoCases()">Load 5 Demo Cases</button>
+                </p>
             </div>`;
         return;
     }
@@ -91,23 +101,26 @@ function renderQueue(queue) {
     container.innerHTML = queue.map(p => {
         const isSelected = state.selectedPatient && state.selectedPatient.id === p.id;
         const tierClass = `tier-${p.esiTier}`;
-        const isAlertVitals = p.vitals.spo2 <= 92 || p.vitals.heartRate >= 120;
+        const isAlertVitals = p.vitals.spo2 <= 92 || p.vitals.heartRate >= 120 || p.vitals.systolicBP <= 90;
 
         return `
             <div class="queue-card ${tierClass} ${isSelected ? 'selected' : ''}" onclick="selectPatient(${p.id})">
-                <div class="card-top">
-                    <span class="rank-badge">RANK #${p.rank}</span>
-                    <span class="tier-badge ${tierClass}">${getAcuityTitle(p.esiTier)}</span>
+                <div class="card-top-row">
+                    <span class="rank-pill">RANK #${p.rank}</span>
+                    <span class="acuity-pill ${tierClass}">${getAcuityTitle(p.esiTier)}</span>
                 </div>
-                <div class="patient-title">#${p.id} ${escapeHtml(p.name)} (${p.age}y/${p.gender[0]})</div>
-                <div class="patient-complaint">${escapeHtml(p.chiefComplaint)}</div>
-                <div class="card-vitals-row">
-                    <span class="v-chip ${isAlertVitals ? 'alert' : ''}">HR: ${p.vitals.heartRate}</span>
-                    <span class="v-chip">BP: ${p.vitals.systolicBP}/${p.vitals.diastolicBP}</span>
-                    <span class="v-chip ${p.vitals.spo2 <= 92 ? 'alert' : ''}">SpO2: ${p.vitals.spo2}%</span>
-                    <span class="v-chip">NEWS2: ${p.news2}</span>
+                <div class="card-patient-info">
+                    <span class="patient-name-text">#${p.id} ${escapeHtml(p.name)}</span>
+                    <span class="patient-meta-text">(${p.age}y / ${p.gender[0]})</span>
                 </div>
-                <div class="card-footer">
+                <div class="card-complaint">${escapeHtml(p.chiefComplaint)}</div>
+                <div class="card-vitals-chips">
+                    <span class="chip ${p.vitals.heartRate >= 110 ? 'alert' : ''}">HR: ${p.vitals.heartRate}</span>
+                    <span class="chip ${p.vitals.systolicBP <= 90 ? 'alert' : ''}">BP: ${p.vitals.systolicBP}/${p.vitals.diastolicBP}</span>
+                    <span class="chip ${p.vitals.spo2 <= 92 ? 'alert' : ''}">SpO2: ${p.vitals.spo2}%</span>
+                    <span class="chip ${p.news2 >= 5 ? 'alert' : ''}">NEWS2: ${p.news2}</span>
+                </div>
+                <div class="card-footer-row">
                     <span>${escapeHtml(p.category)} &bull; ${escapeHtml(p.preferredWard)}</span>
                     <span>Wait: ${p.waitTimeMinutes}m</span>
                 </div>
@@ -128,26 +141,28 @@ function renderBeds(beds) {
         if (b.isOccupied && b.patient) {
             el.className = "bay-card occupied";
             el.innerHTML = `
-                <div class="bay-head">
-                    <span class="bay-code">${b.bedId}</span>
-                    <span class="bay-status-badge">OCCUPIED</span>
+                <div class="bay-top">
+                    <span class="bay-id">${b.bedId}</span>
+                    <span class="bay-pill pill-occupied">OCCUPIED</span>
                 </div>
-                <div class="bay-body">
-                    <div class="bay-patient-name">#${b.patient.id} ${escapeHtml(b.patient.name)}</div>
-                    <div class="bay-meta">Attending: ${escapeHtml(b.assignedDoctor)}</div>
-                    <div class="bay-meta text-emerald">Bill: $${b.patient.billAmount.toFixed(2)}</div>
+                <div class="bay-center">
+                    <div class="bay-title">#${b.patient.id} ${escapeHtml(b.patient.name)}</div>
+                    <div class="bay-desc">Attending: <strong>${escapeHtml(b.assignedDoctor)}</strong></div>
+                    <div class="bay-desc text-emerald" style="font-weight:700; margin-top:2px;">
+                        Bill: $${b.patient.billAmount.toFixed(2)}
+                    </div>
                 </div>
             `;
         } else {
             el.className = "bay-card vacant";
             el.innerHTML = `
-                <div class="bay-head">
-                    <span class="bay-code">${b.bedId}</span>
-                    <span class="bay-status-badge">VACANT</span>
+                <div class="bay-top">
+                    <span class="bay-id">${b.bedId}</span>
+                    <span class="bay-pill pill-vacant">VACANT</span>
                 </div>
-                <div class="bay-body">
-                    <div class="bay-patient-name">Ready for Admission</div>
-                    <div class="bay-meta">${b.bayType} Bay &bull; Click to admit</div>
+                <div class="bay-center">
+                    <div class="bay-title">Ready for Admission</div>
+                    <div class="bay-desc">${b.bayType} Bay &bull; Click to admit selected</div>
                 </div>
             `;
         }
@@ -160,10 +175,10 @@ function renderDoctors(docs) {
     if (!container) return;
 
     container.innerHTML = docs.map(d => `
-        <div class="doc-chip">
-            <div class="doc-name">${escapeHtml(d.name)}</div>
-            <div class="doc-spec">${escapeHtml(d.specialization)}</div>
-            <div class="doc-status ${d.isAvailable ? 'ready' : 'busy'}">
+        <div class="doctor-pill-card">
+            <div class="doc-name-label">${escapeHtml(d.name)}</div>
+            <div class="doc-spec-label">${escapeHtml(d.specialization)}</div>
+            <div class="doc-status-tag ${d.isAvailable ? 'ready' : 'busy'}">
                 ${d.isAvailable ? '● READY FOR ADMISSION' : '● ASSIGNED TO ' + d.assignedBay}
             </div>
         </div>
@@ -171,16 +186,24 @@ function renderDoctors(docs) {
 }
 
 // ============================================================================
-// 5. SELECTION & INSPECTOR
+// 5. SELECTION & RICH PATIENT CLINICAL DOSSIER (Replaces ECG)
 // ============================================================================
 function selectPatient(patientId) {
-    const patient = state.queue.find(p => p.id === patientId);
+    let patient = state.queue.find(p => p.id === patientId);
+    if (!patient) {
+        for (const b of state.beds) {
+            if (b.patient && b.patient.id === patientId) {
+                patient = b.patient;
+                break;
+            }
+        }
+    }
     if (!patient) return;
 
     state.selectedPatient = patient;
-    renderInspector(patient);
+    renderDossier(patient);
 
-    // Update selection styling in queue
+    // Update queue highlight
     document.querySelectorAll(".queue-card").forEach(el => el.classList.remove("selected"));
     const cards = document.querySelectorAll(".queue-card");
     state.queue.forEach((p, idx) => {
@@ -193,59 +216,121 @@ function selectPatient(patientId) {
     highlightRecommendedZone(patient.preferredWard);
 }
 
-function renderInspector(p) {
+function renderDossier(p) {
     if (!p) return;
 
-    const tierClass = `tier-${p.esiTier}`;
-    const badge = document.getElementById("insp-acuity");
-    badge.className = `inspector-badge ${tierClass}`;
-    badge.textContent = `ESI TIER ${p.esiTier} - ${getAcuityTitle(p.esiTier).toUpperCase()}`;
+    // Status Pill
+    const statusPill = document.getElementById("dossier-status-pill");
+    statusPill.textContent = (p.assignedBay === "Waiting Queue") ? "IN WAITING QUEUE" : `ADMITTED IN ${p.assignedBay}`;
+    statusPill.style.background = (p.assignedBay === "Waiting Queue") ? "#EFF6FF" : "#ECFDF5";
+    statusPill.style.color = (p.assignedBay === "Waiting Queue") ? "#2563EB" : "#059669";
 
-    document.getElementById("insp-id").textContent = `PATIENT #${p.id}`;
-    document.getElementById("insp-name").textContent = `${p.name} (${p.age}y / ${p.gender})`;
-    document.getElementById("insp-sub").textContent = p.chiefComplaint;
+    // Hero Avatar (Initials)
+    const initials = p.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+    document.getElementById("hero-avatar").textContent = initials || "PT";
+    document.getElementById("hero-id").textContent = `ID #${p.id}`;
+    document.getElementById("hero-cat").textContent = p.category;
+    document.getElementById("hero-name").textContent = `${p.name} (${p.age}y / ${p.gender})`;
+    document.getElementById("hero-complaint").textContent = p.chiefComplaint;
 
-    // Vitals
-    document.getElementById("v-hr").textContent = p.vitals.heartRate;
-    document.getElementById("v-bp").textContent = `${p.vitals.systolicBP}/${p.vitals.diastolicBP}`;
-    document.getElementById("v-spo2").textContent = `${p.vitals.spo2}%`;
-    document.getElementById("v-rr").textContent = p.vitals.respRate;
-    document.getElementById("v-temp").textContent = p.vitals.temperatureC.toFixed(1);
-    document.getElementById("v-news2").textContent = p.news2;
+    // Acuity Card
+    const esiLabel = document.getElementById("dossier-esi-label");
+    esiLabel.textContent = `ESI LEVEL ${p.esiTier}: ${getAcuityTitle(p.esiTier).toUpperCase()}`;
+    const acuityCard = document.querySelector(".acuity-card");
+    if (acuityCard) {
+        const tierColors = { 1: "#DC2626", 2: "#EA580C", 3: "#D97706", 4: "#059669", 5: "#0284C7" };
+        acuityCard.style.borderLeftColor = tierColors[p.esiTier] || "#CBD5E1";
+    }
 
-    // Details
-    document.getElementById("insp-cat").textContent = p.category;
-    document.getElementById("insp-complaint").textContent = p.chiefComplaint;
-    document.getElementById("insp-bay").textContent = p.assignedBay || "Waiting Queue";
-    document.getElementById("insp-doc").textContent = p.assignedDoctor || "Unassigned";
+    // NEWS2 Meter
+    const news2Score = p.news2 || 0;
+    document.getElementById("dossier-news2-score").textContent = `${news2Score} / 20`;
+    const pct = Math.min(100, Math.round((news2Score / 20) * 100));
+    const fillBar = document.getElementById("news2-meter-fill");
+    fillBar.style.width = `${pct}%`;
+    if (news2Score >= 7) {
+        fillBar.style.background = "#DC2626";
+    } else if (news2Score >= 5) {
+        fillBar.style.background = "#D97706";
+    } else {
+        fillBar.style.background = "#059669";
+    }
 
-    // Bill & Labs
-    document.getElementById("insp-bill").textContent = `$${p.billAmount.toFixed(2)}`;
-    const labsList = document.getElementById("insp-labs-list");
+    // Vitals Tiles
+    setVitalTile("hr", p.vitals.heartRate, "BPM", p.vitals.heartRate > 110 || p.vitals.heartRate < 50, 
+                 p.vitals.heartRate > 110 ? "Tachycardia Alert" : (p.vitals.heartRate < 50 ? "Bradycardia Alert" : "Ref: 60-100"));
+    
+    setVitalTile("bp", `${p.vitals.systolicBP}/${p.vitals.diastolicBP}`, "mmHg", p.vitals.systolicBP <= 90 || p.vitals.systolicBP >= 160,
+                 p.vitals.systolicBP <= 90 ? "Hypotension Alert" : (p.vitals.systolicBP >= 160 ? "Hypertension Alert" : "Ref: 120/80"));
+    
+    setVitalTile("spo2", `${p.vitals.spo2}%`, "O2", p.vitals.spo2 <= 92,
+                 p.vitals.spo2 <= 92 ? "Hypoxia Critical" : "Ref: 95-100%");
+
+    setVitalTile("rr", p.vitals.respRate, "bpm", p.vitals.respRate >= 24 || p.vitals.respRate <= 10,
+                 p.vitals.respRate >= 24 ? "Tachypnea Alert" : (p.vitals.respRate <= 10 ? "Bradypnea Alert" : "Ref: 12-20"));
+
+    setVitalTile("temp", p.vitals.temperatureC.toFixed(1), "°C", p.vitals.temperatureC >= 38.5 || p.vitals.temperatureC <= 35.5,
+                 p.vitals.temperatureC >= 38.5 ? "Hyperpyrexia" : (p.vitals.temperatureC <= 35.5 ? "Hypothermia" : "Ref: 36.5-37.5"));
+
+    document.getElementById("v-wait").textContent = p.waitTimeMinutes || 0;
+
+    // Specialty Clinical Indicators
+    document.getElementById("spec-ward").textContent = p.preferredWard;
+    document.getElementById("spec-bay").textContent = p.assignedBay || "Waiting Queue";
+    document.getElementById("spec-doctor").textContent = p.assignedDoctor || "Unassigned";
+
+    let extraText = "Standard clinical monitoring";
+    if (p.category === "Cardiology") {
+        extraText = `Troponin-I: ${p.troponinLevel || 0.0} ng/mL ${p.stElevation ? "• [STEMI ST-ELEVATION PRESENT]" : ""}`;
+    } else if (p.category === "Trauma Surgery") {
+        extraText = `GCS Score: ${p.gcsScore || 15}/15 ${p.activeHemorrhage ? "• [ACTIVE ARTERIAL BLEED]" : ""}`;
+    } else if (p.category === "Pediatrics") {
+        extraText = `Weight: ${p.weightKg || 15} kg • Guardian: ${p.guardianName || "Parent"}`;
+    }
+    document.getElementById("spec-extra-val").textContent = extraText;
+
+    // Labs & Bill
+    document.getElementById("dossier-total-bill").textContent = `Total: $${p.billAmount.toFixed(2)}`;
+    const labsList = document.getElementById("dossier-labs-list");
     if (p.orderedLabs && p.orderedLabs.length > 0) {
         labsList.innerHTML = p.orderedLabs.map(l => `
-            <div class="lab-item">
-                <span>${escapeHtml(l.test)}</span>
-                <span class="mono text-emerald">$${l.cost.toFixed(2)}</span>
+            <div class="lab-entry-row">
+                <span><strong>${escapeHtml(l.test)}</strong></span>
+                <span class="mono text-emerald" style="font-weight:700;">$${l.cost.toFixed(2)}</span>
             </div>
         `).join("");
     } else {
-        labsList.innerHTML = `<div class="no-labs">No STAT diagnostic labs ordered yet.</div>`;
+        labsList.innerHTML = `<div class="no-labs-msg">No STAT tests ordered yet. Click above buttons to order.</div>`;
     }
 
     // Action button state
-    document.getElementById("btn-retriage-selected").disabled = false;
-    document.getElementById("btn-admit-selected").disabled = (p.assignedBay !== "Waiting Queue");
+    document.getElementById("btn-retriage-dossier").disabled = false;
+    document.getElementById("btn-admit-dossier").disabled = (p.assignedBay !== "Waiting Queue");
+}
+
+function setVitalTile(key, val, unit, isAlert, statusText) {
+    const valEl = document.getElementById(`v-${key}`);
+    const statusEl = document.getElementById(`v-${key}-status`);
+    const tile = document.getElementById(`tile-${key}`);
+
+    if (valEl) valEl.textContent = val;
+    if (statusEl) statusEl.textContent = statusText;
+    if (tile) {
+        if (isAlert) tile.classList.add("alert-tile");
+        else tile.classList.remove("alert-tile");
+    }
 }
 
 function highlightRecommendedZone(ward) {
-    document.querySelectorAll(".zone-box").forEach(z => z.style.boxShadow = "none");
+    document.querySelectorAll(".ward-block").forEach(z => {
+        z.style.boxShadow = "var(--shadow-sm)";
+    });
     if (ward === "TRAUMA") {
-        document.getElementById("zone-trauma").style.boxShadow = "0 0 16px rgba(239, 68, 68, 0.4)";
+        document.getElementById("zone-trauma").style.boxShadow = "0 0 0 2px #EF4444, 0 8px 16px rgba(239, 68, 68, 0.15)";
     } else if (ward === "ICU") {
-        document.getElementById("zone-icu").style.boxShadow = "0 0 16px rgba(245, 158, 11, 0.4)";
+        document.getElementById("zone-icu").style.boxShadow = "0 0 0 2px #F59E0B, 0 8px 16px rgba(245, 158, 11, 0.15)";
     } else {
-        document.getElementById("zone-obs").style.boxShadow = "0 0 16px rgba(6, 182, 212, 0.4)";
+        document.getElementById("zone-obs").style.boxShadow = "0 0 0 2px #0EA5E9, 0 8px 16px rgba(14, 165, 233, 0.15)";
     }
 }
 
@@ -257,15 +342,13 @@ function handleBayClick(bedId) {
     if (!bed) return;
 
     if (bed.isOccupied && bed.patient) {
-        // Open Bay Action Modal
         state.selectedBayId = bedId;
         state.selectedPatient = bed.patient;
-        renderInspector(bed.patient);
+        renderDossier(bed.patient);
         openBayModal(bed);
     } else {
         // Bed is vacant
         if (state.selectedPatient && state.selectedPatient.assignedBay === "Waiting Queue") {
-            // Click-to-admit workflow
             executeAdmit(state.selectedPatient.id, bedId);
         } else {
             showAlert(`Bay ${bedId} is vacant. Select a waiting patient from the queue, then click this bay to admit them.`);
@@ -283,7 +366,6 @@ async function executeAdmit(patientId, bedId) {
 
         if (res.success) {
             showAlert(`✅ ${res.message}`);
-            state.selectedPatient = null;
             fetchSystemTelemetry();
         } else {
             showAlert(`❌ ${res.error}`);
@@ -315,27 +397,57 @@ async function autoAdmitRank1() {
 function admitSelectedPatient() {
     if (!state.selectedPatient) return;
     const preferred = state.selectedPatient.preferredWard;
-    
-    // Find matching vacant bed
+
     let target = state.beds.find(b => !b.isOccupied && b.bayType === preferred);
     if (!target) target = state.beds.find(b => !b.isOccupied);
 
     if (target) {
         executeAdmit(state.selectedPatient.id, target.bedId);
     } else {
-        showAlert("All 7 ER bays are currently occupied!");
+        showAlert("All 7 emergency bays are currently occupied!");
     }
 }
 
 // ============================================================================
-// 7. STAT DIAGNOSTIC LABS & DISCHARGE
+// 7. STAT DIAGNOSTIC LABS ORDERING (Direct from Dossier)
 // ============================================================================
+async function orderLabFromDossier(testName, cost) {
+    if (!state.selectedPatient) {
+        showAlert("Please select a patient first.");
+        return;
+    }
+
+    // Check if patient is in a bed
+    const bed = state.beds.find(b => b.patient && b.patient.id === state.selectedPatient.id);
+    if (!bed) {
+        showAlert(`⚠️ Patient #${state.selectedPatient.id} is still in Waiting Queue. Please admit them to a 2D Bay first before running STAT lab diagnostics.`);
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}/api/order-lab`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bedId: bed.bedId, test: testName, cost: cost })
+        }).then(r => r.json());
+
+        if (res.success) {
+            showAlert(`🧪 STAT Lab Ordered: ${testName} ($${cost}) added to ${bed.bedId}`);
+            fetchSystemTelemetry();
+        } else {
+            showAlert(`Error: ${res.error}`);
+        }
+    } catch (err) {
+        showAlert("Error ordering STAT lab.");
+    }
+}
+
 function openBayModal(bed) {
     document.getElementById("bay-modal-title").textContent = `CLINICAL ACTIONS: ${bed.bedId}`;
     document.getElementById("bay-modal-summary").innerHTML = `
-        <div style="font-size:13px; font-weight:700; color:#FFF;">#${bed.patient.id} ${escapeHtml(bed.patient.name)}</div>
-        <div style="font-size:11px; color:#94A3B8; margin-top:2px;">Attending: <strong>${escapeHtml(bed.assignedDoctor)}</strong> &bull; Bay: ${bed.bedId}</div>
-        <div style="font-size:12px; color:#10B981; font-weight:700; margin-top:4px;">Total Current Bill: $${bed.patient.billAmount.toFixed(2)}</div>
+        <div style="font-size:14px; font-weight:800; color:#0F172A;">#${bed.patient.id} ${escapeHtml(bed.patient.name)} (${bed.patient.age}y/${bed.patient.gender})</div>
+        <div style="font-size:12px; color:#475569; margin-top:2px;">Attending: <strong>${escapeHtml(bed.assignedDoctor)}</strong> &bull; Bay: ${bed.bedId}</div>
+        <div style="font-size:13px; color:#059669; font-weight:800; margin-top:6px;">Current Total Bill: $${bed.patient.billAmount.toFixed(2)}</div>
     `;
     openModal("bay-modal");
 }
@@ -371,7 +483,7 @@ async function dischargeActiveBay() {
         }).then(r => r.json());
 
         if (res.success) {
-            showAlert(`🏁 DISCHARGE COMPLETE: #${res.patientId} ${res.patientName} discharged. Final Invoice: $${res.billAmount.toFixed(2)}.`);
+            showAlert(`🏁 DISCHARGE COMPLETE: #${res.patientId} ${res.patientName} discharged. Final Itemized Invoice: $${res.billAmount.toFixed(2)}.`);
             closeModal("bay-modal");
             state.selectedBayId = null;
             state.selectedPatient = null;
@@ -586,114 +698,7 @@ function copyAuditReport() {
 }
 
 // ============================================================================
-// 11. 60 FPS PQRST ECG WAVEFORM CANVAS GENERATOR
-// ============================================================================
-let ecgX = 0;
-let ecgLastY = 0;
-let ecgPhase = 0;
-
-function initECGMonitor() {
-    const canvas = document.getElementById("ecgCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-
-    // Clear canvas
-    ctx.fillStyle = "#020617";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawGrid(ctx, canvas.width, canvas.height);
-
-    ecgLastY = canvas.height / 2;
-
-    function renderFrame() {
-        const hr = (state.selectedPatient && state.selectedPatient.vitals) 
-                    ? state.selectedPatient.vitals.heartRate : 75;
-        document.getElementById("ecg-bpm-label").textContent = `HR: ${hr} BPM`;
-
-        const hasSTElev = (state.selectedPatient && state.selectedPatient.stElevation);
-        const w = canvas.width;
-        const h = canvas.height;
-        const midY = h / 2;
-
-        // Waveform calculation speed based on HR
-        const speed = (hr / 60) * 0.055;
-        ecgPhase = (ecgPhase + speed) % 1;
-
-        // Calculate PQRST height
-        let signal = 0;
-        const p = ecgPhase;
-
-        if (p > 0.10 && p < 0.20) {
-            // P wave
-            signal = Math.sin((p - 0.10) / 0.10 * Math.PI) * 12;
-        } else if (p >= 0.22 && p < 0.25) {
-            // Q wave
-            signal = -Math.sin((p - 0.22) / 0.03 * Math.PI) * 10;
-        } else if (p >= 0.25 && p < 0.30) {
-            // R peak
-            signal = Math.sin((p - 0.25) / 0.05 * Math.PI) * 58;
-        } else if (p >= 0.30 && p < 0.34) {
-            // S wave
-            signal = -Math.sin((p - 0.30) / 0.04 * Math.PI) * 20;
-        } else if (p >= 0.34 && p < 0.45) {
-            // ST segment (elevated if STEMI)
-            signal = hasSTElev ? 14 : 0;
-        } else if (p >= 0.45 && p < 0.65) {
-            // T wave
-            signal = Math.sin((p - 0.45) / 0.20 * Math.PI) * 20 + (hasSTElev ? 8 : 0);
-        }
-
-        const nextY = midY - signal;
-
-        // Draw sweeping beam
-        ctx.fillStyle = "#020617";
-        ctx.fillRect(ecgX + 1, 0, 16, h); // Erase trail ahead
-
-        // Redraw grid lines in erased zone
-        drawGridSection(ctx, ecgX + 1, 16, h);
-
-        // Draw ECG line segment
-        ctx.strokeStyle = hasSTElev ? "#EF4444" : "#10B981";
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.moveTo(ecgX, ecgLastY);
-        ctx.lineTo(ecgX + 2, nextY);
-        ctx.stroke();
-
-        ecgLastY = nextY;
-        ecgX = (ecgX + 2) % w;
-
-        requestAnimationFrame(renderFrame);
-    }
-
-    requestAnimationFrame(renderFrame);
-}
-
-function drawGrid(ctx, w, h) {
-    ctx.strokeStyle = "rgba(30, 41, 59, 0.4)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 20) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-    }
-    for (let y = 0; y < h; y += 20) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-    }
-}
-
-function drawGridSection(ctx, xStart, width, h) {
-    ctx.strokeStyle = "rgba(30, 41, 59, 0.4)";
-    ctx.lineWidth = 1;
-    for (let x = Math.floor(xStart / 20) * 20; x < xStart + width; x += 20) {
-        if (x >= xStart) {
-            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-        }
-    }
-    for (let y = 0; y < h; y += 20) {
-        ctx.beginPath(); ctx.moveTo(xStart, y); ctx.lineTo(xStart + width, y); ctx.stroke();
-    }
-}
-
-// ============================================================================
-// 12. UTILITY & MODAL HELPERS
+// 11. UTILITY & MODAL HELPERS
 // ============================================================================
 function getAcuityTitle(tier) {
     switch (tier) {
