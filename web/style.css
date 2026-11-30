@@ -1396,6 +1396,258 @@ body.app-layout {
     box-shadow: 0 2px 6px rgba(0, 194, 203, 0.25);
 }
 
+/* ========================================================================== */
+/* ARCHITECTURAL 2D FLOOR MAP & 3D HOSPITAL TOWER (PURE VECTOR CODE - NO IMAGES) */
+/* ========================================================================== */
+.blueprint-workspace {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #061426;
+    background-image: 
+        linear-gradient(rgba(0, 194, 203, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 194, 203, 0.05) 1px, transparent 1px);
+    background-size: 24px 24px;
+    border-top: 1px solid #142845;
+    overflow: hidden;
+    min-height: 480px;
+}
+
+/* 3D Hospital Tower Widget (Floating at Top Right) */
+.tower-3d-widget {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 210px;
+    background: rgba(9, 24, 46, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid #1E3A5F;
+    border-radius: 10px;
+    padding: 10px 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(0, 240, 255, 0.15);
+    z-index: 25;
+    cursor: default;
+    transition: all 0.2s ease;
+}
+
+.tower-3d-widget:hover {
+    border-color: #00F0FF;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 240, 255, 0.28);
+}
+
+.tower-3d-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(30, 58, 95, 0.6);
+}
+
+.tower-3d-title {
+    font-size: 10px;
+    font-weight: 800;
+    color: #94A3B8;
+    letter-spacing: 0.6px;
+}
+
+.tower-3d-badge {
+    font-size: 9px;
+    font-weight: 700;
+    color: #00F0FF;
+    background: rgba(0, 240, 255, 0.12);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+#hospital-3d-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: pointer;
+}
+
+.tower-3d-hint {
+    font-size: 9px;
+    color: #64748B;
+    text-align: center;
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+}
+
+/* 2D Architectural Blueprint Container */
+.blueprint-2d-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 14px 230px 14px 16px;
+    overflow: hidden;
+}
+
+#blueprint-2d-svg {
+    width: 100%;
+    max-width: 880px;
+    height: 100%;
+    max-height: 600px;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.55));
+}
+
+/* SVG Blueprint Styles */
+.cad-room-rect {
+    fill: #091A30;
+    stroke: #1B3E6B;
+    stroke-width: 1.5;
+}
+
+.cad-room-accent {
+    fill: none;
+    stroke: #00F0FF;
+    stroke-width: 0.8;
+    stroke-dasharray: 4, 3;
+    opacity: 0.35;
+}
+
+.cad-room-label {
+    fill: #5BA8F5;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-anchor: middle;
+    pointer-events: none;
+    user-select: none;
+}
+
+.cad-bed-group {
+    cursor: pointer;
+    transition: transform 0.12s ease;
+}
+
+.cad-bed-group:hover {
+    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.8));
+}
+
+.cad-bed-frame {
+    stroke-width: 1.5;
+    transition: all 0.15s ease;
+}
+
+.cad-bed-frame.vacant {
+    fill: #00F0FF;
+    stroke: #00F0FF;
+    filter: drop-shadow(0 0 6px #00F0FF);
+}
+
+.cad-bed-frame.occupied {
+    fill: #0E253D;
+    stroke: #1B4472;
+}
+
+.cad-bed-pillow {
+    fill: #1A3A5E;
+}
+
+.cad-bed-frame.vacant .cad-bed-pillow {
+    fill: #E0F7FA;
+}
+
+.cad-bed-text {
+    font-size: 8.5px;
+    font-weight: 800;
+    text-anchor: middle;
+    pointer-events: none;
+    user-select: none;
+}
+
+.cad-bed-frame.vacant + .cad-bed-text {
+    fill: #04253A;
+}
+
+.cad-bed-frame.occupied + .cad-bed-text {
+    fill: #94A3B8;
+}
+
+/* Architectural Legend (Matching Image) */
+.blueprint-architectural-legend {
+    position: absolute;
+    bottom: 14px;
+    right: 16px;
+    background: rgba(9, 24, 46, 0.92);
+    backdrop-filter: blur(6px);
+    border: 1px solid #1E3A5F;
+    border-radius: 8px;
+    padding: 8px 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11px;
+    color: #CBD5E1;
+}
+
+.legend-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #94A3B8;
+    margin-bottom: 2px;
+}
+
+.legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.legend-chip {
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.chip-occupied {
+    background-color: #0F2B48;
+    border: 1px solid #1E4976;
+}
+
+.chip-available {
+    background-color: #00F0FF;
+    border: 1px solid #38BDF8;
+    box-shadow: 0 0 8px #00F0FF;
+}
+
+/* Floating Hover Bed Tooltip (Matches Ward B - Bed 14 in image) */
+.blueprint-bed-tooltip {
+    position: absolute;
+    background: #0A1C33;
+    border: 1px solid #00F0FF;
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 16px rgba(0, 240, 255, 0.35);
+    pointer-events: none;
+    z-index: 40;
+    white-space: nowrap;
+    transition: opacity 0.12s ease;
+}
+
+.blueprint-bed-tooltip .tooltip-title {
+    font-weight: 800;
+    color: #00F0FF;
+    margin-bottom: 2px;
+}
+
+.blueprint-bed-tooltip .tooltip-sub {
+    font-size: 10px;
+    color: #94A3B8;
+}
+
 .floor-scroll {
     flex: 1;
     overflow-y: auto;

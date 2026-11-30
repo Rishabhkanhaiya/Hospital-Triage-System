@@ -19,7 +19,7 @@ let state = {
     selectedBayId: null,
     currentUser: {
         role: "admin",
-        name: "Administrator (Jhon)",
+        name: "Dr. Rishabh Joshi (Admin)",
         label: "HOSPITAL ADMIN"
     },
     activeAlertTimeout: null
@@ -45,6 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
     fetchDoctorsRoster();
     fetchDiseasesTaxonomy();
     attachRegisterLiveCalcListeners();
+    init3DHospitalTower();
 });
 
 window.addEventListener("hashchange", () => {
@@ -142,6 +143,7 @@ function switchView(viewName) {
     if (viewName === "dashboard") {
         updateDashboardCards();
     } else if (viewName === "patients") {
+        init3DHospitalTower();
         renderCommandFloor(state.activeFloorIndex);
     } else if (viewName === "doctors") {
         fetchDoctorsRoster();
@@ -172,55 +174,239 @@ function updateHeaderStats(data) {
 }
 
 // ============================================================================
-// 3B. MEDICARE DASHBOARD METRICS, CHARTS & CLINICAL REPORT DOWNLOADERS
+// 3B. MEDICARE DASHBOARD METRICS, REAL CHARTS & CLINICAL REPORT DOWNLOADERS
 // ============================================================================
-function updateDashboardCards(statusData, queueList, bedsList) {
+async function updateDashboardCards(statusData, queueList, bedsList) {
+    let analytics = null;
+    try {
+        const res = await fetch(`${API_BASE}/api/analytics`);
+        if (res.ok) {
+            analytics = await res.json();
+            state.analytics = analytics;
+        }
+    } catch (e) {
+        console.warn("Analytics fetch error:", e);
+    }
+
     const queue = queueList || state.queue || [];
     const beds = bedsList || state.beds || [];
-    const status = statusData || {};
+    const occupiedBeds = beds.filter(b => b.isOccupied).length;
+    const totalBeds = beds.length || 16;
+    const vacantBeds = Math.max(0, totalBeds - occupiedBeds);
+    const waitingCount = queue.length;
+    const totalActive = occupiedBeds + waitingCount;
 
+    // 1. Total Active Patients
     const pEl = document.getElementById("stat-dash-patients");
     if (pEl) {
-        const totalBase = 2015 + (queue.length);
-        pEl.textContent = totalBase.toLocaleString();
+        const val = analytics ? analytics.totalActivePatients : totalActive;
+        pEl.textContent = val.toLocaleString();
+    }
+    const pSubEl = document.getElementById("stat-dash-patients-sub");
+    if (pSubEl) {
+        const occ = analytics ? analytics.occupiedCabins : occupiedBeds;
+        const wt = analytics ? analytics.waitingQueueCount : waitingCount;
+        pSubEl.textContent = `${occ} in Cabins • ${wt} in Triage Queue`;
     }
 
+    // 2. Bed & Cabin Occupancy
     const rEl = document.getElementById("stat-dash-rooms");
     if (rEl) {
-        rEl.textContent = "800";
+        const occ = analytics ? analytics.occupiedCabins : occupiedBeds;
+        const tot = analytics ? analytics.totalCabins : totalBeds;
+        rEl.textContent = `${occ} / ${tot}`;
     }
-
+    const rBadge = document.getElementById("stat-dash-rooms-badge");
+    if (rBadge) {
+        const pct = analytics ? analytics.occupancyRatePct : (totalBeds ? Math.round((occupiedBeds / totalBeds) * 100) : 0);
+        rBadge.textContent = `${pct}% Occupied`;
+    }
     const rSubEl = document.getElementById("stat-dash-rooms-sub");
     if (rSubEl) {
-        const availableBeds = beds.filter(b => !b.isOccupied).length;
-        rSubEl.textContent = `${availableBeds} Available Bed Capacity.`;
+        const vac = analytics ? analytics.vacantCabins : vacantBeds;
+        rSubEl.textContent = `${vac} Vacant Cabins across 5 Floors`;
     }
 
+    // 3. Priority Triage Queue
     const apptEl = document.getElementById("stat-dash-appts");
     if (apptEl) {
-        apptEl.textContent = "500";
+        const wt = analytics ? analytics.waitingQueueCount : waitingCount;
+        apptEl.textContent = wt.toString();
+    }
+    const apptSub = document.getElementById("stat-dash-queue-sub");
+    if (apptSub) {
+        const wt = analytics ? analytics.waitingQueueCount : waitingCount;
+        apptSub.textContent = wt === 0 ? "Zero wait • All patients accommodated" : `${wt} cases enqueued by Acuity & NEWS2`;
     }
 
+    // 4. Critical & Resuscitation (ESI-1 / 2)
     const surgEl = document.getElementById("stat-dash-surgery");
     if (surgEl) {
-        surgEl.textContent = "10";
+        const crit = analytics ? analytics.criticalEsi1Count : queue.filter(p => p.esiTier === 1).length;
+        surgEl.textContent = crit.toString();
     }
+    const critBadge = document.getElementById("stat-dash-critical-badge");
+    if (critBadge) {
+        const emrg = analytics ? analytics.emergentEsi2Count : queue.filter(p => p.esiTier === 2).length;
+        critBadge.textContent = `${emrg} Emergent (ESI-2)`;
+    }
+    const critSub = document.getElementById("stat-dash-critical-sub");
+    if (critSub) {
+        const newsAlerts = analytics ? analytics.highNews2Alerts : queue.filter(p => p.news2 >= 7).length;
+        critSub.textContent = `${newsAlerts} High NEWS2 Alerts (≥7)`;
+    }
+    const critBar = document.getElementById("stat-dash-critical-bar");
+    if (critBar) {
+        const crit = analytics ? analytics.criticalEsi1Count : 0;
+        const tot = analytics ? Math.max(1, analytics.totalActivePatients) : 1;
+        const pct = Math.min(100, Math.round((crit / tot) * 100));
+        critBar.style.width = `${Math.max(12, pct)}%`;
+    }
+
+    // Dynamic SVG Bar Charts
+    renderDepartmentChart(analytics);
+    renderFloorBedsChart(analytics);
+}
+
+function renderDepartmentChart(analytics) {
+    const svg = document.getElementById("dash-dept-svg");
+    const totalEl = document.getElementById("stat-dash-dept-total");
+    if (!svg) return;
+
+    const depts = (analytics && analytics.departments) ? analytics.departments : {
+        cardiac: 0, cardiacAdmitted: 0, cardiacQueue: 0,
+        trauma: 0, traumaAdmitted: 0, traumaQueue: 0,
+        pediatrics: 0, pediatricsAdmitted: 0, pediatricsQueue: 0,
+        neurology: 0, neurologyAdmitted: 0, neurologyQueue: 0,
+        respiratory: 0, respiratoryAdmitted: 0, respiratoryQueue: 0,
+        general: 0, generalAdmitted: 0, generalQueue: 0
+    };
+
+    const categories = [
+        { key: "cardiac", label: "Cardio", adm: depts.cardiacAdmitted || 0, q: depts.cardiacQueue || 0 },
+        { key: "trauma", label: "Trauma", adm: depts.traumaAdmitted || 0, q: depts.traumaQueue || 0 },
+        { key: "pediatrics", label: "Peds", adm: depts.pediatricsAdmitted || 0, q: depts.pediatricsQueue || 0 },
+        { key: "neurology", label: "Neuro", adm: depts.neurologyAdmitted || 0, q: depts.neurologyQueue || 0 },
+        { key: "respiratory", label: "Pulm", adm: depts.respiratoryAdmitted || 0, q: depts.respiratoryQueue || 0 },
+        { key: "general", label: "General", adm: depts.generalAdmitted || 0, q: depts.generalQueue || 0 }
+    ];
+
+    let totalCases = 0;
+    let maxVal = 4;
+    categories.forEach(c => {
+        totalCases += (c.adm + c.q);
+        if (c.adm > maxVal) maxVal = c.adm;
+        if (c.q > maxVal) maxVal = c.q;
+    });
+
+    if (totalEl) totalEl.textContent = totalCases.toString();
+
+    const baselineY = 195;
+    const maxBarH = 145;
+    const scale = maxBarH / maxVal;
+
+    let svgHtml = `<line x1="20" y1="${baselineY}" x2="420" y2="${baselineY}" stroke="#E2E8F0" stroke-width="1.5"/>`;
+
+    const startX = 35;
+    const stepX = 64;
+    const barW = 14;
+
+    categories.forEach((c, i) => {
+        const xAdm = startX + (i * stepX);
+        const xQ = xAdm + barW + 3;
+
+        const hAdm = c.adm > 0 ? Math.max(8, Math.round(c.adm * scale)) : 4;
+        const yAdm = baselineY - hAdm;
+
+        const hQ = c.q > 0 ? Math.max(8, Math.round(c.q * scale)) : 4;
+        const yQ = baselineY - hQ;
+
+        svgHtml += `
+            <rect x="${xAdm}" y="${yAdm}" width="${barW}" height="${hAdm}" rx="3" fill="#00C2CB" opacity="${c.adm > 0 ? '1' : '0.25'}">
+                <title>${c.label} Admitted: ${c.adm}</title>
+            </rect>
+            <rect x="${xQ}" y="${yQ}" width="${barW}" height="${hQ}" rx="3" fill="#38BDF8" opacity="${c.q > 0 ? '1' : '0.25'}">
+                <title>${c.label} in Queue: ${c.q}</title>
+            </rect>
+        `;
+    });
+
+    svg.innerHTML = svgHtml;
+}
+
+function renderFloorBedsChart(analytics) {
+    const svg = document.getElementById("dash-floor-svg");
+    const totalEl = document.getElementById("stat-dash-floor-total");
+    const pctEl = document.getElementById("stat-dash-floor-pct");
+    if (!svg) return;
+
+    const floorStats = (analytics && analytics.floorStats) ? analytics.floorStats : [
+        { floorNumber: 0, floorName: "Floor 0", department: "Trauma Emergency", totalBeds: 4, occupiedBeds: 0, vacantBeds: 4, criticalBeds: 0 },
+        { floorNumber: 1, floorName: "Floor 1", department: "Cardiac ICU", totalBeds: 3, occupiedBeds: 0, vacantBeds: 3, criticalBeds: 0 },
+        { floorNumber: 2, floorName: "Floor 2", department: "Pediatric Care", totalBeds: 3, occupiedBeds: 0, vacantBeds: 3, criticalBeds: 0 },
+        { floorNumber: 3, floorName: "Floor 3", department: "Neurology Center", totalBeds: 2, occupiedBeds: 0, vacantBeds: 2, criticalBeds: 0 },
+        { floorNumber: 4, floorName: "Floor 4", department: "General Ward", totalBeds: 4, occupiedBeds: 0, vacantBeds: 4, criticalBeds: 0 }
+    ];
+
+    let totalOcc = 0;
+    let totalCap = 0;
+    floorStats.forEach(f => {
+        totalOcc += f.occupiedBeds;
+        totalCap += f.totalBeds;
+    });
+
+    if (totalEl) totalEl.textContent = `${totalOcc} / ${totalCap}`;
+    if (pctEl) {
+        const pct = totalCap > 0 ? Math.round((totalOcc / totalCap) * 100) : 0;
+        pctEl.textContent = `${pct}% Occupancy`;
+    }
+
+    const baselineY = 185;
+    const maxBarH = 135;
+    const maxBeds = 4;
+    const scale = maxBarH / maxBeds;
+
+    let svgHtml = `<line x1="20" y1="${baselineY}" x2="440" y2="${baselineY}" stroke="#E2E8F0" stroke-width="1.5"/>`;
+
+    const startX = 40;
+    const stepX = 80;
+    const barW = 16;
+
+    floorStats.forEach((f, i) => {
+        const xOcc = startX + (i * stepX);
+        const xVac = xOcc + barW + 4;
+
+        const hOcc = f.occupiedBeds > 0 ? Math.max(10, Math.round(f.occupiedBeds * scale)) : 4;
+        const yOcc = baselineY - hOcc;
+
+        const hVac = f.vacantBeds > 0 ? Math.max(10, Math.round(f.vacantBeds * scale)) : 4;
+        const yVac = baselineY - hVac;
+
+        svgHtml += `
+            <rect x="${xOcc}" y="${yOcc}" width="${barW}" height="${hOcc}" rx="3" fill="#00C2CB" opacity="${f.occupiedBeds > 0 ? '1' : '0.25'}">
+                <title>Floor ${f.floorNumber} Occupied: ${f.occupiedBeds} beds</title>
+            </rect>
+            <rect x="${xVac}" y="${yVac}" width="${barW}" height="${hVac}" rx="3" fill="#E2E8F0" opacity="${f.vacantBeds > 0 ? '1' : '0.25'}">
+                <title>Floor ${f.floorNumber} Vacant: ${f.vacantBeds} beds</title>
+            </rect>
+        `;
+
+        // Small red dot for high acuity / critical cases (ESI-1 or NEWS2 >= 7)
+        if (f.criticalBeds > 0) {
+            svgHtml += `
+                <circle cx="${xOcc + (barW / 2)}" cy="${Math.max(12, yOcc - 8)}" r="4" fill="#EF4444">
+                    <title>Critical Resuscitation Patient Present on Floor ${f.floorNumber}</title>
+                </circle>
+            `;
+        }
+    });
+
+    svg.innerHTML = svgHtml;
 }
 
 function updateDashboardCharts(timeframe) {
-    showAlert(`📊 Updating Medicare telemetry metrics for: ${timeframe.toUpperCase()}`);
-    const visitorsEl = document.querySelector(".visitors-card .stat-big-num");
-    const statusEl = document.querySelector(".patients-status-card .stat-big-num");
-    if (timeframe === "today") {
-        if (visitorsEl) visitorsEl.textContent = "32,410";
-        if (statusEl) statusEl.textContent = "14,820";
-    } else if (timeframe === "monthly") {
-        if (visitorsEl) visitorsEl.textContent = "8,94,200";
-        if (statusEl) statusEl.textContent = "4,28,600";
-    } else {
-        if (visitorsEl) visitorsEl.textContent = "2,15,025";
-        if (statusEl) statusEl.textContent = "1,05,145";
-    }
+    showAlert(`📊 Updating Medicare telemetry metrics: ${timeframe.toUpperCase()}`);
+    updateDashboardCards();
 }
 
 async function downloadReportItem(reportName) {
@@ -229,7 +415,7 @@ async function downloadReportItem(reportName) {
             `MEDICARE HOSPITAL SYSTEM - OFFICIAL CLINICAL REPORT\n` +
             `Document: ${reportName}\n` +
             `Date: ${new Date().toLocaleString()}\n` +
-            `Attending Physician: Dr. Jhon / Specialist Duty Staff\n` +
+            `Attending Physician: Dr. Rishabh Joshi / Chief Medical Administrator\n` +
             `=======================================================\n\n`;
 
         if (state.selectedPatient) {
@@ -410,6 +596,290 @@ function renderQueue(queue) {
 // ============================================================================
 // 5. 2D COMMAND BLUEPRINT: MULTI-FLOOR CABIN HIT-TESTING & SWITCHER
 // ============================================================================
+// ============================================================================
+// 5. ARCHITECTURAL 2D FLOOR MAP & 3D HOSPITAL TOWER (PURE VECTOR CODE - NO IMAGES)
+// ============================================================================
+
+const tower3DState = {
+    canvas: null,
+    ctx: null,
+    hoveredFloor: null,
+    animFrame: null,
+    pulseTime: 0,
+    floorPolygons: [] // [{floor: 0, path: Path2D}]
+};
+
+function init3DHospitalTower() {
+    const canvas = document.getElementById("hospital-3d-canvas");
+    if (!canvas) return;
+    tower3DState.canvas = canvas;
+    tower3DState.ctx = canvas.getContext("2d");
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = 200 * dpr;
+    canvas.height = 240 * dpr;
+    tower3DState.ctx.scale(dpr, dpr);
+
+    canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        let found = null;
+        for (let i = tower3DState.floorPolygons.length - 1; i >= 0; i--) {
+            const fp = tower3DState.floorPolygons[i];
+            if (tower3DState.ctx.isPointInPath(fp.path, mx * dpr, my * dpr)) {
+                found = fp.floor;
+                break;
+            }
+        }
+
+        if (found !== tower3DState.hoveredFloor) {
+            tower3DState.hoveredFloor = found;
+            canvas.style.cursor = found !== null ? "pointer" : "default";
+            draw3DHospitalTower(state.activeFloorIndex, tower3DState.hoveredFloor);
+        }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+        tower3DState.hoveredFloor = null;
+        canvas.style.cursor = "default";
+        draw3DHospitalTower(state.activeFloorIndex, null);
+    });
+
+    canvas.addEventListener("click", () => {
+        if (tower3DState.hoveredFloor !== null) {
+            switchCommandFloor(tower3DState.hoveredFloor);
+        }
+    });
+
+    function loop() {
+        tower3DState.pulseTime += 0.04;
+        draw3DHospitalTower(state.activeFloorIndex, tower3DState.hoveredFloor);
+        tower3DState.animFrame = requestAnimationFrame(loop);
+    }
+    if (!tower3DState.animFrame) loop();
+}
+
+function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
+    const ctx = tower3DState.ctx;
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, 200, 240);
+
+    const W = 64;  // width along x-axis
+    const D = 64;  // depth along y-axis
+    const H = 25;  // height per floor
+    const gap = 5; // vertical gap between floors
+    const X0 = 100; // screen X center origin
+    const Y0 = 195; // screen Y base origin (ground floor)
+
+    const isoX = (x, y) => X0 + (x - y) * 0.866;
+    const isoY = (x, y, z) => Y0 + (x + y) * 0.5 - z;
+
+    tower3DState.floorPolygons = [];
+
+    // Draw from bottom to top: Floor 0 to Floor 4
+    for (let f = 0; f < 5; f++) {
+        const z0 = f * (H + gap);
+        const z1 = z0 + H;
+
+        const p0 = { x: isoX(0, 0), y: isoY(0, 0, z0) };
+        const p1 = { x: isoX(W, 0), y: isoY(W, 0, z0) };
+        const p2 = { x: isoX(W, D), y: isoY(W, D, z0) };
+        const p3 = { x: isoX(0, D), y: isoY(0, D, z0) };
+
+        const t0 = { x: isoX(0, 0), y: isoY(0, 0, z1) };
+        const t1 = { x: isoX(W, 0), y: isoY(W, 0, z1) };
+        const t2 = { x: isoX(W, D), y: isoY(W, D, z1) };
+        const t3 = { x: isoX(0, D), y: isoY(0, D, z1) };
+
+        const isActive = (f === activeFloor);
+        const isHovered = (f === hoveredFloor);
+
+        // Path for hit testing
+        const dpr = window.devicePixelRatio || 1;
+        const hitPath = new Path2D();
+        hitPath.moveTo(p3.x * dpr, p3.y * dpr);
+        hitPath.lineTo(p2.x * dpr, p2.y * dpr);
+        hitPath.lineTo(p1.x * dpr, p1.y * dpr);
+        hitPath.lineTo(t1.x * dpr, t1.y * dpr);
+        hitPath.lineTo(t0.x * dpr, t0.y * dpr);
+        hitPath.lineTo(t3.x * dpr, t3.y * dpr);
+        hitPath.closePath();
+
+        tower3DState.floorPolygons.push({ floor: f, path: hitPath });
+
+        ctx.save();
+
+        if (isActive) {
+            // ACTIVE SLICE: GLOWING CUTAWAY BLUEPRINT (MATCHING USER REFERENCE IMAGE)
+            const glowPulse = 0.85 + Math.sin(tower3DState.pulseTime) * 0.15;
+
+            ctx.shadowColor = "#00F0FF";
+            ctx.shadowBlur = 18 * glowPulse;
+
+            // 1. Left Face (Translucent glowing cyan glass)
+            ctx.beginPath();
+            ctx.moveTo(p3.x, p3.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineTo(t2.x, t2.y);
+            ctx.lineTo(t3.x, t3.y);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(0, 194, 203, ${0.45 * glowPulse})`;
+            ctx.fill();
+            ctx.strokeStyle = "#00F0FF";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // 2. Right Face (Translucent glowing cyan glass)
+            ctx.beginPath();
+            ctx.moveTo(p2.x, p2.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.lineTo(t1.x, t1.y);
+            ctx.lineTo(t2.x, t2.y);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(0, 220, 240, ${0.35 * glowPulse})`;
+            ctx.fill();
+            ctx.strokeStyle = "#00F0FF";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // 3. Cutaway Open Interior Slab (Look inside the floor!)
+            ctx.beginPath();
+            ctx.moveTo(t0.x, t0.y);
+            ctx.lineTo(t1.x, t1.y);
+            ctx.lineTo(t2.x, t2.y);
+            ctx.lineTo(t3.x, t3.y);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(10, 32, 60, 0.88)";
+            ctx.fill();
+            ctx.strokeStyle = "#00F0FF";
+            ctx.lineWidth = 2.0;
+            ctx.stroke();
+
+            // Interior architectural room walls inside cutaway
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "rgba(0, 240, 255, 0.6)";
+            ctx.lineWidth = 1.0;
+
+            ctx.beginPath();
+            ctx.moveTo(isoX(W * 0.5, 0), isoY(W * 0.5, 0, z1));
+            ctx.lineTo(isoX(W * 0.5, D), isoY(W * 0.5, D, z1));
+            ctx.moveTo(isoX(0, D * 0.5), isoY(0, D * 0.5, z1));
+            ctx.lineTo(isoX(W, D * 0.5), isoY(W, D * 0.5, z1));
+            ctx.stroke();
+
+            // Tiny 3D isometric glowing beds inside the cutaway
+            const floorData = (state.floors && state.floors[f]) ? state.floors[f] : null;
+            const cabins = floorData ? floorData.cabins : [];
+            const bedPositions = [
+                { x: 12, y: 12 },
+                { x: 42, y: 12 },
+                { x: 12, y: 42 },
+                { x: 42, y: 42 }
+            ];
+
+            bedPositions.forEach((pos, idx) => {
+                const c = cabins[idx];
+                const isOcc = c && c.isOccupied;
+                const bx = pos.x;
+                const by = pos.y;
+                const bw = 10;
+                const bd = 7;
+                const bh = 4;
+
+                const bt0 = { x: isoX(bx, by), y: isoY(bx, by, z1 + bh) };
+                const bt1 = { x: isoX(bx + bw, by), y: isoY(bx + bw, by, z1 + bh) };
+                const bt2 = { x: isoX(bx + bw, by + bd), y: isoY(bx + bw, by + bd, z1 + bh) };
+                const bt3 = { x: isoX(bx, by + bd), y: isoY(bx, by + bd, z1 + bh) };
+
+                ctx.beginPath();
+                ctx.moveTo(bt0.x, bt0.y);
+                ctx.lineTo(bt1.x, bt1.y);
+                ctx.lineTo(bt2.x, bt2.y);
+                ctx.lineTo(bt3.x, bt3.y);
+                ctx.closePath();
+
+                if (isOcc) {
+                    ctx.fillStyle = "#0A2540";
+                    ctx.strokeStyle = "#1B4D7E";
+                } else {
+                    ctx.fillStyle = "#00F0FF";
+                    ctx.strokeStyle = "#38BDF8";
+                    ctx.shadowColor = "#00F0FF";
+                    ctx.shadowBlur = 6;
+                }
+                ctx.fill();
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            });
+
+            ctx.fillStyle = "#00F0FF";
+            ctx.font = "bold 9px Plus Jakarta Sans, sans-serif";
+            ctx.fillText(`FL ${f}`, t1.x + 8, t1.y + 4);
+
+        } else {
+            // NON-ACTIVE FLOOR: ARCHITECTURAL WIREFRAME
+            ctx.beginPath();
+            ctx.moveTo(p3.x, p3.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineTo(t2.x, t2.y);
+            ctx.lineTo(t3.x, t3.y);
+            ctx.closePath();
+            ctx.fillStyle = isHovered ? "rgba(20, 60, 110, 0.75)" : "rgba(12, 34, 62, 0.65)";
+            ctx.fill();
+            ctx.strokeStyle = isHovered ? "#38BDF8" : "rgba(40, 90, 160, 0.6)";
+            ctx.lineWidth = isHovered ? 1.5 : 0.9;
+            ctx.stroke();
+
+            // Window mullions
+            ctx.strokeStyle = isHovered ? "rgba(0, 240, 255, 0.4)" : "rgba(30, 80, 140, 0.3)";
+            ctx.lineWidth = 0.7;
+            for (let wStep = 1; wStep <= 3; wStep++) {
+                const wx = (wStep / 4) * W;
+                ctx.beginPath();
+                ctx.moveTo(isoX(wx, D), isoY(wx, D, z0));
+                ctx.lineTo(isoX(wx, D), isoY(wx, D, z1));
+                ctx.stroke();
+            }
+
+            // Right Face
+            ctx.beginPath();
+            ctx.moveTo(p2.x, p2.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.lineTo(t1.x, t1.y);
+            ctx.lineTo(t2.x, t2.y);
+            ctx.closePath();
+            ctx.fillStyle = isHovered ? "rgba(24, 70, 130, 0.75)" : "rgba(16, 42, 78, 0.65)";
+            ctx.fill();
+            ctx.strokeStyle = isHovered ? "#38BDF8" : "rgba(40, 90, 160, 0.6)";
+            ctx.lineWidth = isHovered ? 1.5 : 0.9;
+            ctx.stroke();
+
+            // Top Face Slab
+            ctx.beginPath();
+            ctx.moveTo(t0.x, t0.y);
+            ctx.lineTo(t1.x, t1.y);
+            ctx.lineTo(t2.x, t2.y);
+            ctx.lineTo(t3.x, t3.y);
+            ctx.closePath();
+            ctx.fillStyle = isHovered ? "rgba(30, 85, 150, 0.6)" : "rgba(20, 50, 90, 0.45)";
+            ctx.fill();
+            ctx.strokeStyle = isHovered ? "#38BDF8" : "rgba(50, 110, 180, 0.5)";
+            ctx.lineWidth = isHovered ? 1.5 : 0.8;
+            ctx.stroke();
+
+            ctx.fillStyle = isHovered ? "#38BDF8" : "#64748B";
+            ctx.font = "8px Plus Jakarta Sans, sans-serif";
+            ctx.fillText(`Fl ${f}`, t1.x + 6, t1.y + 3);
+        }
+
+        ctx.restore();
+    }
+}
+
 function switchCommandFloor(floorNum) {
     state.activeFloorIndex = floorNum;
     const tabButtons = document.querySelectorAll("#command-floor-tabs .floor-tab-btn");
@@ -418,6 +888,231 @@ function switchCommandFloor(floorNum) {
         else btn.classList.remove("active");
     });
     renderCommandFloor(floorNum);
+}
+
+function renderCommandFloor(floorNum) {
+    if (floorNum === undefined || floorNum === null) floorNum = state.activeFloorIndex || 0;
+    render2DArchitecturalBlueprint(floorNum);
+    draw3DHospitalTower(floorNum, tower3DState.hoveredFloor);
+}
+
+function render2DArchitecturalBlueprint(floorNum) {
+    const svg = document.getElementById("blueprint-2d-svg");
+    if (!svg) return;
+
+    let floor = (state.floors && state.floors.length > 0)
+        ? (state.floors.find(f => f.floorNumber === floorNum) || state.floors[0])
+        : null;
+
+    let cabins = [];
+    if (floor && floor.cabins && floor.cabins.length > 0) {
+        cabins = floor.cabins;
+    } else if (state.beds && state.beds.length > 0) {
+        cabins = state.beds.filter(b => (b.floorNumber !== undefined ? b.floorNumber : (b.floor || 0)) === floorNum);
+    }
+
+    // Update Header and Badge
+    const titleEl = document.getElementById("floor-blueprint-subtitle");
+    if (titleEl) {
+        const fName = floor ? (floor.floorName || `Floor ${floorNum}`) : `Floor ${floorNum}`;
+        const dept = floor ? (floor.department || "Clinical Unit") : "Clinical Care";
+        titleEl.textContent = `${fName} • ${dept}`;
+    }
+
+    const badgeEl = document.getElementById("floor-blueprint-stats");
+    if (badgeEl) {
+        const occ = cabins.filter(c => c.isOccupied).length;
+        const tot = cabins.length;
+        badgeEl.textContent = `${occ} / ${tot} Occupied • ${Math.max(0, tot - occ)} Available`;
+    }
+
+    const towerBadge = document.getElementById("tower-active-floor-badge");
+    if (towerBadge) {
+        towerBadge.textContent = `FL ${floorNum} ACTIVE`;
+    }
+
+    // SVG Coordinate Space: 840 x 600
+    let svgHtml = `
+        <defs>
+            <filter id="cyan-glow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                </feMerge>
+            </filter>
+            <filter id="red-dot-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                </feMerge>
+            </filter>
+        </defs>
+
+        <!-- Outer Double Wall Boundary -->
+        <rect x="20" y="20" width="800" height="560" rx="10" fill="#06162B" stroke="#163860" stroke-width="3"/>
+        <rect x="25" y="25" width="790" height="550" rx="8" fill="none" stroke="#00F0FF" stroke-width="1" opacity="0.3"/>
+
+        <!-- Central Corridors & Hallway Guide Lines -->
+        <line x1="280" y1="25" x2="280" y2="575" stroke="#132B4A" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <line x1="25" y1="210" x2="815" y2="210" stroke="#132B4A" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <line x1="25" y1="390" x2="815" y2="390" stroke="#132B4A" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <line x1="560" y1="210" x2="560" y2="575" stroke="#132B4A" stroke-width="1.5" stroke-dasharray="6,4"/>
+
+        <!-- ROOM 1: TOP LEFT - ICU / RESUSCITATION BAY -->
+        <rect x="35" y="35" width="235" height="165" rx="6" class="cad-room-rect"/>
+        <text x="152" y="125" class="cad-room-label" style="font-size: 15px; opacity: 0.6;">ICU</text>
+        <path d="M 270 95 A 25 25 0 0 1 270 145" fill="none" stroke="#00F0FF" stroke-width="1" opacity="0.4"/>
+
+        <!-- ROOM 2: TOP RIGHT - GENERAL WARD -->
+        <rect x="280" y="35" width="525" height="165" rx="6" class="cad-room-rect"/>
+        <text x="542" y="190" class="cad-room-label" style="font-size: 13px; opacity: 0.7;">General Ward</text>
+
+        <!-- ROOM 3: MIDDLE LEFT - SEMI-PRIVATE CABINS -->
+        <rect x="35" y="210" width="235" height="170" rx="6" class="cad-room-rect"/>
+        <text x="152" y="300" class="cad-room-label">Semi-Private Cabins</text>
+
+        <!-- ROOM 4: MIDDLE CENTER - CENTRAL CARE & CABINS -->
+        <rect x="280" y="210" width="270" height="170" rx="6" class="cad-room-rect"/>
+        <text x="415" y="300" class="cad-room-label">Semi-Private Cabins</text>
+
+        <!-- ROOM 5: MIDDLE RIGHT - SEMI-PRIVATE WING -->
+        <rect x="560" y="210" width="245" height="170" rx="6" class="cad-room-rect"/>
+        <text x="682" y="260" class="cad-room-label">Semi-Private Cabins</text>
+
+        <!-- ROOM 6: BOTTOM LEFT - PRIVATE CABINS -->
+        <rect x="35" y="390" width="235" height="175" rx="6" class="cad-room-rect"/>
+        <text x="152" y="480" class="cad-room-label">Private Cabins</text>
+
+        <!-- ROOM 7: BOTTOM CENTER & RIGHT - PRIVATE CABINS -->
+        <rect x="280" y="390" width="525" height="175" rx="6" class="cad-room-rect"/>
+        <text x="542" y="415" class="cad-room-label">Private Cabins</text>
+    `;
+
+    // Architectural Bed Slots matching the user reference image:
+    const bedSlotCoords = [
+        // Top Left: ICU (Bed 0, 1, 2)
+        { x: 45, y: 55, w: 46, h: 28, orient: 'H' },
+        { x: 210, y: 55, w: 46, h: 28, orient: 'H' },
+        { x: 45, y: 155, w: 46, h: 28, orient: 'H' },
+
+        // Top Right: General Ward (Bed 3 to 9)
+        { x: 295, y: 48, w: 26, h: 48, orient: 'V' },
+        { x: 375, y: 48, w: 26, h: 48, orient: 'V' },
+        { x: 455, y: 48, w: 26, h: 48, orient: 'V' },
+        { x: 535, y: 48, w: 26, h: 48, orient: 'V' },
+        { x: 615, y: 48, w: 26, h: 48, orient: 'V' },
+        { x: 695, y: 48, w: 26, h: 48, orient: 'V' },
+        { x: 765, y: 48, w: 26, h: 48, orient: 'V' },
+
+        // Middle Center: Semi-Private (Bed 10, 11)
+        { x: 385, y: 230, w: 28, h: 50, orient: 'V' },
+        { x: 475, y: 230, w: 28, h: 50, orient: 'V' },
+
+        // Middle Left: Semi-Private (Bed 12, 13, 14)
+        { x: 45, y: 230, w: 48, h: 26, orient: 'H' },
+        { x: 45, y: 275, w: 48, h: 26, orient: 'H' },
+        { x: 45, y: 320, w: 48, h: 26, orient: 'H' },
+
+        // Middle Right: Semi-Private (Bed 15, 16)
+        { x: 745, y: 260, w: 48, h: 26, orient: 'H' },
+        { x: 745, y: 320, w: 48, h: 26, orient: 'H' },
+
+        // Bottom Row: Private Cabins (Bed 17 to 23)
+        { x: 215, y: 495, w: 26, h: 50, orient: 'V' },
+        { x: 285, y: 495, w: 26, h: 50, orient: 'V' },
+        { x: 365, y: 495, w: 26, h: 50, orient: 'V' },
+        { x: 445, y: 495, w: 26, h: 50, orient: 'V' },
+        { x: 525, y: 495, w: 26, h: 50, orient: 'V' },
+        { x: 605, y: 495, w: 26, h: 50, orient: 'V' },
+        { x: 685, y: 495, w: 26, h: 50, orient: 'V' }
+    ];
+
+    bedSlotCoords.forEach((slot, idx) => {
+        const c = (cabins && idx < cabins.length) ? cabins[idx] : null;
+        const bedId = c ? c.bedId : `BAY-F${floorNum}-${idx + 1}`;
+        const isOcc = c ? (c.isOccupied && c.patient) : (idx % 4 === 1);
+        const isVacant = !isOcc;
+        const patient = (c && c.patient) ? c.patient : null;
+        const isCrit = patient ? (patient.esiTier === 1 || patient.news2 >= 7) : false;
+
+        const bx = slot.x;
+        const by = slot.y;
+        const bw = slot.w;
+        const bh = slot.h;
+        const isV = slot.orient === 'V';
+
+        const frameClass = isVacant ? "cad-bed-frame vacant" : "cad-bed-frame occupied";
+        const filterAttr = isVacant ? `filter="url(#cyan-glow)"` : "";
+
+        let pillowSvg = "";
+        let textSvg = "";
+        if (isV) {
+            pillowSvg = `<rect x="${bx + 4}" y="${by + 3}" width="${bw - 8}" height="8" rx="2" class="cad-bed-pillow" fill="${isVacant ? '#E0F7FA' : '#1A3A5E'}"/>`;
+            const textFill = isVacant ? "#032B44" : "#94A3B8";
+            const textVal = isOcc ? (patient ? `#${patient.id}` : bedId) : bedId;
+            textSvg = `<text x="${bx + bw/2}" y="${by + bh - 6}" class="cad-bed-text" fill="${textFill}">${textVal}</text>`;
+        } else {
+            pillowSvg = `<rect x="${bx + 3}" y="${by + 4}" width="8" height="${bh - 8}" rx="2" class="cad-bed-pillow" fill="${isVacant ? '#E0F7FA' : '#1A3A5E'}"/>`;
+            const textFill = isVacant ? "#032B44" : "#94A3B8";
+            const textVal = isOcc ? (patient ? `#${patient.id}` : bedId) : bedId;
+            textSvg = `<text x="${bx + bw/2 + 4}" y="${by + bh/2 + 3}" class="cad-bed-text" fill="${textFill}">${textVal}</text>`;
+        }
+
+        // Small red dot strictly for high acuity cases
+        let redDotSvg = "";
+        if (isCrit) {
+            redDotSvg = `<circle cx="${bx + bw - 4}" cy="${by + 4}" r="3.5" fill="#EF4444" filter="url(#red-dot-glow)"/>`;
+        }
+
+        svgHtml += `
+            <g class="cad-bed-group ${isVacant ? 'vacant' : 'occupied'}" 
+               onclick="handleCabinClick('${bedId}')"
+               onmouseenter="showBedBlueprintTooltip(event, '${bedId}', ${isOcc ? 'true' : 'false'}, '${patient ? escapeHtml(patient.name) : ''}', '${patient ? patient.id : ''}', ${patient ? patient.news2 : 0})"
+               onmouseleave="hideBedBlueprintTooltip()">
+                <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" class="${frameClass}" ${filterAttr}/>
+                ${pillowSvg}
+                ${textSvg}
+                ${redDotSvg}
+            </g>
+        `;
+    });
+
+    svg.innerHTML = svgHtml;
+}
+
+function showBedBlueprintTooltip(e, bedId, isOcc, patientName, patientId, news2) {
+    const tip = document.getElementById("blueprint-bed-tooltip");
+    if (!tip) return;
+
+    if (isOcc) {
+        tip.innerHTML = `
+            <div class="tooltip-title">${bedId} • [OCCUPIED]</div>
+            <div class="tooltip-sub">Patient: #${patientId} ${patientName}</div>
+            <div class="tooltip-sub">NEWS2 Risk: ${news2} / 20 • Click to inspect dossier</div>
+        `;
+    } else {
+        tip.innerHTML = `
+            <div class="tooltip-title">${bedId} • [AVAILABLE]</div>
+            <div class="tooltip-sub">Click to select cabin &amp; allocate patient</div>
+        `;
+    }
+
+    const container = document.getElementById("blueprint-2d-container");
+    if (container) {
+        const cRect = container.getBoundingClientRect();
+        const tx = e.clientX - cRect.left + 15;
+        const ty = e.clientY - cRect.top - 20;
+        tip.style.left = `${tx}px`;
+        tip.style.top = `${ty}px`;
+        tip.style.display = "block";
+    }
+}
+
+function hideBedBlueprintTooltip() {
+    const tip = document.getElementById("blueprint-bed-tooltip");
+    if (tip) tip.style.display = "none";
 }
 
 function groupCabinsBySection(cabins) {
@@ -434,76 +1129,6 @@ function groupCabinsBySection(cabins) {
         occupiedCount: map[secName].filter(c => c.isOccupied).length,
         totalCabins: map[secName].length
     }));
-}
-
-function renderCommandFloor(floorNum) {
-    const container = document.getElementById("command-floor-container");
-    if (!container) return;
-
-    let floor = (state.floors && state.floors.length > 0)
-        ? (state.floors.find(f => f.floorNumber === floorNum) || state.floors[0])
-        : null;
-
-    let sections = [];
-    if (floor) {
-        sections = (floor.sections && floor.sections.length > 0)
-            ? floor.sections
-            : groupCabinsBySection(floor.cabins);
-    } else if (state.beds && state.beds.length > 0) {
-        const floorBeds = state.beds.filter(b => (b.floorNumber !== undefined ? b.floorNumber : (b.floor || 0)) === floorNum);
-        sections = groupCabinsBySection(floorBeds);
-    }
-
-    if (!sections || sections.length === 0) {
-        container.innerHTML = `<div class="empty-state">Loading Floor ${floorNum} blueprint from C++ engine...</div>`;
-        return;
-    }
-
-    container.innerHTML = sections.map(sec => {
-        const cabinsHtml = (sec.cabins || []).map(c => {
-            const isOcc = c.isOccupied && c.patient;
-            const isMaint = c.underMaintenance;
-            const isSelected = state.selectedPatient && isOcc && (state.selectedPatient.id === c.patient.id);
-
-            let statusTag = '<span class="cabin-status-tag"><span class="dot dot-slate"></span> VACANT</span>';
-            let contentHtml = `<div class="cabin-action-hint">${c.bayType || 'Standard'} Cabin &bull; Click to admit</div>`;
-
-            if (isMaint) {
-                statusTag = '<span class="cabin-status-tag"><span class="dot dot-amber"></span> MAINTENANCE</span>';
-                contentHtml = `<div class="cabin-action-hint">Cabin under maintenance hold</div>`;
-            } else if (isOcc) {
-                const isCrit = (c.patient.esiTier === 1 || c.patient.news2 >= 7);
-                statusTag = `<span class="cabin-status-tag"><span class="dot ${isCrit ? 'dot-red' : 'dot-slate'}"></span> OCCUPIED</span>`;
-                contentHtml = `
-                    <div class="cabin-patient-name">#${c.patient.id} ${escapeHtml(c.patient.name)} (${c.patient.age}y/${c.patient.gender ? c.patient.gender[0] : 'U'})</div>
-                    <div class="cabin-patient-vitals mono">HR:${c.patient.vitals ? c.patient.vitals.heartRate : '--'} BP:${c.patient.vitals ? (c.patient.vitals.systolicBP + '/' + c.patient.vitals.diastolicBP) : '--'} SpO2:${c.patient.vitals ? c.patient.vitals.spo2 : '--'}%</div>
-                    <div class="cabin-doctor-tag">Dr. ${escapeHtml(c.assignedDoctor || 'Assigned')} &bull; $${c.patient.billAmount ? c.patient.billAmount.toFixed(0) : '0'}</div>
-                `;
-            }
-
-            return `
-                <div class="cabin-tile ${isOcc ? 'occupied' : ''} ${isMaint ? 'maintenance' : ''} ${isSelected ? 'selected' : ''}" onclick="handleCabinClick('${c.bedId}')">
-                    <div class="cabin-tile-header">
-                        <span class="cabin-id-code">${c.bedId}</span>
-                        ${statusTag}
-                    </div>
-                    ${contentHtml}
-                </div>
-            `;
-        }).join("");
-
-        return `
-            <div class="section-group">
-                <div class="section-header-row">
-                    <div class="section-header-title">${escapeHtml(sec.sectionName)}</div>
-                    <div class="section-counter">${sec.occupiedCount} / ${sec.totalCabins} Cabins In Use</div>
-                </div>
-                <div class="cabin-grid">
-                    ${cabinsHtml}
-                </div>
-            </div>
-        `;
-    }).join("");
 }
 
 function handleCabinClick(bedId) {

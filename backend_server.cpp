@@ -1935,6 +1935,158 @@ public:
         return res;
     }
 
+    crow::json::wvalue getDashboardAnalyticsJson() {
+        std::lock_guard<std::mutex> lock(sysMutex);
+        crow::json::wvalue res;
+
+        int occupiedCount = 0;
+        int vacantCount = 0;
+        int maintenanceCount = 0;
+        for (const auto& b : beds) {
+            if (b.underMaintenance) maintenanceCount++;
+            else if (b.isOccupied) occupiedCount++;
+            else vacantCount++;
+        }
+        int waitingCount = (int)waitingQueue.size();
+        int totalActivePatients = occupiedCount + waitingCount;
+
+        // Acuity distribution
+        int esi1Count = 0, esi2Count = 0, esi3Count = 0, esi4Count = 0, esi5Count = 0;
+        int criticalNews2Count = 0;
+
+        auto countPatientAcuity = [&](const std::shared_ptr<Patient>& p) {
+            if (!p) return;
+            int tier = p->getEsiTier();
+            if (tier == 1) esi1Count++;
+            else if (tier == 2) esi2Count++;
+            else if (tier == 3) esi3Count++;
+            else if (tier == 4) esi4Count++;
+            else esi5Count++;
+
+            if (p->getNews2Score() >= 7) criticalNews2Count++;
+        };
+
+        for (const auto& p : waitingQueue) countPatientAcuity(p);
+        for (const auto& b : beds) {
+            if (b.isOccupied && b.patient) countPatientAcuity(b.patient);
+        }
+
+        // Department breakdown
+        int cardiacCount = 0, traumaCount = 0, pedsCount = 0, neuroCount = 0, respCount = 0, generalCount = 0;
+        int cardiacAdmitted = 0, traumaAdmitted = 0, pedsAdmitted = 0, neuroAdmitted = 0, respAdmitted = 0, generalAdmitted = 0;
+        int cardiacQueue = 0, traumaQueue = 0, pedsQueue = 0, neuroQueue = 0, respQueue = 0, generalQueue = 0;
+
+        auto classifyCategory = [](const std::shared_ptr<Patient>& p) -> std::string {
+            if (!p) return "general";
+            std::string cat = p->getCategoryTag();
+            if (cat.find("Cardio") != std::string::npos || cat == "Cardiac") return "cardiac";
+            if (cat.find("Trauma") != std::string::npos) return "trauma";
+            if (cat.find("Pediatric") != std::string::npos) return "pediatrics";
+            if (cat.find("Neuro") != std::string::npos) return "neurology";
+            if (cat.find("Pulmon") != std::string::npos || cat == "Respiratory") return "respiratory";
+            return "general";
+        };
+
+        for (const auto& p : waitingQueue) {
+            std::string c = classifyCategory(p);
+            if (c == "cardiac") { cardiacCount++; cardiacQueue++; }
+            else if (c == "trauma") { traumaCount++; traumaQueue++; }
+            else if (c == "pediatrics") { pedsCount++; pedsQueue++; }
+            else if (c == "neurology") { neuroCount++; neuroQueue++; }
+            else if (c == "respiratory") { respCount++; respQueue++; }
+            else { generalCount++; generalQueue++; }
+        }
+
+        for (const auto& b : beds) {
+            if (b.isOccupied && b.patient) {
+                std::string c = classifyCategory(b.patient);
+                if (c == "cardiac") { cardiacCount++; cardiacAdmitted++; }
+                else if (c == "trauma") { traumaCount++; traumaAdmitted++; }
+                else if (c == "pediatrics") { pedsCount++; pedsAdmitted++; }
+                else if (c == "neurology") { neuroCount++; neuroAdmitted++; }
+                else if (c == "respiratory") { respCount++; respAdmitted++; }
+                else { generalCount++; generalAdmitted++; }
+            }
+        }
+
+        // Floor breakdown: occupied vs total beds
+        std::vector<crow::json::wvalue> floorStats;
+        for (const auto& f : floors) {
+            crow::json::wvalue fs;
+            fs["floorNumber"] = f.floorNumber;
+            fs["floorName"] = f.floorName;
+            fs["department"] = f.department;
+            int fTotal = 0, fOcc = 0, fResus = 0;
+            for (const auto& b : beds) {
+                if (b.floorNumber == f.floorNumber) {
+                    fTotal++;
+                    if (b.isOccupied) {
+                        fOcc++;
+                        if (b.patient && (b.patient->getEsiTier() == 1 || b.patient->getNews2Score() >= 7)) fResus++;
+                    }
+                }
+            }
+            fs["totalBeds"] = fTotal;
+            fs["occupiedBeds"] = fOcc;
+            fs["vacantBeds"] = fTotal - fOcc;
+            fs["criticalBeds"] = fResus;
+            floorStats.push_back(std::move(fs));
+        }
+
+        // Specialist availability
+        int readyDocs = 0, busyDocs = 0;
+        for (const auto& d : doctors) {
+            if (d.getAvailability()) readyDocs++;
+            else busyDocs++;
+        }
+
+        res["totalActivePatients"] = totalActivePatients;
+        res["waitingQueueCount"] = waitingCount;
+        res["occupiedCabins"] = occupiedCount;
+        res["vacantCabins"] = vacantCount;
+        res["maintenanceCabins"] = maintenanceCount;
+        res["totalCabins"] = (int)beds.size();
+        res["occupancyRatePct"] = beds.empty() ? 0 : (int)std::round(((double)occupiedCount / beds.size()) * 100.0);
+        res["totalSpecialists"] = (int)doctors.size();
+        res["readySpecialists"] = readyDocs;
+        res["busySpecialists"] = busyDocs;
+        res["criticalEsi1Count"] = esi1Count;
+        res["emergentEsi2Count"] = esi2Count;
+        res["urgentEsi3Count"] = esi3Count;
+        res["semiUrgentEsi4Count"] = esi4Count;
+        res["nonUrgentEsi5Count"] = esi5Count;
+        res["highNews2Alerts"] = criticalNews2Count;
+
+        crow::json::wvalue depts;
+        depts["cardiac"] = cardiacCount;
+        depts["cardiacAdmitted"] = cardiacAdmitted;
+        depts["cardiacQueue"] = cardiacQueue;
+
+        depts["trauma"] = traumaCount;
+        depts["traumaAdmitted"] = traumaAdmitted;
+        depts["traumaQueue"] = traumaQueue;
+
+        depts["pediatrics"] = pedsCount;
+        depts["pediatricsAdmitted"] = pedsAdmitted;
+        depts["pediatricsQueue"] = pedsQueue;
+
+        depts["neurology"] = neuroCount;
+        depts["neurologyAdmitted"] = neuroAdmitted;
+        depts["neurologyQueue"] = neuroQueue;
+
+        depts["respiratory"] = respCount;
+        depts["respiratoryAdmitted"] = respAdmitted;
+        depts["respiratoryQueue"] = respQueue;
+
+        depts["general"] = generalCount;
+        depts["generalAdmitted"] = generalAdmitted;
+        depts["generalQueue"] = generalQueue;
+        res["departments"] = std::move(depts);
+
+        res["floorStats"] = std::move(floorStats);
+        return res;
+    }
+
     bool configureCabin(int floorNum, const std::string& section, const std::string& cabinId, const std::string& action) {
         std::lock_guard<std::mutex> lock(sysMutex);
         if (action == "add") {
@@ -2679,6 +2831,11 @@ int run_server_app() {
     // GET: Master Clinical Disease Taxonomy (8 Medical Categories)
     CROW_ROUTE(app, "/api/diseases")([]() {
         return g_hospital.getDiseasesTaxonomyJson();
+    });
+
+    // GET: Dashboard Real-Time Analytics
+    CROW_ROUTE(app, "/api/analytics")([]() {
+        return g_hospital.getDashboardAnalyticsJson();
     });
 
     // POST: Role-Based Authentication (Admin, Staff Nurse, Attending Doctor)

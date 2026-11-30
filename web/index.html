@@ -33,9 +33,9 @@
 
         <!-- Role Profile Card & Session Switcher -->
         <div class="sidebar-user-card" onclick="openLoginModal()" title="Click to Switch Role">
-            <div class="user-avatar" id="sidebar-user-avatar">JH</div>
+            <div class="user-avatar" id="sidebar-user-avatar">RJ</div>
             <div class="user-meta">
-                <div class="user-name" id="sidebar-user-name">Jhon (Admin)</div>
+                <div class="user-name" id="sidebar-user-name">Dr. Rishabh Joshi (Admin)</div>
                 <div class="user-role-badge" id="sidebar-user-role">
                     <span class="dot dot-ready"></span>
                     <span id="sidebar-role-label">HOSPITAL ADMIN</span>
@@ -162,7 +162,7 @@
                 <button class="topbar-icon-btn" title="Hospital Settings" onclick="switchView('settings')">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
                 </button>
-                <div class="topbar-doctor-avatar" onclick="openLoginModal()" title="Dr. Jhon / Administrator">
+                <div class="topbar-doctor-avatar" onclick="openLoginModal()" title="Dr. Rishabh Joshi / Chief Administrator">
                     <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=100&auto=format&fit=crop&q=80" alt="Avatar">
                 </div>
             </div>
@@ -185,15 +185,15 @@
                 <!-- Greeting Header Banner -->
                 <div class="dashboard-banner-row">
                     <div class="banner-greeting">
-                        <h2>Welcome Back, Jhon! <span class="wave-emoji">👋</span></h2>
-                        <p class="banner-subtext">Latest updates for last 7 days. <a href="javascript:void(0)" onclick="switchView('patients')">Check Now</a></p>
+                        <h2>Welcome Back, Dr. Rishabh Joshi! <span class="wave-emoji">👋</span></h2>
+                        <p class="banner-subtext">Clinical Command Center &bull; C++17 Triage Core Engine Active &bull; <a href="javascript:void(0)" onclick="switchView('patients')">Inspect Live Triage Queue</a></p>
                     </div>
                     <div class="banner-actions">
                         <div class="custom-select-wrap">
                             <select class="select-pill" id="dashboard-timeframe" onchange="updateDashboardCharts(this.value)">
-                                <option value="weekly">Weekly</option>
-                                <option value="monthly">Monthly</option>
+                                <option value="live">Live Census</option>
                                 <option value="today">Today</option>
+                                <option value="weekly">Weekly</option>
                             </select>
                         </div>
                         <button class="btn btn-teal" onclick="previewAndAutoFillCabins()" style="display: flex; align-items: center; gap: 6px;" title="Auto-fill cabins across all floors according to priority matching">
@@ -207,53 +207,53 @@
                     </div>
                 </div>
 
-                <!-- Main Top Grid: 4 Stat Cards (Left) + Visitors Card (Right) -->
+                <!-- Main Top Grid: 4 Stat Cards (Left) + Specialization Volume Card (Right) -->
                 <div class="dashboard-top-grid">
                     <!-- Left: 2x2 Stat Cards -->
                     <div class="stats-2x2-grid">
-                        <!-- Stat Card 1: Total Patients -->
+                        <!-- Stat Card 1: Total Active Patients -->
                         <div class="med-stat-card">
                             <div class="med-card-header">
-                                <span class="stat-card-title">Total Patients</span>
-                                <button class="btn-card-link" onclick="switchView('patients')">View Details</button>
+                                <span class="stat-card-title">Total Active Patients</span>
+                                <button class="btn-card-link" onclick="switchView('patients')">View Queue</button>
                             </div>
                             <div class="stat-metric-row">
                                 <div class="stat-icon-wrap">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                                 </div>
                                 <div class="stat-number-wrap">
-                                    <span class="stat-big-num" id="stat-dash-patients">2,015</span>
-                                    <span class="badge-growth-green">+125</span>
+                                    <span class="stat-big-num" id="stat-dash-patients">0</span>
+                                    <span class="badge-growth-green" id="stat-dash-patients-badge">Active</span>
                                 </div>
                             </div>
-                            <div class="stat-card-sub">10% Increas Patients This Week.</div>
+                            <div class="stat-card-sub"><span id="stat-dash-patients-sub">0 in Cabins &bull; 0 in Queue</span></div>
                             <!-- Teal Curved Sparkline -->
                             <div class="sparkline-wrap">
-                                <svg class="sparkline-svg" viewBox="0 0 260 55">
+                                <svg class="sparkline-svg" viewBox="0 0 260 55" id="dash-sparkline-patients">
                                     <path d="M 0 42 C 30 45, 50 15, 80 30 C 110 45, 130 10, 160 22 C 190 35, 210 5, 240 18 C 250 22, 255 20, 260 15" fill="none" stroke="#00C2CB" stroke-width="3" stroke-linecap="round"/>
                                 </svg>
                             </div>
                         </div>
 
-                        <!-- Stat Card 2: Total Rooms -->
+                        <!-- Stat Card 2: Bed & Cabin Occupancy -->
                         <div class="med-stat-card">
                             <div class="med-card-header">
-                                <span class="stat-card-title">Total Rooms</span>
-                                <button class="btn-card-link" onclick="switchView('settings')">View Details</button>
+                                <span class="stat-card-title">Bed &amp; Cabin Occupancy</span>
+                                <button class="btn-card-link" onclick="switchView('settings')">View Floors</button>
                             </div>
                             <div class="stat-metric-row">
                                 <div class="stat-icon-wrap">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9h1M9 13h1M9 17h1"></path></svg>
                                 </div>
                                 <div class="stat-number-wrap">
-                                    <span class="stat-big-num" id="stat-dash-rooms">800</span>
-                                    <span class="badge-growth-green">+15</span>
+                                    <span class="stat-big-num" id="stat-dash-rooms">0 / 16</span>
+                                    <span class="badge-growth-green" id="stat-dash-rooms-badge">0% Occupied</span>
                                 </div>
                             </div>
-                            <div class="stat-card-sub"><span id="stat-dash-rooms-sub">2000 Available Bed Capacity.</span></div>
+                            <div class="stat-card-sub"><span id="stat-dash-rooms-sub">16 Vacant Cabins across 5 Floors</span></div>
                             <!-- Teal Bar Chart Sparkline -->
                             <div class="sparkline-wrap">
-                                <svg class="sparkline-svg" viewBox="0 0 260 50">
+                                <svg class="sparkline-svg" viewBox="0 0 260 50" id="dash-sparkline-rooms">
                                     <rect x="15" y="32" width="12" height="18" rx="2" fill="#00C2CB"/>
                                     <rect x="45" y="26" width="12" height="24" rx="2" fill="#00C2CB"/>
                                     <rect x="75" y="16" width="12" height="34" rx="2" fill="#00C2CB"/>
@@ -266,25 +266,25 @@
                             </div>
                         </div>
 
-                        <!-- Stat Card 3: Appointment -->
+                        <!-- Stat Card 3: Priority Triage Queue -->
                         <div class="med-stat-card">
                             <div class="med-card-header">
-                                <span class="stat-card-title">Appointment</span>
-                                <button class="btn-card-link" onclick="switchView('patients')">View Details</button>
+                                <span class="stat-card-title">Priority Triage Queue</span>
+                                <button class="btn-card-link" onclick="switchView('patients')">Triage Order</button>
                             </div>
                             <div class="stat-metric-row">
                                 <div class="stat-icon-wrap">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                                 </div>
                                 <div class="stat-number-wrap">
-                                    <span class="stat-big-num" id="stat-dash-appts">500</span>
-                                    <span class="badge-growth-green">+200</span>
+                                    <span class="stat-big-num" id="stat-dash-appts">0</span>
+                                    <span class="badge-growth-green" id="stat-dash-queue-badge">ESI / NEWS2</span>
                                 </div>
                             </div>
-                            <div class="stat-card-sub">20% Increased in This Week.</div>
+                            <div class="stat-card-sub"><span id="stat-dash-queue-sub">Awaiting Clinical Bay Assignment</span></div>
                             <!-- Dense Cyan Bars Sparkline -->
                             <div class="sparkline-wrap">
-                                <svg class="sparkline-svg" viewBox="0 0 260 50">
+                                <svg class="sparkline-svg" viewBox="0 0 260 50" id="dash-sparkline-queue">
                                     <rect x="8" y="28" width="6" height="22" rx="2" fill="#00C2CB"/>
                                     <rect x="22" y="22" width="6" height="28" rx="2" fill="#00C2CB"/>
                                     <rect x="36" y="32" width="6" height="18" rx="2" fill="#00C2CB"/>
@@ -307,39 +307,40 @@
                             </div>
                         </div>
 
-                        <!-- Stat Card 4: Surgery -->
+                        <!-- Stat Card 4: Critical & Resuscitation (ESI-1) -->
                         <div class="med-stat-card">
                             <div class="med-card-header">
-                                <span class="stat-card-title">Surgery</span>
-                                <button class="btn-card-link" onclick="switchView('patients')">View Details</button>
+                                <span class="stat-card-title">Resuscitation &amp; ESI-1 <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#EF4444; margin-left:3px;" title="High Acuity Indicator"></span></span>
+                                <button class="btn-card-link" onclick="switchView('patients')">Critical Care</button>
                             </div>
                             <div class="stat-metric-row">
                                 <div class="stat-icon-wrap">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
                                 </div>
                                 <div class="stat-number-wrap">
-                                    <span class="stat-big-num" id="stat-dash-surgery">10</span>
-                                    <span class="badge-growth-green">+5</span>
+                                    <span class="stat-big-num" id="stat-dash-surgery">0</span>
+                                    <span class="badge-growth-green" id="stat-dash-critical-badge">Immediate</span>
                                 </div>
                             </div>
-                            <div class="stat-card-sub">5 Surgeries scheduled Today</div>
+                            <div class="stat-card-sub"><span id="stat-dash-critical-sub">Specialists Actively Engaged</span></div>
                             <!-- Surgery Progress Bar Track -->
                             <div class="progress-bar-wrap">
                                 <div class="progress-track">
-                                    <div class="progress-fill-teal" style="width: 52%;"></div>
+                                    <div class="progress-fill-teal" id="stat-dash-critical-bar" style="width: 0%; background: #00C2CB;"></div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Right: Large Visitors Chart Card -->
+                    <!-- Right: Large Specialty Patient Volume Card (Dynamic Real Data) -->
                     <div class="med-chart-card visitors-card">
                         <div class="med-card-header">
-                            <span class="stat-card-title">Visitors</span>
+                            <span class="stat-card-title">Specialty Patient Distribution</span>
                             <div class="custom-select-wrap">
-                                <select class="select-pill-sm">
-                                    <option>Weekly</option>
-                                    <option>Monthly</option>
+                                <select class="select-pill-sm" onchange="updateDashboardCharts(this.value)">
+                                    <option value="all">All Specialties</option>
+                                    <option value="admitted">Admitted Only</option>
+                                    <option value="queue">Queue Only</option>
                                 </select>
                             </div>
                         </div>
@@ -350,58 +351,42 @@
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
                                 </div>
                                 <div class="stat-number-wrap">
-                                    <span class="stat-big-num">2,15,025</span>
-                                    <span class="badge-growth-green">+1,415</span>
+                                    <span class="stat-big-num" id="stat-dash-dept-total">0</span>
+                                    <span class="badge-growth-green" id="stat-dash-dept-badge">6 Specialties</span>
                                 </div>
                             </div>
                             <div class="visitors-legend">
-                                <span class="legend-box male"><span class="color-sq sq-cyan"></span> Male</span>
-                                <span class="legend-box female"><span class="color-sq sq-teal"></span> Female</span>
+                                <span class="legend-box"><span class="color-sq sq-teal"></span> Admitted</span>
+                                <span class="legend-box"><span class="color-sq sq-cyan"></span> In Queue</span>
                             </div>
                         </div>
 
-                        <!-- Bar Chart Mon-Sun matching image -->
-                        <div class="visitors-barchart-container">
-                            <svg class="barchart-svg" viewBox="0 0 440 220" preserveAspectRatio="none">
-                                <!-- Mon -->
-                                <rect x="30" y="140" width="12" height="60" rx="3" fill="#38BDF8"/>
-                                <rect x="46" y="90" width="12" height="110" rx="3" fill="#00C2CB"/>
-
-                                <!-- Tue -->
-                                <rect x="85" y="150" width="12" height="50" rx="3" fill="#38BDF8"/>
-                                <rect x="101" y="110" width="12" height="90" rx="3" fill="#00C2CB"/>
-
-                                <!-- Wed -->
-                                <rect x="140" y="170" width="12" height="30" rx="3" fill="#38BDF8"/>
-                                <rect x="156" y="80" width="12" height="120" rx="3" fill="#00C2CB"/>
-
-                                <!-- Thu -->
-                                <rect x="195" y="110" width="12" height="90" rx="3" fill="#38BDF8"/>
-                                <rect x="211" y="60" width="12" height="140" rx="3" fill="#00C2CB"/>
-
-                                <!-- Fri -->
-                                <rect x="250" y="100" width="12" height="100" rx="3" fill="#38BDF8"/>
-                                <rect x="266" y="30" width="12" height="170" rx="3" fill="#00C2CB"/>
-
-                                <!-- Sat -->
-                                <rect x="305" y="120" width="12" height="80" rx="3" fill="#38BDF8"/>
-                                <rect x="321" y="45" width="12" height="155" rx="3" fill="#00C2CB"/>
-
-                                <!-- Sun -->
-                                <rect x="360" y="105" width="12" height="95" rx="3" fill="#38BDF8"/>
-                                <rect x="376" y="70" width="12" height="130" rx="3" fill="#00C2CB"/>
-
+                        <!-- Dynamic Bar Chart across 6 Specialties -->
+                        <div class="visitors-barchart-container" id="dash-dept-chart-container">
+                            <svg class="barchart-svg" viewBox="0 0 440 220" id="dash-dept-svg" preserveAspectRatio="none">
                                 <!-- Baseline -->
-                                <line x1="20" y1="200" x2="420" y2="200" stroke="#F1F5F9" stroke-width="2"/>
+                                <line x1="20" y1="200" x2="420" y2="200" stroke="#E2E8F0" stroke-width="1.5"/>
+                                <!-- Placeholder bars until API loads -->
+                                <rect x="35" y="140" width="14" height="60" rx="3" fill="#00C2CB"/>
+                                <rect x="52" y="160" width="14" height="40" rx="3" fill="#38BDF8"/>
+                                <rect x="100" y="120" width="14" height="80" rx="3" fill="#00C2CB"/>
+                                <rect x="117" y="150" width="14" height="50" rx="3" fill="#38BDF8"/>
+                                <rect x="165" y="150" width="14" height="50" rx="3" fill="#00C2CB"/>
+                                <rect x="182" y="170" width="14" height="30" rx="3" fill="#38BDF8"/>
+                                <rect x="230" y="140" width="14" height="60" rx="3" fill="#00C2CB"/>
+                                <rect x="247" y="165" width="14" height="35" rx="3" fill="#38BDF8"/>
+                                <rect x="295" y="160" width="14" height="40" rx="3" fill="#00C2CB"/>
+                                <rect x="312" y="175" width="14" height="25" rx="3" fill="#38BDF8"/>
+                                <rect x="360" y="130" width="14" height="70" rx="3" fill="#00C2CB"/>
+                                <rect x="377" y="155" width="14" height="45" rx="3" fill="#38BDF8"/>
                             </svg>
-                            <div class="barchart-x-labels">
-                                <span>Mon</span>
-                                <span>Tue</span>
-                                <span>Wed</span>
-                                <span>Thu</span>
-                                <span>Fri</span>
-                                <span>Sat</span>
-                                <span>Sun</span>
+                            <div class="barchart-x-labels" id="dash-dept-x-labels">
+                                <span>Cardio</span>
+                                <span>Trauma</span>
+                                <span>Peds</span>
+                                <span>Neuro</span>
+                                <span>Pulm</span>
+                                <span>General</span>
                             </div>
                         </div>
                     </div>
@@ -510,14 +495,14 @@
                         </div>
                     </div>
 
-                    <!-- Right: Patients Status Multi-Bar Chart -->
+                    <!-- Right: Multi-Floor Facility & Bed Status (Dynamic Real Data) -->
                     <div class="med-card patients-status-card">
                         <div class="med-card-header">
-                            <span class="stat-card-title">Patients Status</span>
+                            <span class="stat-card-title">Multi-Floor Facility &amp; Bed Status</span>
                             <div class="custom-select-wrap">
-                                <select class="select-pill-sm">
-                                    <option>Weekly</option>
-                                    <option>Monthly</option>
+                                <select class="select-pill-sm" onchange="switchView('settings')">
+                                    <option value="all">Floors 0 - 4</option>
+                                    <option value="manage">Manage Cabins</option>
                                 </select>
                             </div>
                         </div>
@@ -525,77 +510,43 @@
                         <div class="status-headline-row">
                             <div class="stat-metric-row">
                                 <div class="stat-icon-wrap">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00C2CB" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3M9 9h1M9 13h1M9 17h1"></path></svg>
                                 </div>
                                 <div class="stat-number-wrap">
-                                    <span class="stat-big-num">1,05,145</span>
-                                    <span class="badge-growth-green">+1,102</span>
+                                    <span class="stat-big-num" id="stat-dash-floor-total">0 / 16</span>
+                                    <span class="badge-growth-green" id="stat-dash-floor-pct">0% Occupancy</span>
                                 </div>
                             </div>
                             <div class="status-legend">
-                                <span class="legend-box"><span class="color-sq sq-coral"></span> Patient In</span>
-                                <span class="legend-box"><span class="color-sq sq-teal"></span> Patient Out</span>
-                                <span class="legend-box"><span class="color-sq sq-cyan"></span> Discharged</span>
-                                <span class="legend-box"><span class="color-sq sq-green"></span> Emergency</span>
+                                <span class="legend-box"><span class="color-sq sq-teal"></span> Occupied</span>
+                                <span class="legend-box"><span class="color-sq" style="background:#E2E8F0;"></span> Vacant</span>
+                                <span class="legend-box"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#EF4444; margin-right:4px;"></span> Critical Cases</span>
                             </div>
                         </div>
 
-                        <!-- 4-Bar Multi Chart Mon-Sun matching image -->
-                        <div class="patients-barchart-container">
-                            <svg class="barchart-svg" viewBox="0 0 460 210" preserveAspectRatio="none">
+                        <!-- 5-Floor Dynamic Bar Chart -->
+                        <div class="patients-barchart-container" id="dash-floor-chart-container">
+                            <svg class="barchart-svg" viewBox="0 0 460 210" id="dash-floor-svg" preserveAspectRatio="none">
                                 <!-- Baseline -->
-                                <line x1="20" y1="190" x2="440" y2="190" stroke="#F1F5F9" stroke-width="2"/>
-
-                                <!-- Mon (4 bars) -->
-                                <rect x="30" y="80" width="8" height="110" rx="2" fill="#F87171"/>
-                                <rect x="40" y="110" width="8" height="80" rx="2" fill="#2DD4BF"/>
-                                <rect x="50" y="130" width="8" height="60" rx="2" fill="#38BDF8"/>
-                                <rect x="60" y="150" width="8" height="40" rx="2" fill="#34D399"/>
-
-                                <!-- Tue -->
-                                <rect x="88" y="95" width="8" height="95" rx="2" fill="#F87171"/>
-                                <rect x="98" y="125" width="8" height="65" rx="2" fill="#2DD4BF"/>
-                                <rect x="108" y="140" width="8" height="50" rx="2" fill="#38BDF8"/>
-                                <rect x="118" y="160" width="8" height="30" rx="2" fill="#34D399"/>
-
-                                <!-- Wed -->
-                                <rect x="146" y="110" width="8" height="80" rx="2" fill="#F87171"/>
-                                <rect x="156" y="100" width="8" height="90" rx="2" fill="#2DD4BF"/>
-                                <rect x="166" y="135" width="8" height="55" rx="2" fill="#38BDF8"/>
-                                <rect x="176" y="145" width="8" height="45" rx="2" fill="#34D399"/>
-
-                                <!-- Thu -->
-                                <rect x="204" y="85" width="8" height="105" rx="2" fill="#F87171"/>
-                                <rect x="214" y="115" width="8" height="75" rx="2" fill="#2DD4BF"/>
-                                <rect x="224" y="130" width="8" height="60" rx="2" fill="#38BDF8"/>
-                                <rect x="234" y="155" width="8" height="35" rx="2" fill="#34D399"/>
-
-                                <!-- Fri -->
-                                <rect x="262" y="120" width="8" height="70" rx="2" fill="#F87171"/>
-                                <rect x="272" y="135" width="8" height="55" rx="2" fill="#2DD4BF"/>
-                                <rect x="282" y="145" width="8" height="45" rx="2" fill="#38BDF8"/>
-                                <rect x="292" y="165" width="8" height="25" rx="2" fill="#34D399"/>
-
-                                <!-- Sat -->
-                                <rect x="320" y="70" width="8" height="120" rx="2" fill="#F87171"/>
-                                <rect x="330" y="90" width="8" height="100" rx="2" fill="#2DD4BF"/>
-                                <rect x="340" y="120" width="8" height="70" rx="2" fill="#38BDF8"/>
-                                <rect x="350" y="140" width="8" height="50" rx="2" fill="#34D399"/>
-
-                                <!-- Sun -->
-                                <rect x="378" y="60" width="8" height="130" rx="2" fill="#F87171"/>
-                                <rect x="388" y="80" width="8" height="110" rx="2" fill="#2DD4BF"/>
-                                <rect x="398" y="115" width="8" height="75" rx="2" fill="#38BDF8"/>
-                                <rect x="408" y="135" width="8" height="55" rx="2" fill="#34D399"/>
+                                <line x1="20" y1="190" x2="440" y2="190" stroke="#E2E8F0" stroke-width="1.5"/>
+                                <!-- Placeholder bars until API loads -->
+                                <rect x="40" y="90" width="16" height="100" rx="3" fill="#00C2CB"/>
+                                <rect x="60" y="140" width="16" height="50" rx="3" fill="#E2E8F0"/>
+                                <rect x="120" y="80" width="16" height="110" rx="3" fill="#00C2CB"/>
+                                <rect x="140" y="130" width="16" height="60" rx="3" fill="#E2E8F0"/>
+                                <rect x="200" y="110" width="16" height="80" rx="3" fill="#00C2CB"/>
+                                <rect x="220" y="120" width="16" height="70" rx="3" fill="#E2E8F0"/>
+                                <rect x="280" y="100" width="16" height="90" rx="3" fill="#00C2CB"/>
+                                <rect x="300" y="130" width="16" height="60" rx="3" fill="#E2E8F0"/>
+                                <rect x="360" y="120" width="16" height="70" rx="3" fill="#00C2CB"/>
+                                <rect x="380" y="100" width="16" height="90" rx="3" fill="#E2E8F0"/>
                             </svg>
-                            <div class="barchart-x-labels">
-                                <span>Mon</span>
-                                <span>Tue</span>
-                                <span>Wed</span>
-                                <span>Thu</span>
-                                <span>Fri</span>
-                                <span>Sat</span>
-                                <span>Sun</span>
+                            <div class="barchart-x-labels" id="dash-floor-x-labels">
+                                <span>Fl 0 (Trauma)</span>
+                                <span>Fl 1 (Cardio)</span>
+                                <span>Fl 2 (Peds)</span>
+                                <span>Fl 3 (Neuro)</span>
+                                <span>Fl 4 (General)</span>
                             </div>
                         </div>
                     </div>
@@ -628,17 +579,20 @@
                     </div>
                 </section>
 
-                <!-- Column 2: 2D Interactive Hospital Floor Blueprint -->
+                <!-- Column 2: 2D FLOOR MAP & 3D HOSPITAL TOWER (PURE VECTOR CODE - STRICTLY NO IMAGES) -->
                 <section class="panel floor-section">
                     <div class="panel-header">
                         <div>
-                            <h2>2D HOSPITAL ER BLUEPRINT</h2>
-                            <p class="panel-subtitle">Interactive Cabins &bull; Multi-Floor Facility</p>
+                            <h2 style="display: flex; align-items: center; gap: 8px;">
+                                <span>2D FLOOR MAP</span>
+                                <span class="badge-count mono" id="floor-blueprint-stats">16 Cabins &bull; 5 Floors</span>
+                            </h2>
+                            <p class="panel-subtitle" id="floor-blueprint-subtitle">Ground Floor: Acute Resuscitation &amp; Trauma Center</p>
                         </div>
                         <div class="floor-legend-minimal">
-                            <span class="legend-item"><span class="dot dot-red"></span> High Acuity</span>
-                            <span class="legend-item"><span class="dot dot-amber"></span> Urgent</span>
-                            <span class="legend-item"><span class="dot dot-slate"></span> Standard</span>
+                            <span class="legend-item"><span class="color-sq sq-dark" style="background:#0F2B48; border:1px solid #1E4976;"></span> Occupied</span>
+                            <span class="legend-item"><span class="color-sq sq-cyan" style="background:#00F0FF; box-shadow:0 0 6px #00F0FF;"></span> Vacant/Available</span>
+                            <span class="legend-item"><span class="dot dot-red"></span> High Acuity (●)</span>
                         </div>
                     </div>
 
@@ -651,8 +605,44 @@
                         <button class="floor-tab-btn" onclick="switchCommandFloor(4)">Floor 4 (Observation)</button>
                     </div>
 
-                    <div class="floor-scroll" id="command-floor-container">
-                        <!-- Populated dynamically via JS -->
+                    <!-- Blueprint Workspace: 2D Floor Map + Top-Right 3D Building Tower -->
+                    <div class="blueprint-workspace" id="blueprint-workspace">
+                        <!-- Top-Right: 3D Hospital Tower Widget (Pure Procedural Isometric Canvas) -->
+                        <div class="tower-3d-widget" id="tower-3d-widget" title="Interactive 3D Multi-Floor Hospital Tower - Click any floor to select">
+                            <div class="tower-3d-header">
+                                <span class="tower-3d-title">3D HOSPITAL TOWER</span>
+                                <span class="tower-3d-badge" id="tower-active-floor-badge">FL 0 ACTIVE</span>
+                            </div>
+                            <canvas id="hospital-3d-canvas" width="200" height="240"></canvas>
+                            <div class="tower-3d-hint">Click floor to inspect 3D slice</div>
+                        </div>
+
+                        <!-- Main 2D Architectural CAD Blueprint Map (Pure Procedural Vector SVG) -->
+                        <div class="blueprint-2d-container" id="blueprint-2d-container">
+                            <svg id="blueprint-2d-svg" viewBox="0 0 840 600" preserveAspectRatio="xMidYMid meet">
+                                <!-- Generated procedurally by JS -->
+                            </svg>
+
+                            <!-- Dynamic CDSS Floating Hover Tooltip -->
+                            <div class="blueprint-bed-tooltip" id="blueprint-bed-tooltip" style="display: none;"></div>
+
+                            <!-- Architectural Blueprint Legend (Matching User's Reference Image) -->
+                            <div class="blueprint-architectural-legend">
+                                <div class="legend-title">Legend</div>
+                                <div class="legend-row">
+                                    <span class="legend-chip chip-occupied"></span>
+                                    <span>Occupied</span>
+                                </div>
+                                <div class="legend-row">
+                                    <span class="legend-chip chip-available"></span>
+                                    <span>Vacant / Available</span>
+                                </div>
+                                <div class="legend-row">
+                                    <span class="dot dot-red" style="margin-right:2px;"></span>
+                                    <span>High Acuity (●)</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -1031,7 +1021,7 @@
                     <label class="role-card-option">
                         <input type="radio" name="auth-role" value="admin" checked>
                         <div class="role-card-inner">
-                            <strong>ADMINISTRATOR (JHON)</strong>
+                            <strong>CHIEF ADMINISTRATOR (DR. RISHABH JOSHI)</strong>
                             <small>Floor &amp; Cabin Settings, Shift Scheduler, System Audit</small>
                         </div>
                     </label>
@@ -1053,7 +1043,7 @@
 
                 <div class="form-group" style="margin-bottom:12px;">
                     <label>Username</label>
-                    <input type="text" id="login-username" value="Jhon" required>
+                    <input type="text" id="login-username" value="Dr. Rishabh Joshi" required>
                 </div>
                 <div class="form-group" style="margin-bottom:16px;">
                     <label>Password</label>
