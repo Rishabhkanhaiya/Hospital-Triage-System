@@ -97,22 +97,33 @@ In standard queue systems, priority is static once assigned. In our system:
 
 ---
 
-## 🚀 How to Compile & Run
+## 🚀 How to Run (Desktop GUI & Console)
 
-### Prerequisites
-* A C++ compiler supporting C++11 or higher (e.g. `g++`, `clang++`, or MSVC).
+### Option 1: 1-Click Desktop Runner (GUI or Console)
+Double-click `run.bat` in the project root (or `run_emergency_triage.bat` on your Desktop):
+* **Option 1**: Launches the **Full Windows Native GUI Application** (`HospitalTriageGUI.exe`).
+* **Option 2**: Launches the **Interactive Terminal Console** (`simple_triage.exe`).
 
-### Option 1: 1-Click Batch Runner (Windows)
-Double-click `run.bat` in the project root.
-
-### Option 2: Terminal / Command Prompt
+### Option 2: Manual Terminal Compilation
 ```bash
-# Compile
-g++ -Wall -Wextra simple_emergency_triage.cpp -o simple_triage.exe
+# Compile Full Native Desktop GUI (Pure C++ Win32 / Common Controls)
+g++ -O2 -Wall -Wextra triage_gui.cpp -o HospitalTriageGUI.exe -mwindows -lcomctl32 -lgdi32
 
-# Run
-./simple_triage.exe
+# Compile Interactive Terminal Console
+g++ -Wall -Wextra simple_emergency_triage.cpp -o simple_triage.exe
 ```
+
+---
+
+## 🖥️ Desktop GUI Features & Architecture
+The C++ GUI application provides an emergency department control dashboard:
+* **Real-time Live Triage Table**: Displays patients sorted by clinical urgency with color-coded row status (🔴 Critical Red, 🟡 Urgent Amber, 🟢 Normal Mint).
+* **Live KPI Telemetry Cards**: Instant visual counters for Level 1, 2, and 3 patient counts, available ICU beds, and on-duty doctors.
+* **1-Click Clinical Demo**: Instant load of benchmark patient cases for viva demonstration.
+* **Patient Registration Modal**: Full intake form with automatic NEWS2 acuity calculation and vital validation.
+* **Dynamic Re-Triage Simulator**: Select any waiting patient, inject shock vitals, and watch them jump live to Rank #1 on the board!
+* **Automated Doctor & Bed Match**: On admission, automatically matches specialized doctors and reserves trauma/ICU beds.
+* **Audit File Export**: Exports full ER audit snapshots to `triage_report.txt`.
 
 ---
 
