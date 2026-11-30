@@ -10,14 +10,16 @@
 #include <mutex>
 #include <chrono>
 #include <ctime>
-
-#define CROW_MAIN
-#include "crow.h"
+#include <thread>
 
 #ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
 #endif
+
+#define CROW_MAIN
+#include "crow.h"
 
 // ============================================================================
 // PART 1: CORS MIDDLEWARE (Cross-Origin Support)
@@ -921,7 +923,19 @@ void serveFile(crow::response& res, const std::string& path, const std::string& 
 // ============================================================================
 // MAIN FUNCTION & CROW HTTP ROUTES
 // ============================================================================
-int main() {
+int run_server_app() {
+#ifdef _WIN32
+    // Ensure working directory is set to the folder where the executable is located
+    char exePath[MAX_PATH];
+    if (GetModuleFileNameA(NULL, exePath, MAX_PATH) > 0) {
+        char* lastSlash = strrchr(exePath, '\\');
+        if (lastSlash) {
+            *lastSlash = '\0';
+            SetCurrentDirectoryA(exePath);
+        }
+    }
+#endif
+
     std::cout << "================================================================" << std::endl;
     std::cout << "  Hospital Emergency Triage & Acuity System - C++17 Backend Server" << std::endl;
     std::cout << "  Engine: Pure C++17 REST API (Crow + Asio)" << std::endl;
@@ -1175,12 +1189,29 @@ int main() {
     std::cout << "[INFO] Listening on http://localhost:8080" << std::endl;
 
 #ifdef _WIN32
-    // Launch browser on startup
-    ShellExecuteA(NULL, "open", "http://localhost:8080", NULL, NULL, SW_SHOWNORMAL);
+    // Launch browser in a background thread once server starts listening
+    std::thread([]() {
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        ShellExecuteA(NULL, "open", "http://localhost:8080", NULL, NULL, SW_SHOWNORMAL);
+    }).detach();
 #endif
 
-    // Start Crow Web Server on port 8080
-    app.port(8080).multithreaded().run();
+    try {
+        // Start Crow Web Server on port 8080
+        app.port(8080).multithreaded().run();
+    } catch (...) {
+        // If already running on port 8080, the browser already opened to it
+    }
 
     return 0;
 }
+
+int main() {
+    return run_server_app();
+}
+
+#ifdef _WIN32
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+    return run_server_app();
+}
+#endif

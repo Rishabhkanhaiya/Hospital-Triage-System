@@ -134,8 +134,8 @@ Double-click `run.bat` in the project root (or `run_emergency_triage.bat` on you
 
 ### Option 2: Manual Terminal Compilation
 ```bash
-# 1. Compile C++17 REST API Backend Server
-g++ -std=c++17 -O2 -I. -I./include backend_server.cpp -o HospitalTriageServer.exe -lws2_32 -lmswsock
+# 1. Compile C++17 REST API Backend Server (Silent Background GUI Process)
+g++ -std=c++17 -O2 -I. -I./include backend_server.cpp -o HospitalTriageServer.exe -mwindows -lws2_32 -lmswsock
 
 # 2. Compile 2D Medical Command Center Desktop GUI (Win32 GDI)
 g++ -std=c++17 -O2 -Wall -Wextra triage_gui.cpp -o HospitalTriageGUI.exe -mwindows -lcomctl32 -lgdi32

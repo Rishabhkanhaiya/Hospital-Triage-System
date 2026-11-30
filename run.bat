@@ -25,10 +25,8 @@ if "%choice%"=="0" exit /b
 :run_web_server
 if not exist HospitalTriageServer.exe (
     echo [INFO] Compiling C++17 REST API Server (Crow + Asio)...
-    g++ -std=c++17 -O2 -I. -I./include backend_server.cpp -o HospitalTriageServer.exe -lws2_32 -lmswsock
+    g++ -std=c++17 -O2 -I. -I./include backend_server.cpp -o HospitalTriageServer.exe -mwindows -lws2_32 -lmswsock
 )
-echo [INFO] Starting Hospital Emergency Triage C++ REST API Server on port 8080...
-echo [INFO] Opening web command center in your default browser...
 start "" HospitalTriageServer.exe
 exit /b
 
@@ -51,7 +49,7 @@ exit /b
 
 :recompile
 echo [1/3] Compiling C++17 REST API Server (HospitalTriageServer.exe)...
-g++ -std=c++17 -O2 -I. -I./include backend_server.cpp -o HospitalTriageServer.exe -lws2_32 -lmswsock
+g++ -std=c++17 -O2 -I. -I./include backend_server.cpp -o HospitalTriageServer.exe -mwindows -lws2_32 -lmswsock
 if %ERRORLEVEL% EQU 0 (echo     [SUCCESS] C++ REST API Server compiled cleanly!) else (echo     [ERROR] Server compilation failed!)
 
 echo [2/3] Compiling Native 2D Desktop GUI (HospitalTriageGUI.exe)...
