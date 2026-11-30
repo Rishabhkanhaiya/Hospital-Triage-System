@@ -1402,14 +1402,14 @@ body.app-layout {
     box-shadow: 0 2px 6px rgba(0, 194, 203, 0.25);
 }
 
-/* CAD Blueprint Controls & Environmental Telemetry HUD Bar */
+/* CAD Blueprint Controls & Environmental Telemetry HUD Bar (White Theme) */
 .blueprint-hud-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6px 12px;
-    background: #081B30;
-    border-bottom: 1px solid #142E50;
+    padding: 8px 14px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
     gap: 8px;
     flex-shrink: 0;
     overflow-x: hidden;
@@ -1418,17 +1418,17 @@ body.app-layout {
 .cad-layer-toggles {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
 }
 
 .cad-layer-btn {
-    padding: 3px 8px;
-    border-radius: 4px;
-    border: 1px solid #1E3E66;
-    background: rgba(14, 38, 68, 0.6);
-    color: #94A3B8;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #475569;
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -1436,56 +1436,57 @@ body.app-layout {
 }
 
 .cad-layer-btn:hover {
-    color: #00F0FF;
-    border-color: #00F0FF;
+    color: #0284C7;
+    border-color: #0284C7;
+    background: #F0F9FF;
 }
 
 .cad-layer-btn.active {
-    background: rgba(0, 240, 255, 0.15);
-    color: #00F0FF;
-    border-color: #00F0FF;
-    box-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+    background: #E0F2FE;
+    color: #0369A1;
+    border-color: #0284C7;
+    box-shadow: 0 1px 4px rgba(2, 132, 199, 0.2);
 }
 
 .cad-env-metrics {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
 }
 
 .cad-metric-item {
     display: flex;
     align-items: center;
-    gap: 4px;
-    font-size: 10px;
-    color: #94A3B8;
+    gap: 5px;
+    font-size: 11px;
+    color: #64748B;
     white-space: nowrap;
 }
 
 .cad-metric-item .metric-dot {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
 }
 
 .dot-green {
     background: #10B981;
-    box-shadow: 0 0 5px #10B981;
+    box-shadow: 0 0 5px rgba(16, 185, 129, 0.5);
 }
 
 .dot-cyan {
-    background: #00F0FF;
-    box-shadow: 0 0 5px #00F0FF;
+    background: #0284C7;
+    box-shadow: 0 0 5px rgba(2, 132, 199, 0.5);
 }
 
 .cad-metric-item .metric-label {
     color: #64748B;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .cad-metric-item .metric-val {
-    color: #CBD5E1;
-    font-weight: 700;
+    color: #0F172A;
+    font-weight: 800;
     font-family: monospace;
 }
 
@@ -1496,15 +1497,15 @@ body.app-layout {
 }
 
 .cad-ctrl-btn {
-    width: 24px;
-    height: 22px;
+    width: 26px;
+    height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 4px;
-    border: 1px solid #1E3E66;
-    background: rgba(14, 38, 68, 0.6);
-    color: #94A3B8;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #1E293B;
     font-family: inherit;
     font-size: 11px;
     font-weight: 700;
@@ -1513,46 +1514,49 @@ body.app-layout {
 }
 
 .cad-ctrl-btn:hover {
-    color: #00F0FF;
-    border-color: #00F0FF;
+    background: #F1F5F9;
+    border-color: #0284C7;
+    color: #0284C7;
 }
 
 /* ========================================================================== */
-/* ARCHITECTURAL 2D FLOOR MAP & 3D HOSPITAL TOWER (PURE VECTOR CODE - NO IMAGES) */
+/* ARCHITECTURAL 2D FLOOR MAP & 3D HOSPITAL TOWER (PURE VECTOR WHITE THEME)   */
 /* ========================================================================== */
 .blueprint-workspace {
     position: relative;
     flex: 1;
     display: flex;
     flex-direction: row;
-    background-color: #061426;
+    background-color: #F8FAFC;
     background-image: 
-        linear-gradient(rgba(0, 194, 203, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 194, 203, 0.05) 1px, transparent 1px);
-    background-size: 24px 24px;
-    border-top: 1px solid #142845;
+        linear-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border-top: 1px solid #E2E8F0;
     overflow: hidden;
     min-height: 520px;
 }
 
-/* 2D Architectural Blueprint Container (Clean & Unobstructed on Left) */
+/* 2D Architectural Blueprint Container (Clean & Unobstructed on Left, Vertical Scroll) */
 .blueprint-2d-container {
     position: relative;
     flex: 1;
     min-width: 0;
     height: 100%;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    padding: 12px;
-    overflow: hidden;
+    padding: 14px 18px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
 }
 
 #blueprint-2d-svg {
     width: 100%;
-    height: 100%;
-    max-height: 580px;
-    filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.55));
+    max-width: 740px;
+    height: auto;
+    filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.08));
 }
 
 /* Right Blueprint Sidebar (3D Tower + Level Controller Stack + Legend) */
@@ -1561,27 +1565,27 @@ body.app-layout {
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px;
-    background: rgba(7, 20, 38, 0.96);
-    border-left: 1px solid #142845;
+    gap: 10px;
+    padding: 12px;
+    background: #FFFFFF;
+    border-left: 1px solid #E2E8F0;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
 }
 
 .tower-3d-card {
-    background: rgba(10, 26, 48, 0.92);
-    border: 1px solid #1E3A5F;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
     border-radius: 8px;
     padding: 8px 10px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     transition: all 0.2s ease;
 }
 
 .tower-3d-card:hover {
-    border-color: #00F0FF;
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 16px rgba(0, 240, 255, 0.2);
+    border-color: #00C2CB;
+    box-shadow: 0 4px 14px rgba(0, 194, 203, 0.18);
 }
 
 .tower-3d-header {
@@ -1590,22 +1594,22 @@ body.app-layout {
     justify-content: space-between;
     margin-bottom: 4px;
     padding-bottom: 4px;
-    border-bottom: 1px solid rgba(30, 58, 95, 0.6);
+    border-bottom: 1px solid #E2E8F0;
 }
 
 .tower-3d-title {
     font-size: 10px;
     font-weight: 800;
-    color: #94A3B8;
+    color: #475569;
     letter-spacing: 0.6px;
 }
 
 .tower-3d-badge {
     font-size: 9px;
     font-weight: 700;
-    color: #00F0FF;
-    background: rgba(0, 240, 255, 0.12);
-    border: 1px solid rgba(0, 240, 255, 0.35);
+    color: #0369A1;
+    background: #E0F2FE;
+    border: 1px solid #BAE6FD;
     padding: 2px 6px;
     border-radius: 4px;
 }
@@ -1620,16 +1624,16 @@ body.app-layout {
 
 .tower-3d-hint {
     font-size: 8.5px;
-    color: #64748B;
+    color: #94A3B8;
     text-align: center;
     margin-top: 3px;
     letter-spacing: 0.3px;
 }
 
-/* Floor Level Controller Stack */
+/* Floor Level Controller Stack (White Theme) */
 .tower-level-controller {
-    background: rgba(10, 26, 48, 0.75);
-    border: 1px solid #142845;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
     border-radius: 8px;
     padding: 8px 10px;
     display: flex;
@@ -1640,7 +1644,7 @@ body.app-layout {
 .level-controller-title {
     font-size: 9.5px;
     font-weight: 800;
-    color: #94A3B8;
+    color: #64748B;
     letter-spacing: 0.6px;
     text-transform: uppercase;
 }
@@ -1656,11 +1660,11 @@ body.app-layout {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 5px 8px;
-    background: rgba(14, 34, 62, 0.75);
-    border: 1px solid #1E3A5F;
+    padding: 6px 10px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
     border-radius: 6px;
-    color: #E2E8F0;
+    color: #1E293B;
     font-family: inherit;
     cursor: pointer;
     text-align: left;
@@ -1668,31 +1672,31 @@ body.app-layout {
 }
 
 .tower-level-btn:hover {
-    background: rgba(20, 52, 92, 0.9);
-    border-color: #00F0FF;
+    background: #F1F5F9;
+    border-color: #00C2CB;
     transform: translateX(2px);
 }
 
 .tower-level-btn.active {
-    background: rgba(0, 194, 203, 0.18);
-    border-color: #00F0FF;
-    box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+    background: #E0F2FE;
+    border-color: #00C2CB;
+    box-shadow: 0 1px 4px rgba(0, 194, 203, 0.2);
 }
 
 .tower-level-btn .level-num {
     font-size: 11px;
     font-weight: 800;
-    color: #00F0FF;
-    background: rgba(0, 240, 255, 0.1);
-    padding: 2px 5px;
+    color: #0284C7;
+    background: #F0F9FF;
+    padding: 2px 6px;
     border-radius: 4px;
-    min-width: 22px;
+    min-width: 24px;
     text-align: center;
 }
 
 .tower-level-btn.active .level-num {
-    background: #00F0FF;
-    color: #061426;
+    background: #00C2CB;
+    color: #FFFFFF;
 }
 
 .tower-level-btn .level-info {
@@ -1705,7 +1709,7 @@ body.app-layout {
 .tower-level-btn .level-name {
     font-size: 10.5px;
     font-weight: 700;
-    color: #FFFFFF;
+    color: #0F172A;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1713,37 +1717,38 @@ body.app-layout {
 
 .tower-level-btn .level-meta {
     font-size: 8.5px;
-    color: #94A3B8;
+    color: #64748B;
 }
 
 .tower-level-btn .level-pill {
     font-size: 8.5px;
     font-weight: 700;
-    padding: 2px 5px;
+    padding: 2px 6px;
     border-radius: 4px;
-    background: rgba(0, 240, 255, 0.12);
-    color: #00F0FF;
-    border: 1px solid rgba(0, 240, 255, 0.3);
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
     white-space: nowrap;
 }
 
 .tower-level-btn .level-pill.occupied {
-    background: rgba(148, 163, 184, 0.12);
-    color: #94A3B8;
-    border-color: rgba(148, 163, 184, 0.25);
+    background: #FEF2F2;
+    color: #DC2626;
+    border-color: #FECACA;
 }
 
-/* Architectural Telemetry Legend in Sidebar */
+/* Architectural Telemetry Legend in Sidebar (White Theme) */
 .blueprint-architectural-legend {
-    background: rgba(10, 26, 48, 0.75);
-    border: 1px solid #142845;
+    position: relative;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
     border-radius: 8px;
     padding: 8px 10px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 10px;
-    color: #94A3B8;
+    gap: 6px;
+    font-size: 10.5px;
+    color: #475569;
 }
 
 /* SVG Blueprint Styles */
@@ -1822,61 +1827,17 @@ body.app-layout {
     fill: #94A3B8;
 }
 
-/* Architectural Legend (Matching Image) */
-.blueprint-architectural-legend {
-    position: relative;
-    background: rgba(10, 26, 48, 0.85);
-    border: 1px solid #142845;
-    border-radius: 8px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    font-size: 10px;
-    color: #CBD5E1;
-}
-
-.legend-title {
-    font-size: 11px;
-    font-weight: 700;
-    color: #94A3B8;
-    margin-bottom: 2px;
-}
-
-.legend-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.legend-chip {
-    width: 14px;
-    height: 10px;
-    border-radius: 2px;
-}
-
-.chip-occupied {
-    background-color: #0F2B48;
-    border: 1px solid #1E4976;
-}
-
-.chip-available {
-    background-color: #00F0FF;
-    border: 1px solid #38BDF8;
-    box-shadow: 0 0 8px #00F0FF;
-}
-
-/* Floating Hover Bed Tooltip (Matches Ward B - Bed 14 in image) */
+/* Floating Hover Bed Tooltip (Clean White Theme) */
 .blueprint-bed-tooltip {
     position: absolute;
-    background: #0A1C33;
-    border: 1px solid #00F0FF;
+    background: #FFFFFF;
+    border: 1.5px solid #00C2CB;
     border-radius: 6px;
     padding: 8px 12px;
-    color: #FFFFFF;
+    color: #0F172A;
     font-size: 11px;
     font-weight: 600;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 16px rgba(0, 240, 255, 0.35);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
     pointer-events: none;
     z-index: 40;
     white-space: nowrap;
@@ -1885,13 +1846,13 @@ body.app-layout {
 
 .blueprint-bed-tooltip .tooltip-title {
     font-weight: 800;
-    color: #00F0FF;
+    color: #0284C7;
     margin-bottom: 2px;
 }
 
 .blueprint-bed-tooltip .tooltip-sub {
     font-size: 10px;
-    color: #94A3B8;
+    color: #64748B;
 }
 
 .floor-scroll {
