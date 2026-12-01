@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Medicare - Hospital Command Center & Clinical Dashboard</title>
-    <link rel="stylesheet" href="style.css?v=13.2">
+    <link rel="stylesheet" href="style.css?v=13.4">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -561,16 +561,18 @@
             <div class="command-grid-layout">
                 <!-- Column 1: Live Priority Triage Queue (Strict Two-Color + Red Dot) -->
                 <section class="panel queue-section">
-                    <div class="panel-header">
-                        <div>
-                            <h2>LIVE TRIAGE QUEUE</h2>
-                            <p class="panel-subtitle">Sorted by Clinical Priority &bull; NEWS2</p>
+                    <div class="panel-header queue-header">
+                        <div class="queue-title-row">
+                            <h2 class="queue-title">LIVE TRIAGE QUEUE</h2>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <button class="btn btn-xs btn-teal" onclick="previewAndAutoFillCabins()" title="Auto-fill cabins across all floors according to priority matching">
+                        <div class="queue-sub-row">
+                            <span class="panel-subtitle">Priority &bull; NEWS2</span>
+                            <span class="badge-count mono queue-count-badge" id="queue-count">0 Enqueued</span>
+                        </div>
+                        <div class="queue-header-action">
+                            <button class="btn btn-xs btn-teal btn-autofill-full" onclick="previewAndAutoFillCabins()" title="Auto-fill cabins across all floors according to priority matching">
                                 ⚡ Auto-Fill Cabins
                             </button>
-                            <span class="badge-count mono" id="queue-count">0 Enqueued</span>
                         </div>
                     </div>
 
@@ -1522,6 +1524,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=13.2"></script>
+    <script src="app.js?v=13.4"></script>
 </body>
 </html>

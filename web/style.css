@@ -1194,14 +1194,14 @@ body.app-layout {
 /* ========================================================================== */
 .command-grid-layout {
     display: grid;
-    grid-template-columns: 220px 1fr 280px;
+    grid-template-columns: 240px 1fr 285px;
     height: 100%;
     overflow: hidden;
 }
 
 @media (max-width: 1366px) {
     .command-grid-layout {
-        grid-template-columns: 205px 1fr 265px;
+        grid-template-columns: 225px 1fr 275px;
     }
 }
 
@@ -1226,6 +1226,82 @@ body.app-layout {
     border-bottom: 1px solid var(--color-border);
     background-color: var(--color-surface);
     flex-shrink: 0;
+}
+
+.panel-header.queue-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 10px 12px;
+}
+
+.queue-title-row {
+    width: 100%;
+}
+
+.queue-title-row h2 {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: 0.6px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.queue-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.queue-sub-row .panel-subtitle {
+    font-size: 9.5px;
+    color: var(--text-secondary);
+    margin: 0;
+    white-space: nowrap;
+}
+
+.queue-count-badge {
+    flex-shrink: 0;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+    white-space: nowrap;
+}
+
+.queue-header-action {
+    width: 100%;
+    margin-top: 2px;
+}
+
+.btn-autofill-full {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: none;
+    background: #00C2CB;
+    color: #FFFFFF;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0, 194, 203, 0.25);
+    transition: all 0.15s ease;
+}
+
+.btn-autofill-full:hover {
+    background: #00A8B0;
+    box-shadow: 0 2px 6px rgba(0, 194, 203, 0.35);
+    transform: translateY(-0.5px);
 }
 
 .panel-header h2 {
