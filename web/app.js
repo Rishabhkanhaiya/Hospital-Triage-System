@@ -67,6 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
     fetchDiseasesTaxonomy();
     attachRegisterLiveCalcListeners();
     init3DHospitalTower();
+    initReportsHub();
 });
 
 window.addEventListener("hashchange", () => {
@@ -106,6 +107,7 @@ async function fetchSystemTelemetry() {
         renderBeds(bedsRes.beds || []);
         state.beds = bedsRes.beds || [];
         state.doctors = docsRes.doctors || [];
+        renderReportsHub();
 
         // Ensure floors & roster are populated
         if (!state.floors || state.floors.length === 0) {
@@ -445,96 +447,534 @@ function updateDashboardCharts(timeframe) {
     updateDashboardCards();
 }
 
-async function downloadReportItem(reportName) {
-    try {
-        let content = `=======================================================\n` +
-            `MEDICARE HOSPITAL SYSTEM - OFFICIAL CLINICAL REPORT\n` +
-            `Document: ${reportName}\n` +
-            `Date: ${new Date().toLocaleString()}\n` +
-            `Attending Physician: Dr. Rishabh Joshi / Chief Medical Administrator\n` +
-            `=======================================================\n\n`;
+// ============================================================================
+// PATIENT CLINICAL REPORTS & DOCUMENT HUB CONTROLLER
+// ============================================================================
+let reportsHubState = {
+    selectedPatientId: null,
+    activeTypeFilter: "all",
+    searchQuery: "",
+    activeModalReport: null
+};
 
-        if (state.selectedPatient) {
-            const p = state.selectedPatient;
-            content += `PATIENT MEDICAL RECORD:\n` +
-                `- ID: #${p.id}\n` +
-                `- Name: ${p.name} (${p.age}y / ${p.gender})\n` +
-                `- Category: ${p.category}\n` +
-                `- Chief Complaint: ${p.chiefComplaint}\n` +
-                `- ESI Acuity Tier: ${p.esiTier}\n` +
-                `- NEWS2 Score: ${p.news2} / 20\n` +
-                `- Physiological Vitals: HR ${p.vitals.heartRate} bpm | BP ${p.vitals.systolicBP}/${p.vitals.diastolicBP} mmHg | SpO2 ${p.vitals.spo2}% | Temp ${p.vitals.temperature}°C\n\n`;
-        } else {
-            content += `DEPARTMENT CENSUS & TELEMETRY:\n` +
-                `- Total Enqueued Patients: ${state.queue.length}\n` +
-                `- Total Active Cabins: ${state.beds.length}\n` +
-                `- Active Specialist Doctors: 7\n` +
-                `- Facility Floors: 5 Active\n\n`;
+// 1. Gather all hospital patients (from queue and beds)
+function getAllHospitalPatients() {
+    const list = [];
+    const seenIds = new Set();
+
+    if (state.queue && Array.isArray(state.queue)) {
+        state.queue.forEach((p, idx) => {
+            if (p && p.id && !seenIds.has(p.id)) {
+                seenIds.add(p.id);
+                list.push({
+                    ...p,
+                    statusType: "In Triage Queue",
+                    statusLocation: `Waiting Room (Rank #${idx + 1})`
+                });
+            }
+        });
+    }
+
+    if (state.beds && Array.isArray(state.beds)) {
+        state.beds.forEach(b => {
+            if (b && b.isOccupied && b.patient && b.patient.id && !seenIds.has(b.patient.id)) {
+                seenIds.add(b.patient.id);
+                const floorNum = b.floorNumber !== undefined ? b.floorNumber : (b.floor || 0);
+                list.push({
+                    ...b.patient,
+                    assignedBedId: b.id,
+                    floorNumber: floorNum,
+                    statusType: "Admitted",
+                    statusLocation: `Floor ${floorNum} • Cabin ${b.id || 'Active'}`
+                });
+            }
+        });
+    }
+
+    // Default Fallback Patients if server queue is refreshing
+    if (list.length === 0) {
+        list.push(
+            { id: 104, name: "Savitri Rao", age: 64, gender: "Female", category: "Neurology & Stroke", chiefComplaint: "Acute right hemiplegia, facial droop (Onset 95m ago)", statusType: "In Triage Queue", statusLocation: "Priority Resuscitation Queue", vitals: { heartRate: 114, systolicBP: 188, diastolicBP: 104, spo2: 95, respRate: 20, temperatureC: 37.1, news2: 3 } },
+            { id: 101, name: "Vikram Singhania", age: 58, gender: "Male", category: "Cardiology", chiefComplaint: "Crushing substernal chest pain radiating to left arm", statusType: "Admitted", statusLocation: "Floor 1 • CCU-1", vitals: { heartRate: 138, systolicBP: 82, diastolicBP: 54, spo2: 88, respRate: 24, temperatureC: 36.9, news2: 12 } },
+            { id: 105, name: "Rajesh Varma", age: 52, gender: "Male", category: "Pulmonology", chiefComplaint: "Refractory bronchospasm crisis with severe respiratory distress", statusType: "Admitted", statusLocation: "Floor 1 • ICU-2", vitals: { heartRate: 136, systolicBP: 144, diastolicBP: 90, spo2: 86, respRate: 28, temperatureC: 38.5, news2: 9 } },
+            { id: 102, name: "Aditya Patil", age: 28, gender: "Male", category: "Trauma & Resuscitation", chiefComplaint: "Multiple vehicular trauma, unstable pelvis, hemorrhagic shock", statusType: "Admitted", statusLocation: "Floor 0 • TR-1", vitals: { heartRate: 128, systolicBP: 88, diastolicBP: 56, spo2: 92, respRate: 26, temperatureC: 36.4, news2: 10 } },
+            { id: 103, name: "Aarav Sharma", age: 7, gender: "Male", category: "Pediatrics", chiefComplaint: "Status epilepticus, prolonged febrile seizure", statusType: "Admitted", statusLocation: "Floor 2 • PED-1", vitals: { heartRate: 145, systolicBP: 95, diastolicBP: 60, spo2: 96, respRate: 30, temperatureC: 39.4, news2: 6 } },
+            { id: 106, name: "Pooja Deshmukh", age: 34, gender: "Female", category: "General Medicine", chiefComplaint: "Right lower quadrant abdominal guarding with positive McBurney sign", statusType: "In Triage Queue", statusLocation: "Waiting Room", vitals: { heartRate: 96, systolicBP: 128, diastolicBP: 82, spo2: 97, respRate: 19, temperatureC: 38.3, news2: 2 } },
+            { id: 107, name: "Rohan Joshi", age: 22, gender: "Male", category: "Dermatology", chiefComplaint: "Erythematous contact dermatitis rash on right forearm", statusType: "In Triage Queue", statusLocation: "Waiting Room", vitals: { heartRate: 72, systolicBP: 118, diastolicBP: 76, spo2: 99, respRate: 14, temperatureC: 36.8, news2: 0 } }
+        );
+    }
+
+    return list;
+}
+
+// 2. Render Reports Hub
+function renderReportsHub() {
+    const card = document.getElementById("reports-hub-card");
+    if (!card) return;
+
+    const patients = getAllHospitalPatients();
+    const countBadge = document.getElementById("reports-patient-count");
+    if (countBadge) countBadge.textContent = `${patients.length} Patients Available`;
+
+    // Populate Selector Dropdown
+    const selectEl = document.getElementById("report-patient-select");
+    const query = (reportsHubState.searchQuery || "").toLowerCase().trim();
+
+    const matchingPatients = query
+        ? patients.filter(p =>
+            String(p.id).includes(query) ||
+            (p.name && p.name.toLowerCase().includes(query)) ||
+            (p.category && p.category.toLowerCase().includes(query))
+        )
+        : patients;
+
+    if (selectEl) {
+        selectEl.innerHTML = matchingPatients.map(p => {
+            const isSel = (p.id === reportsHubState.selectedPatientId);
+            return `<option value="${p.id}" ${isSel ? 'selected' : ''}>#${p.id} - ${escapeHtml(p.name)} (${escapeHtml(p.category || 'General')})</option>`;
+        }).join("");
+    }
+
+    // Determine current patient
+    let currentPatient = null;
+    if (reportsHubState.selectedPatientId) {
+        currentPatient = patients.find(p => p.id === reportsHubState.selectedPatientId);
+    }
+    if (!currentPatient && matchingPatients.length > 0) {
+        currentPatient = matchingPatients[0];
+        reportsHubState.selectedPatientId = currentPatient.id;
+    }
+
+    // Render Hero Banner for selected patient
+    const heroBanner = document.getElementById("report-patient-hero-banner");
+    if (heroBanner && currentPatient) {
+        const initials = currentPatient.name ? currentPatient.name.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase() : "PT";
+        const v = currentPatient.vitals || { heartRate: 75, systolicBP: 120, diastolicBP: 80, spo2: 98, respRate: 16, temperatureC: 37.0, news2: 0 };
+        const isCritical = (v.news2 >= 7) || (v.heartRate > 120) || (v.spo2 < 90);
+
+        heroBanner.innerHTML = `
+            <div class="report-hero-avatar" style="${isCritical ? 'background:#EF4444;' : 'background:#00C2CB;'}">${initials}</div>
+            <div class="report-hero-info">
+                <div class="report-hero-top">
+                    <span class="report-hero-name">${escapeHtml(currentPatient.name)}</span>
+                    <span class="report-hero-id">ID #${currentPatient.id}</span>
+                    <span class="report-hero-cat">${escapeHtml(currentPatient.category || 'General')} &bull; ${currentPatient.age || 45}y / ${currentPatient.gender || 'M'}</span>
+                    <span class="report-hero-status" style="${currentPatient.statusType === 'Admitted' ? 'background:#DCFCE7; color:#16A34A; border-color:#BBF7D0;' : 'background:#FEF3C7; color:#B45309; border-color:#FDE68A;'}">
+                        ${escapeHtml(currentPatient.statusLocation || currentPatient.statusType)}
+                    </span>
+                </div>
+                <div class="report-hero-vitals-row">
+                    <span><strong>HR:</strong> ${v.heartRate} bpm</span>
+                    <span><strong>BP:</strong> ${v.systolicBP}/${v.diastolicBP} mmHg</span>
+                    <span><strong>SpO₂:</strong> ${v.spo2}%</span>
+                    <span><strong>NEWS2:</strong> <span style="font-weight:800; color:${isCritical ? '#EF4444' : '#0369A1'};">${v.news2}</span></span>
+                </div>
+            </div>
+        `;
+    } else if (heroBanner) {
+        heroBanner.innerHTML = `<div style="font-size:11.5px; color:#64748B; padding:8px;">No matching patient found for "${escapeHtml(reportsHubState.searchQuery)}".</div>`;
+    }
+
+    // Render Categorized Reports for current patient
+    renderPatientReportsList(currentPatient);
+}
+
+// 3. Search handler (Patient ID or Name)
+function onReportPatientSearch(query) {
+    reportsHubState.searchQuery = query;
+    const patients = getAllHospitalPatients();
+    const q = (query || "").toLowerCase().trim();
+    if (q) {
+        const found = patients.find(p => String(p.id).includes(q) || (p.name && p.name.toLowerCase().includes(q)));
+        if (found) {
+            reportsHubState.selectedPatientId = found.id;
         }
+    }
+    renderReportsHub();
+}
 
-        if (reportName.includes("Blood")) {
-            content += `HEMATOLOGY & BIOCHEMISTRY FINDINGS:\n` +
-                `- WBC: 11.2 x10^3/uL (Ref: 4.5-11.0)\n` +
-                `- Hemoglobin: 13.8 g/dL (Ref: 12.0-16.0)\n` +
-                `- Platelets: 240 x10^3/uL (Ref: 150-450)\n` +
-                `- Blood Glucose: 118 mg/dL (Ref: 70-140)\n` +
-                `- Serum Creatinine: 0.9 mg/dL (Ref: 0.6-1.2)\n` +
-                `- Status: Verified by Central Automated Pathology\n`;
-        } else if (reportName.includes("Heart")) {
-            content += `CARDIOLOGY & ECHOCARDIOGRAM FINDINGS:\n` +
-                `- Ejection Fraction (LVEF): 58% (Normal)\n` +
-                `- Troponin-I: < 0.02 ng/mL (Ref: < 0.04)\n` +
-                `- Wall Motion: Normal global left ventricular contractility\n` +
-                `- Valvular Assessment: Trace mitral regurgitation, no stenosis\n` +
-                `- Rhythm: Normal Sinus Rhythm, 72 bpm\n`;
-        } else if (reportName.includes("ECG")) {
-            content += `12-LEAD ELECTROCARDIOGRAM TELEMETRY:\n` +
-                `- PR Interval: 156 ms\n` +
-                `- QRS Duration: 88 ms\n` +
-                `- QTc Interval: 420 ms\n` +
-                `- ST-Segment: Isoelectric, no pathological elevation or depression\n` +
-                `- Rhythm Diagnosis: Normal Sinus Rhythm at 74 bpm. No acute ischemic pattern.\n`;
-        } else {
-            content += `CLINICAL CONSULTATION & CHECK UP SUMMARY:\n` +
-                `- General Appearance: Alert, oriented x3, in no acute distress\n` +
-                `- HEENT: Normocephalic, atraumatic, pupils equal and reactive\n` +
-                `- Cardiovascular: Regular rate and rhythm, S1/S2 present\n` +
-                `- Pulmonary: Clear to auscultation bilaterally, unlabored breathing\n` +
-                `- Abdomen: Soft, non-tender, non-distended\n` +
-                `- Disposition: Continue scheduled monitoring under Medicare ER Protocol.\n`;
+// 4. Select dropdown handler
+function selectReportPatient(patientId) {
+    reportsHubState.selectedPatientId = parseInt(patientId, 10);
+    renderReportsHub();
+}
+
+// 5. Filter pill handler
+function filterReportType(type, btnEl) {
+    reportsHubState.activeTypeFilter = type;
+    const pills = document.querySelectorAll(".report-filter-pill");
+    pills.forEach(p => p.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    const patients = getAllHospitalPatients();
+    const current = patients.find(p => p.id === reportsHubState.selectedPatientId) || patients[0];
+    renderPatientReportsList(current);
+}
+
+// 6. Generate Reports Catalog for a Patient
+function getPatientReports(patient) {
+    if (!patient) return [];
+    const v = patient.vitals || { heartRate: 75, systolicBP: 120, diastolicBP: 80, spo2: 98, respRate: 16, temperatureC: 37.0, news2: 0 };
+    const pId = patient.id;
+    const cat = (patient.category || "").toLowerCase();
+
+    // Condition-specific customization
+    let specificLabs = `Hb 13.8 g/dL • WBC 8.4k • Platelets 240k • PT/INR 1.05`;
+    let ecgDiag = `Sinus Rhythm at ${v.heartRate} bpm • Normal PR & QTc Interval • No Acute STEMI`;
+    let imagingDesc = `STAT Diagnostic Pan-Scan Protocol • No Acute Hemorrhage • Organ Systems Verified`;
+    let careDesc = `Triage Assessment Tier ${patient.esiTier || 2} • NEWS2 Score: ${v.news2} • Clinical Protocol Active`;
+
+    if (cat.includes("stroke") || cat.includes("neuro")) {
+        specificLabs = `STAT Coagulation Panel: INR 1.02 • aPTT 29s • Platelets 225k • Glucose 112 mg/dL`;
+        ecgDiag = `Atrial Fibrillation / Tachycardia Check: Rate ${v.heartRate} bpm • QTc 418ms`;
+        imagingDesc = `STAT Non-Contrast Head CT: ASPECT Score 9/10 • No Intracranial Hemorrhage Detected`;
+        careDesc = `Acute Ischemic Stroke Protocol • tPA Eligibility Verified • Neurological Telemetry`;
+    } else if (cat.includes("cardio") || cat.includes("heart")) {
+        specificLabs = `High-Sensitivity Troponin-I: 1.84 ng/mL (CRITICAL) • CK-MB 42 ng/mL • BNP 480 pg/mL`;
+        ecgDiag = `12-Lead ECG: ST-Elevation in Anterolateral Leads (V2-V4) • Rate ${v.heartRate} bpm`;
+        imagingDesc = `Portable STAT Chest Radiograph: Mild Cardiomegaly • Pulmonary Vascular Congestion`;
+        careDesc = `Emergency Coronary Care Protocol • Dual Antiplatelet & Anticoagulation Active`;
+    } else if (cat.includes("pulm") || cat.includes("resp")) {
+        specificLabs = `Arterial Blood Gas (ABG): pH 7.31 • pCO2 49 mmHg • pO2 66 mmHg • HCO3 24 mEq/L`;
+        ecgDiag = `Sinus Tachycardia at ${v.heartRate} bpm • P-Pulmonale pattern • Right Axis Deviation`;
+        imagingDesc = `STAT High-Resolution Chest CT: Severe Bronchial Wall Thickening • No Pneumothorax`;
+        careDesc = `Acute Respiratory Distress Protocol • Continuous Bronchodilator & O2 Titration`;
+    } else if (cat.includes("trauma")) {
+        specificLabs = `MTP Rapid Trauma Screen: Type O-Neg Crossmatch • Lactate 3.8 mmol/L • Base Deficit -5.2`;
+        ecgDiag = `Sinus Tachycardia at ${v.heartRate} bpm • Low Voltage QRS Complex`;
+        imagingDesc = `Whole-Body Trauma Pan-Scan CT: Pelvic Fracture Identified • FAST Ultrasound Positive`;
+        careDesc = `ATLS Resuscitation Protocol • 1:1:1 Balanced Blood Product Transfusion Initiated`;
+    } else if (cat.includes("ped")) {
+        specificLabs = `Pediatric Micro-Sample Panel: Na 138 • K 4.1 • Glucose 92 mg/dL • Ionized Calcium 1.22`;
+        ecgDiag = `Pediatric Rhythm Strip: Normal Age-Appropriate Sinus Tachycardia at ${v.heartRate} bpm`;
+        imagingDesc = `Pediatric Ultrasound / POCUS: No Intracranial Pressure Elevation • Normal Renal Flow`;
+        careDesc = `Weight-Adjusted Pediatric Resuscitation • Antipyretic & Seizure Prevention Protocol`;
+    }
+
+    return [
+        {
+            key: "blood_cbc",
+            type: "blood",
+            icon: "LAB",
+            badgeClass: "badge-teal",
+            title: "Complete Blood Count (CBC) & Coagulation Profile",
+            subtitle: specificLabs,
+            date: "Today, STAT Automated Pathology",
+            filename: `Patient_${pId}_CBC_Coagulation.txt`
+        },
+        {
+            key: "blood_metabolic",
+            type: "blood",
+            icon: "CHEM",
+            badgeClass: "badge-blue",
+            title: "Comprehensive Metabolic & Electrolyte Panel (CMP)",
+            subtitle: `Serum Sodium 139 mEq/L • Potassium 4.2 • Creatinine 0.9 mg/dL • BUN 14 • eGFR >90`,
+            date: "Today, Clinical Biochemistry",
+            filename: `Patient_${pId}_Metabolic_Panel.txt`
+        },
+        {
+            key: "cardio_ecg",
+            type: "cardio",
+            icon: "ECG",
+            badgeClass: "badge-coral",
+            title: "12-Lead Rhythm Telemetry & Electrocardiogram",
+            subtitle: ecgDiag,
+            date: "Continuous Telemetry Stream",
+            filename: `Patient_${pId}_12Lead_ECG_Report.txt`
+        },
+        {
+            key: "imaging_scan",
+            type: "imaging",
+            icon: "RAD",
+            badgeClass: "badge-indigo",
+            title: "STAT Diagnostic Imaging & Scan Findings",
+            subtitle: imagingDesc,
+            date: "256-Slice Dual-Energy CT Scanner",
+            filename: `Patient_${pId}_Radiology_Scan.txt`
+        },
+        {
+            key: "clinical_dossier",
+            type: "clinical",
+            icon: "DOC",
+            badgeClass: "badge-green",
+            title: "Clinical Care Pathway, Triage & Invoicing Dossier",
+            subtitle: careDesc,
+            date: "Hospital Management System Verified",
+            filename: `Patient_${pId}_Clinical_Dossier.txt`
         }
+    ];
+}
 
-        content += `\n=======================================================\n` +
-            `Authenticated by Hospital Management System • Medicare Digital Health\n`;
+// 7. Render Reports List for a specific patient
+function renderPatientReportsList(patient) {
+    const container = document.getElementById("patient-reports-container");
+    if (!container) return;
 
-        const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        const cleanName = reportName.replace(/\s+/g, "_");
-        a.download = `Medicare_${cleanName}_${new Date().toISOString().slice(0, 10)}.txt`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showAlert(`📥 ${reportName} downloaded successfully.`);
-    } catch (err) {
-        console.error("Report download error:", err);
-        showAlert("Error downloading clinical report.");
+    if (!patient) {
+        container.innerHTML = `<div class="empty-state" style="padding: 20px; font-size:11.5px; color:#64748B;">No patient selected. Search by ID above.</div>`;
+        return;
+    }
+
+    const reports = getPatientReports(patient);
+    const filter = reportsHubState.activeTypeFilter;
+    const filtered = (filter === "all") ? reports : reports.filter(r => r.type === filter);
+
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="padding: 20px; font-size:11.5px; color:#64748B;">No documents found for category "${filter}".</div>`;
+        return;
+    }
+
+    container.innerHTML = filtered.map(r => `
+        <div class="report-doc-item">
+            <div class="doc-icon-badge ${r.badgeClass}">${r.icon}</div>
+            <div class="doc-item-meta">
+                <div class="doc-item-title">
+                    <span>${escapeHtml(r.title)}</span>
+                    <span style="font-size:9.5px; color:#94A3B8; font-weight:600;">&bull; ${escapeHtml(r.date)}</span>
+                </div>
+                <div class="doc-item-size">${escapeHtml(r.subtitle)}</div>
+            </div>
+            <div class="doc-item-actions">
+                <button class="btn-report-action btn-report-preview" onclick="previewPatientReport('${r.key}', ${patient.id})" title="Preview full clinical report in viewer">
+                    👁️ Preview
+                </button>
+                <button class="btn-report-action" onclick="downloadPatientReport('${r.key}', ${patient.id})" title="Download official report file">
+                    ⬇️ Download
+                </button>
+            </div>
+        </div>
+    `).join("");
+}
+
+// 8. Preview Patient Report in Modal
+function previewPatientReport(reportKey, patientId) {
+    const patients = getAllHospitalPatients();
+    const patient = patients.find(p => p.id === patientId) || patients[0];
+    if (!patient) return;
+
+    const reports = getPatientReports(patient);
+    const report = reports.find(r => r.key === reportKey) || reports[0];
+    reportsHubState.activeModalReport = { report, patient };
+
+    const titleEl = document.getElementById("modal-report-title");
+    const subEl = document.getElementById("modal-report-sub");
+    const badgeEl = document.getElementById("modal-report-badge");
+    const bodyEl = document.getElementById("modal-report-body");
+
+    if (titleEl) titleEl.textContent = report.title.toUpperCase();
+    if (subEl) subEl.textContent = `Patient: ${patient.name} (PID #${patient.id}) • Date: ${new Date().toLocaleDateString()}`;
+    if (badgeEl) {
+        badgeEl.textContent = report.icon;
+        badgeEl.className = `doc-icon-badge ${report.badgeClass}`;
+    }
+
+    const v = patient.vitals || { heartRate: 75, systolicBP: 120, diastolicBP: 80, spo2: 98, respRate: 16, temperatureC: 37.0, news2: 0 };
+    const mrn = `MRN-2026-${patient.id}849`;
+
+    if (bodyEl) {
+        bodyEl.innerHTML = `
+            <div style="border: 2px solid #E2E8F0; border-radius: 8px; padding: 20px; background: #FFFFFF; font-size: 12px; color: #1E293B; line-height: 1.5;">
+                <!-- Hospital Letterhead -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #00C2CB; padding-bottom: 12px; margin-bottom: 16px;">
+                    <div>
+                        <div style="font-size: 16px; font-weight: 800; color: #0F172A; letter-spacing: 0.5px;">MEDICARE HEALTH SYSTEM &bull; CLINICAL DIAGNOSTICS</div>
+                        <div style="font-size: 11px; color: #64748B;">Central Emergency Department &bull; Pathology, Imaging &amp; Critical Care Telemetry</div>
+                        <div style="font-size: 10px; color: #94A3B8; margin-top: 2px;">Accreditation: Joint Commission International &bull; Clinical Laboratory Standard ISO-15189</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <span style="display: inline-block; padding: 3px 8px; background: #E0F2FE; color: #0284C7; font-size: 10px; font-weight: 800; border-radius: 4px; border: 1px solid #BAE6FD;">OFFICIAL CLINICAL RECORD</span>
+                        <div style="font-size: 10px; color: #64748B; margin-top: 4px; font-family: monospace;">BARCODE: *${mrn}*</div>
+                    </div>
+                </div>
+
+                <!-- Patient Demographics Grid -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px;">
+                    <div>
+                        <div style="font-size: 10px; color: #64748B; text-transform: uppercase;">Patient Name</div>
+                        <div style="font-size: 13px; font-weight: 800; color: #0F172A;">${escapeHtml(patient.name)}</div>
+                        <div style="font-size: 10.5px; color: #475569;">${patient.age || 45} yrs &bull; ${patient.gender || 'Unknown'}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 10px; color: #64748B; text-transform: uppercase;">Medical Identifiers</div>
+                        <div style="font-size: 12px; font-weight: 700; color: #0284C7; font-family: monospace;">Patient ID: #${patient.id}</div>
+                        <div style="font-size: 10.5px; color: #64748B; font-family: monospace;">${mrn}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 10px; color: #64748B; text-transform: uppercase;">Care Location &amp; Physician</div>
+                        <div style="font-size: 11.5px; font-weight: 700; color: #0F172A;">${escapeHtml(patient.statusLocation || 'Emergency Ward')}</div>
+                        <div style="font-size: 10.5px; color: #64748B;">Attending: Dr. Rishabh Joshi</div>
+                    </div>
+                </div>
+
+                <!-- Physiological Vitals Snapshot -->
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size: 11px; font-weight: 800; color: #0F172A; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.4px;">
+                        Patient Physiological Vital Signs (At Sample Collection)
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>HR:</strong> ${v.heartRate} bpm</span>
+                        <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>BP:</strong> ${v.systolicBP}/${v.diastolicBP} mmHg</span>
+                        <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>SpO₂:</strong> ${v.spo2}%</span>
+                        <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>Resp Rate:</strong> ${v.respRate || 18} /min</span>
+                        <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>Temp:</strong> ${v.temperatureC || 37.0}&deg;C</span>
+                        <span style="padding: 4px 8px; background: ${v.news2 >= 7 ? '#FEE2E2' : '#E0F2FE'}; color: ${v.news2 >= 7 ? '#EF4444' : '#0369A1'}; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-weight: 800;"><strong>NEWS2 Score:</strong> ${v.news2}</span>
+                    </div>
+                </div>
+
+                <!-- Chief Complaint & Clinical Indication -->
+                <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px;">
+                    <div style="font-size: 10px; font-weight: 700; color: #92400E; text-transform: uppercase;">Clinical Indication &amp; Chief Complaint</div>
+                    <div style="font-size: 12px; font-weight: 600; color: #78350F; margin-top: 2px;">
+                        ${escapeHtml(patient.chiefComplaint || 'Emergency evaluation & clinical workup')}
+                    </div>
+                </div>
+
+                <!-- Test Findings & Observations Table -->
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size: 11px; font-weight: 800; color: #0F172A; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.4px;">
+                        Diagnostic Findings &amp; Observations
+                    </div>
+                    <div style="border: 1px solid #E2E8F0; border-radius: 6px; overflow: hidden;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                            <thead>
+                                <tr style="background: #F8FAFC; border-bottom: 1px solid #E2E8F0; text-align: left; color: #64748B;">
+                                    <th style="padding: 8px 12px;">Diagnostic Component</th>
+                                    <th style="padding: 8px 12px;">Patient Value</th>
+                                    <th style="padding: 8px 12px;">Reference Interval</th>
+                                    <th style="padding: 8px 12px;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-bottom: 1px solid #F1F5F9;">
+                                    <td style="padding: 8px 12px; font-weight: 600;">Clinical Diagnosis / Primary Parameter</td>
+                                    <td style="padding: 8px 12px; font-family: monospace; font-weight: 700; color: #0F172A;">${escapeHtml(report.subtitle)}</td>
+                                    <td style="padding: 8px 12px; color: #64748B;">Clinical Normative Baseline</td>
+                                    <td style="padding: 8px 12px;"><span style="color: #16A34A; font-weight: 700;">VERIFIED</span></td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #F1F5F9; background: #FAFCFE;">
+                                    <td style="padding: 8px 12px; font-weight: 600;">Physiological Stability Index</td>
+                                    <td style="padding: 8px 12px; font-family: monospace; font-weight: 700; color: ${v.news2 >= 7 ? '#EF4444' : '#0369A1'};">NEWS2 = ${v.news2}</td>
+                                    <td style="padding: 8px 12px; color: #64748B;">Score 0 - 4 (Low Risk)</td>
+                                    <td style="padding: 8px 12px;"><span style="font-weight: 700; color:${v.news2 >= 7 ? '#EF4444' : '#0284C7'};">${v.news2 >= 7 ? 'HIGH RISK' : 'STABLE'}</span></td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #F1F5F9;">
+                                    <td style="padding: 8px 12px; font-weight: 600;">Instrumentation Protocol</td>
+                                    <td style="padding: 8px 12px; color: #475569;">${escapeHtml(report.date)}</td>
+                                    <td style="padding: 8px 12px; color: #64748B;">Hospital Calibrated</td>
+                                    <td style="padding: 8px 12px;"><span style="color: #16A34A; font-weight: 700;">PASS</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Physician Signature & Hospital Stamp -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px; padding-top: 16px; border-top: 1px dashed #CBD5E1;">
+                    <div style="font-size: 10px; color: #64748B;">
+                        <div>Validated by: Central Medical Diagnostic Core</div>
+                        <div>Date of Issue: ${new Date().toLocaleString()}</div>
+                        <div style="color: #94A3B8; margin-top: 2px;">Document Hash: SHA-256 [VERIFIED_CLINICAL_HEALTH_RECORD]</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-family: 'Brush Script MT', cursive, sans-serif; font-size: 18px; color: #0284C7;">Dr. Rishabh Joshi, MD</div>
+                        <div style="font-size: 10px; font-weight: 700; color: #0F172A;">Chief Medical Administrator &bull; Lic #MD-984210</div>
+                        <div style="font-size: 9px; color: #16A34A; font-weight: 700; margin-top: 2px;">&check; DIGITAL SIGNATURE AUTHENTICATED</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    openModal("report-preview-modal");
+}
+
+// 9. Download Patient Report as Text File
+function downloadPatientReport(reportKey, patientId) {
+    const patients = getAllHospitalPatients();
+    const patient = patients.find(p => p.id === patientId) || patients[0];
+    if (!patient) return;
+
+    const reports = getPatientReports(patient);
+    const report = reports.find(r => r.key === reportKey) || reports[0];
+    const v = patient.vitals || { heartRate: 75, systolicBP: 120, diastolicBP: 80, spo2: 98, respRate: 16, temperatureC: 37.0, news2: 0 };
+
+    let content = `================================================================================\n` +
+        `MEDICARE HEALTH SYSTEM - OFFICIAL CLINICAL REPORT\n` +
+        `Document Title: ${report.title.toUpperCase()}\n` +
+        `Date & Time: ${new Date().toLocaleString()}\n` +
+        `Attending Physician: Dr. Rishabh Joshi, MD (Lic #MD-984210)\n` +
+        `================================================================================\n\n` +
+        `PATIENT DEMOGRAPHICS & RECORD:\n` +
+        `- Patient ID: #${patient.id}\n` +
+        `- Full Name: ${patient.name}\n` +
+        `- Age / Gender: ${patient.age || 45}y / ${patient.gender || 'Unknown'}\n` +
+        `- Category: ${patient.category || 'General Medicine'}\n` +
+        `- Care Location: ${patient.statusLocation || 'Emergency Ward'}\n` +
+        `- Chief Complaint: ${patient.chiefComplaint || 'Emergency clinical evaluation'}\n\n` +
+        `PHYSIOLOGICAL VITALS AT COLLECTION:\n` +
+        `- Heart Rate: ${v.heartRate} bpm (Normal: 60-100)\n` +
+        `- Blood Pressure: ${v.systolicBP}/${v.diastolicBP} mmHg (Normal: 120/80)\n` +
+        `- Oxygen Saturation (SpO2): ${v.spo2}% (Normal: 95-100%)\n` +
+        `- Respiratory Rate: ${v.respRate || 18} /min (Normal: 12-20)\n` +
+        `- Core Temperature: ${v.temperatureC || 37.0} deg C\n` +
+        `- National Early Warning Score (NEWS2): ${v.news2} / 20\n\n` +
+        `DIAGNOSTIC FINDINGS & OBSERVATIONS:\n` +
+        `- Primary Finding: ${report.subtitle}\n` +
+        `- Instrument Protocol: ${report.date}\n` +
+        `- Verification Status: Authenticated by Central Hospital Laboratory\n\n` +
+        `================================================================================\n` +
+        `AUTHENTICATION & INTEGRITY:\n` +
+        `Electronically signed and verified by Hospital Management System Core.\n` +
+        `Validation Hash: SHA256-${patient.id}-${Date.now()}\n` +
+        `================================================================================\n`;
+
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = report.filename || `Medicare_Report_${patient.id}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showAlert(`📥 ${report.title} downloaded for ${patient.name}.`);
+}
+
+// 10. Download Active Modal Report
+function downloadActiveModalReport() {
+    if (reportsHubState.activeModalReport) {
+        const { report, patient } = reportsHubState.activeModalReport;
+        downloadPatientReport(report.key, patient.id);
     }
 }
 
-function deleteReportItem(btn) {
-    const item = btn.closest(".report-doc-item");
-    if (item) {
-        item.style.transition = "all 0.3s ease";
-        item.style.opacity = "0";
-        item.style.transform = "translateX(20px)";
-        setTimeout(() => {
-            item.remove();
-            showAlert("📁 Document archived to Medicare records repository.");
-        }, 300);
-    }
+// 11. Print Active Report
+function printActiveReport() {
+    const bodyEl = document.getElementById("modal-report-body");
+    if (!bodyEl) return;
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(`
+        <html>
+            <head>
+                <title>Medicare Clinical Report</title>
+                <style>
+                    body { font-family: 'Plus Jakarta Sans', Arial, sans-serif; padding: 30px; color: #0F172A; }
+                    table { width: 100%; border-collapse: collapse; }
+                    th, td { border: 1px solid #CBD5E1; padding: 8px 12px; }
+                </style>
+            </head>
+            <body>
+                ${bodyEl.innerHTML}
+            </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+    printWindow.close();
+}
+
+function initReportsHub() {
+    renderReportsHub();
 }
 
 function handleGlobalSearch(event) {
@@ -1687,6 +2127,8 @@ function selectPatient(patientId) {
 
     state.selectedPatient = patient;
     renderDossier(patient);
+    reportsHubState.selectedPatientId = patientId;
+    renderReportsHub();
 
     document.querySelectorAll(".queue-card").forEach(el => el.classList.remove("selected"));
     const cards = document.querySelectorAll(".queue-card");

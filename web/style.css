@@ -1062,44 +1062,240 @@ body.app-layout {
     background-color: #FFFFFF;
     border: 1px solid #EAEFF5;
     border-radius: 14px;
-    padding: 20px 24px;
+    padding: 18px 20px;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
     display: flex;
     flex-direction: column;
 }
 
-.reports-doc-list {
+.reports-hub-header {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin-top: 14px;
+}
+
+.reports-hub-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.reports-search-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.reports-search-input-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.reports-search-input-wrap .search-icon {
+    position: absolute;
+    left: 10px;
+    color: #94A3B8;
+    pointer-events: none;
+}
+
+.reports-search-input {
+    width: 100%;
+    padding: 7px 10px 7px 30px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 11.5px;
+    color: #0F172A;
+    background: #F8FAFC;
+    transition: all 0.15s ease;
+}
+
+.reports-search-input:focus {
+    background: #FFFFFF;
+    border-color: #00C2CB;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 194, 203, 0.15);
+}
+
+.reports-select-wrap {
+    min-width: 180px;
+    max-width: 230px;
+}
+
+.reports-select-wrap select {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #1E293B;
+    background: #FFFFFF;
+    cursor: pointer;
+}
+
+/* Active Patient Hero Banner */
+.report-patient-hero-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    background: #F0FDFA;
+    border: 1px solid #CCFBF1;
+    border-radius: 8px;
+    margin-top: 2px;
+}
+
+.report-hero-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #00C2CB;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.report-hero-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.report-hero-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+}
+
+.report-hero-name {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.report-hero-id {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #E2E8F0;
+    color: #334155;
+    font-family: monospace;
+}
+
+.report-hero-cat {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #008B94;
+    white-space: nowrap;
+}
+
+.report-hero-vitals-row {
+    font-size: 9.5px;
+    color: #475569;
+    font-family: monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.report-hero-status {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    background: #E0F2FE;
+    color: #0369A1;
+    border: 1px solid #BAE6FD;
+}
+
+/* Report Type Filter Bar */
+.report-type-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+}
+
+.report-filter-pill {
+    padding: 3.5px 9px;
+    border-radius: 20px;
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    color: #64748B;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.report-filter-pill:hover {
+    border-color: #00C2CB;
+    color: #008B94;
+    background: #F0FDFA;
+}
+
+.report-filter-pill.active {
+    background: #00C2CB;
+    border-color: #00C2CB;
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.reports-doc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+    max-height: 380px;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
 }
 
 .report-doc-item {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 10px 14px;
+    gap: 12px;
+    padding: 9px 12px;
     border: 1px solid #F1F5F9;
-    border-radius: 10px;
+    border-radius: 8px;
     background-color: #FAFCFE;
     transition: all 0.15s ease;
 }
 
 .report-doc-item:hover {
     background-color: #FFFFFF;
-    border-color: #E2E8F0;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+    border-color: #CBD5E1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .doc-icon-badge {
-    width: 38px;
-    height: 38px;
-    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 9.5px;
     font-weight: 800;
     flex-shrink: 0;
     letter-spacing: 0.3px;
@@ -1113,30 +1309,68 @@ body.app-layout {
 
 .doc-item-meta {
     flex: 1;
+    min-width: 0;
 }
 
 .doc-item-title {
-    font-size: 13.5px;
+    font-size: 12px;
     font-weight: 700;
-    color: #1E293B;
+    color: #0F172A;
+    margin-bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .doc-item-size {
-    font-size: 11.5px;
-    color: #94A3B8;
-    margin-top: 2px;
+    font-size: 10.5px;
+    color: #64748B;
+    line-height: 1.35;
 }
 
 .doc-item-actions {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
+}
+
+.btn-report-action {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 5px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-report-action:hover {
+    background: #F1F5F9;
+    border-color: #00C2CB;
+    color: #008B94;
+}
+
+.btn-report-action.btn-report-preview {
+    background: #E6F8F9;
+    border-color: #00C2CB;
+    color: #008B94;
+}
+
+.btn-report-action.btn-report-preview:hover {
+    background: #00C2CB;
+    color: #FFFFFF;
 }
 
 .doc-act-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    border-radius: 5px;
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;
     color: #64748B;

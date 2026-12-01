@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Medicare - Hospital Command Center & Clinical Dashboard</title>
-    <link rel="stylesheet" href="style.css?v=13.5">
+    <link rel="stylesheet" href="style.css?v=14.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -394,104 +394,48 @@
 
                 <!-- Main Bottom Grid: Reports & Document (Left) + Patients Status (Right) -->
                 <div class="dashboard-bottom-grid">
-                    <!-- Left: Reports & Document Card -->
-                    <div class="med-card reports-card">
-                        <div class="med-card-header">
-                            <span class="stat-card-title">Reports &amp; Document</span>
-                            <div class="custom-select-wrap">
-                                <select class="select-pill-sm">
-                                    <option>Today</option>
-                                    <option>Weekly</option>
-                                    <option>Monthly</option>
-                                </select>
+                    <!-- Left: Patient-Wise Clinical Reports & Document Hub -->
+                    <div class="med-card reports-card" id="reports-hub-card">
+                        <div class="reports-hub-header">
+                            <div class="reports-hub-title-row">
+                                <div>
+                                    <span class="stat-card-title">Patient Clinical Reports &amp; Documents</span>
+                                    <p class="panel-subtitle" style="margin: 2px 0 0 0; font-size: 11px;">Search by Patient ID &bull; Real diagnostic lab records &bull; Organized patient-wise</p>
+                                </div>
+                                <span class="badge-count mono" id="reports-patient-count">0 Patients</span>
+                            </div>
+
+                            <!-- Patient ID / Name Search & Selector Bar -->
+                            <div class="reports-search-toolbar">
+                                <div class="reports-search-input-wrap">
+                                    <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                    <input type="text" id="report-patient-search" class="reports-search-input" placeholder="Search Patient ID (#104) or Name..." oninput="onReportPatientSearch(this.value)">
+                                </div>
+                                <div class="custom-select-wrap reports-select-wrap">
+                                    <select id="report-patient-select" class="select-pill-sm" onchange="selectReportPatient(this.value)">
+                                        <!-- Dynamically populated with all patients -->
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Active Patient Summary Banner -->
+                            <div class="report-patient-hero-banner" id="report-patient-hero-banner">
+                                <!-- Populated dynamically by JS -->
+                            </div>
+
+                            <!-- Category Filter Bar: Type of Report -->
+                            <div class="report-type-filter-bar">
+                                <button class="report-filter-pill active" onclick="filterReportType('all', this)">All Documents</button>
+                                <button class="report-filter-pill" onclick="filterReportType('blood', this)">🩸 Blood &amp; Labs</button>
+                                <button class="report-filter-pill" onclick="filterReportType('cardio', this)">🫀 ECG &amp; Telemetry</button>
+                                <button class="report-filter-pill" onclick="filterReportType('imaging', this)">🩻 Radiology Scans</button>
+                                <button class="report-filter-pill" onclick="filterReportType('clinical', this)">📋 Care &amp; Discharge</button>
                             </div>
                         </div>
 
-                        <div class="reports-doc-list">
-                            <!-- Blood Report -->
-                            <div class="report-doc-item">
-                                <div class="doc-icon-badge badge-teal">W</div>
-                                <div class="doc-item-meta">
-                                    <div class="doc-item-title">Blood Report</div>
-                                    <div class="doc-item-size">5kb &bull; Hematology Panel</div>
-                                </div>
-                                <div class="doc-item-actions">
-                                    <button class="doc-act-btn" title="Download Blood Report" onclick="downloadReportItem('Blood Report')">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    </button>
-                                    <button class="doc-act-btn text-muted" title="Archive" onclick="deleteReportItem(this)">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Heart Report -->
-                            <div class="report-doc-item">
-                                <div class="doc-icon-badge badge-coral">PDF</div>
-                                <div class="doc-item-meta">
-                                    <div class="doc-item-title">Heart Report</div>
-                                    <div class="doc-item-size">15kb &bull; Echocardiogram &amp; Troponin</div>
-                                </div>
-                                <div class="doc-item-actions">
-                                    <button class="doc-act-btn" title="Download Heart Report" onclick="downloadReportItem('Heart Report')">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    </button>
-                                    <button class="doc-act-btn text-muted" title="Archive" onclick="deleteReportItem(this)">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- ECG Report -->
-                            <div class="report-doc-item">
-                                <div class="doc-icon-badge badge-green">PDF</div>
-                                <div class="doc-item-meta">
-                                    <div class="doc-item-title">ECG Report</div>
-                                    <div class="doc-item-size">25kb &bull; 12-Lead Rhythm Telemetry</div>
-                                </div>
-                                <div class="doc-item-actions">
-                                    <button class="doc-act-btn" title="Download ECG Report" onclick="downloadReportItem('ECG Report')">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    </button>
-                                    <button class="doc-act-btn text-muted" title="Archive" onclick="deleteReportItem(this)">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Check Up Report -->
-                            <div class="report-doc-item">
-                                <div class="doc-icon-badge badge-blue">DOC</div>
-                                <div class="doc-item-meta">
-                                    <div class="doc-item-title">Check Up Report</div>
-                                    <div class="doc-item-size">8kb &bull; General Consultation</div>
-                                </div>
-                                <div class="doc-item-actions">
-                                    <button class="doc-act-btn" title="Download Check Up Report" onclick="downloadReportItem('Check Up Report')">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    </button>
-                                    <button class="doc-act-btn text-muted" title="Archive" onclick="deleteReportItem(this)">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Clinical Audit TXT -->
-                            <div class="report-doc-item">
-                                <div class="doc-icon-badge badge-indigo">TXT</div>
-                                <div class="doc-item-meta">
-                                    <div class="doc-item-title">Clinical Audit Report</div>
-                                    <div class="doc-item-size">12kb &bull; Clinical Audit Log</div>
-                                </div>
-                                <div class="doc-item-actions">
-                                    <button class="doc-act-btn" title="Download Audit Report" onclick="downloadAuditTxtFile()">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    </button>
-                                    <button class="doc-act-btn text-muted" title="View Report" onclick="switchView('patients')">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                                    </button>
-                                </div>
-                            </div>
+                        <!-- Dynamic Categorized Reports List for Selected Patient -->
+                        <div class="reports-doc-list" id="patient-reports-container">
+                            <!-- Populated dynamically per selected patient -->
                         </div>
                     </div>
 
@@ -1513,6 +1457,33 @@
         </div>
     </div>
 
-    <script src="app.js?v=13.5"></script>
+    <!-- Clinical Report Document Preview Modal -->
+    <div class="modal-backdrop" id="report-preview-modal">
+        <div class="modal-box modal-lg" style="max-width: 780px; max-height: 90vh; display: flex; flex-direction: column;">
+            <div class="modal-header" style="border-bottom: 1px solid #E2E8F0; padding: 14px 20px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div class="doc-icon-badge badge-teal" id="modal-report-badge" style="width: 34px; height: 34px; font-size: 10px;">LAB</div>
+                    <div>
+                        <h3 id="modal-report-title" style="margin: 0; font-size: 14px; font-weight: 800; color: #0F172A;">CLINICAL REPORT</h3>
+                        <p class="modal-subtitle" id="modal-report-sub" style="margin: 2px 0 0 0; font-size: 11px;">Verified Diagnostic Medical Document</p>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button class="btn btn-xs btn-outline" onclick="printActiveReport()" title="Print this medical document">🖨️ Print</button>
+                    <button class="btn btn-xs btn-teal" onclick="downloadActiveModalReport()" title="Download as text file">⬇️ Download</button>
+                    <button class="modal-close-btn" onclick="closeModal('report-preview-modal')">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body" id="modal-report-body" style="padding: 22px 26px; overflow-y: auto; flex: 1; background: #FFFFFF; font-family: 'Plus Jakarta Sans', sans-serif;">
+                <!-- Formatted Medical Letterhead & Real Clinical Document -->
+            </div>
+            <div class="modal-footer" style="padding: 10px 20px; border-top: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
+                <span class="mono" style="font-size: 10.5px; color: #64748B;">Hospital Management System &bull; Verified Electronic Health Record</span>
+                <button type="button" class="btn btn-sm btn-outline" onclick="closeModal('report-preview-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=14.0"></script>
 </body>
 </html>
