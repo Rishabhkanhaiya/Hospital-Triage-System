@@ -1551,7 +1551,7 @@ body.app-layout {
     min-width: 0;
     height: 100%;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     padding: 10px 12px;
     overflow-y: auto;
@@ -1563,12 +1563,13 @@ body.app-layout {
     width: 100%;
     max-width: 100%;
     height: auto;
+    margin: auto 0;
     filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.08));
 }
 
 /* Right Blueprint Sidebar (3D Tower + Level Controller Stack + Legend) */
 .blueprint-tower-sidebar {
-    width: 175px;
+    width: 180px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
@@ -1585,9 +1586,13 @@ body.app-layout {
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 8px;
-    padding: 8px 10px;
+    padding: 8px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
 }
 
 .tower-3d-card:hover {
@@ -1596,6 +1601,7 @@ body.app-layout {
 }
 
 .tower-3d-header {
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1605,26 +1611,30 @@ body.app-layout {
 }
 
 .tower-3d-title {
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
     color: #475569;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
 }
 
 .tower-3d-badge {
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 700;
     color: #0369A1;
     background: #E0F2FE;
     border: 1px solid #BAE6FD;
-    padding: 2px 6px;
+    padding: 1.5px 5px;
     border-radius: 4px;
+    white-space: nowrap;
 }
 
 #hospital-3d-canvas {
     display: block;
     width: 100%;
+    max-width: 160px;
     height: auto;
+    margin: 0 auto;
     cursor: pointer;
     border-radius: 4px;
 }
@@ -1633,8 +1643,9 @@ body.app-layout {
     font-size: 8.5px;
     color: #94A3B8;
     text-align: center;
-    margin-top: 3px;
+    margin-top: 4px;
     letter-spacing: 0.3px;
+    width: 100%;
 }
 
 /* Floor Level Controller Stack (White Theme) */

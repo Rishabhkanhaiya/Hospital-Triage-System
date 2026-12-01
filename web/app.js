@@ -505,7 +505,7 @@ async function downloadReportItem(reportName) {
         }
 
         content += `\n=======================================================\n` +
-            `Authenticated by C++17 Crow Engine • Medicare Digital Health\n`;
+            `Authenticated by Hospital Management System • Medicare Digital Health\n`;
 
         const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -765,7 +765,7 @@ function draw3DHospitalTower(activeFloor = 0, hoveredFloor = null) {
     const D = 46;  // depth along y-axis
     const H = 15;  // height per floor
     const gap = 4; // gap between floors
-    const X0 = 80; // screen X center origin
+    const X0 = 80; // screen X dead center origin (canvas W=160, center=80)
     const Y0 = 150; // screen Y base origin (ground floor)
 
     const isoX = (x, y) => X0 + (x - y) * 0.866;
@@ -1178,7 +1178,7 @@ function render2DArchitecturalBlueprint(floorNum) {
 
     const towerBadge = document.getElementById("tower-active-floor-badge");
     if (towerBadge) {
-        towerBadge.textContent = `FL ${floorNum} ACTIVE`;
+        towerBadge.textContent = `LEVEL ${floorNum}`;
     }
 
     // Dynamic Height per floor for tight, clean framing without empty space
@@ -1918,7 +1918,7 @@ function renderFloorsView() {
     if (!container) return;
 
     if (!state.floors || state.floors.length === 0) {
-        container.innerHTML = `<div class="empty-state">Loading multi-floor infrastructure from C++ engine...</div>`;
+        container.innerHTML = `<div class="empty-state">Loading hospital infrastructure...</div>`;
         return;
     }
 
@@ -2047,7 +2047,7 @@ function renderDoctorsRosterView() {
 
     const list = (state.roster && state.roster.length > 0) ? state.roster : state.doctors;
     if (!list || list.length === 0) {
-        container.innerHTML = `<div class="empty-state">Loading on-duty specialists from C++ engine...</div>`;
+        container.innerHTML = `<div class="empty-state">Loading on-duty specialists...</div>`;
         return;
     }
 
@@ -2941,7 +2941,7 @@ async function previewAndAutoFillCabins() {
                         <span class="badge-growth-green">Ready for Staff Approval</span>
                     </div>
                     <p style="font-size:11.5px; color:var(--text-secondary); margin-top:4px; line-height:1.45;">
-                        Patients ordered by ESI Acuity Tiers, NEWS2 severity score, and FIFO wait duration. Matched into optimal vacant cabins and attending medical specialists.
+                        Patients prioritized by clinical acuity, NEWS2 severity score, and wait duration. Matched into optimal vacant cabins and attending medical specialists.
                     </p>
                 </div>
                 <div style="overflow-x:auto;">

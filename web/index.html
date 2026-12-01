@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Medicare - Hospital Command Center & Clinical Dashboard</title>
-    <link rel="stylesheet" href="style.css?v=5.1">
+    <link rel="stylesheet" href="style.css?v=13.2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -101,7 +101,7 @@
         <div class="sidebar-footer">
             <div class="engine-badge">
                 <span class="dot dot-ready"></span>
-                <span>C++17 Engine Active</span>
+                <span>System Online</span>
             </div>
             <div class="engine-port mono">Port 8080</div>
         </div>
@@ -186,7 +186,7 @@
                 <div class="dashboard-banner-row">
                     <div class="banner-greeting">
                         <h2>Welcome Back, Dr. Rishabh Joshi! <span class="wave-emoji">👋</span></h2>
-                        <p class="banner-subtext">Clinical Command Center &bull; C++17 Triage Core Engine Active &bull; <a href="javascript:void(0)" onclick="switchView('patients')">Inspect Live Triage Queue</a></p>
+                        <p class="banner-subtext">Clinical Command Center &bull; Hospital Management System Active &bull; <a href="javascript:void(0)" onclick="switchView('patients')">Inspect Live Triage Queue</a></p>
                     </div>
                     <div class="banner-actions">
                         <div class="custom-select-wrap">
@@ -481,7 +481,7 @@
                                 <div class="doc-icon-badge badge-indigo">TXT</div>
                                 <div class="doc-item-meta">
                                     <div class="doc-item-title">Clinical Audit Report</div>
-                                    <div class="doc-item-size">12kb &bull; C++ Serialized Log</div>
+                                    <div class="doc-item-size">12kb &bull; Clinical Audit Log</div>
                                 </div>
                                 <div class="doc-item-actions">
                                     <button class="doc-act-btn" title="Download Audit Report" onclick="downloadAuditTxtFile()">
@@ -564,7 +564,7 @@
                     <div class="panel-header">
                         <div>
                             <h2>LIVE TRIAGE QUEUE</h2>
-                            <p class="panel-subtitle">Sorted by Acuity &bull; NEWS2 &bull; FIFO</p>
+                            <p class="panel-subtitle">Sorted by Clinical Priority &bull; NEWS2</p>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <button class="btn btn-xs btn-teal" onclick="previewAndAutoFillCabins()" title="Auto-fill cabins across all floors according to priority matching">
@@ -575,16 +575,16 @@
                     </div>
 
                     <div class="queue-scroll" id="queue-container">
-                        <div class="empty-state">Connecting to C++17 REST backend...</div>
+                        <div class="empty-state">Connecting to hospital server...</div>
                     </div>
                 </section>
 
-                <!-- Column 2: 2D FLOOR MAP & 3D HOSPITAL TOWER (PURE VECTOR CODE - STRICTLY NO IMAGES) -->
+                <!-- Column 2: FLOOR PLAN & HOSPITAL TOWER -->
                 <section class="panel floor-section">
                     <div class="panel-header">
                         <div style="min-width: 0; width: 100%;">
                             <h2 style="display: flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap;">
-                                <span>2D FLOOR MAP</span>
+                                <span>FLOOR PLAN</span>
                                 <span class="badge-count mono" id="floor-blueprint-stats">1 / 4 Occupied</span>
                             </h2>
                             <p class="panel-subtitle" id="floor-blueprint-subtitle" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0 0 0;">Ground Floor: Acute Resuscitation &amp; Trauma Center</p>
@@ -611,7 +611,7 @@
                     <div class="blueprint-workspace" id="blueprint-workspace">
                         <!-- Main 2D Architectural CAD Blueprint Map (Pure Procedural Vector SVG) -->
                         <div class="blueprint-2d-container" id="blueprint-2d-container">
-                            <svg id="blueprint-2d-svg" viewBox="0 0 720 486" preserveAspectRatio="xMidYMin meet">
+                            <svg id="blueprint-2d-svg" viewBox="0 0 720 486" preserveAspectRatio="xMidYMid meet">
                                 <!-- Dynamically generated procedurally per floor by JS -->
                             </svg>
 
@@ -621,14 +621,14 @@
 
                         <!-- Right Sidebar: 3D Hospital Facility Tower + Interactive Level Controller + Legend -->
                         <div class="blueprint-tower-sidebar" id="blueprint-tower-sidebar">
-                            <!-- 3D Hospital Tower Card (Pure Procedural Isometric Canvas) -->
-                            <div class="tower-3d-card" id="tower-3d-widget" title="Interactive 3D Multi-Floor Hospital Tower - Click any floor or level button">
+                            <!-- Hospital Tower Card -->
+                            <div class="tower-3d-card" id="tower-3d-widget" title="Hospital Tower - Click any floor or level button">
                                 <div class="tower-3d-header">
-                                    <span class="tower-3d-title">3D HOSPITAL TOWER</span>
-                                    <span class="tower-3d-badge" id="tower-active-floor-badge">FL 0 ACTIVE</span>
+                                    <span class="tower-3d-title">HOSPITAL TOWER</span>
+                                    <span class="tower-3d-badge" id="tower-active-floor-badge">LEVEL 0</span>
                                 </div>
                                 <canvas id="hospital-3d-canvas" width="160" height="180"></canvas>
-                                <div class="tower-3d-hint">Click floor to inspect 3D slice</div>
+                                <div class="tower-3d-hint">Click floor to select</div>
                             </div>
 
                             <!-- Interactive Vertical Floor Level Controller Stack (L4 to L0) -->
@@ -703,7 +703,7 @@
                     <div class="panel-header">
                         <div>
                             <h2>PATIENT CLINICAL DOSSIER</h2>
-                            <p class="panel-subtitle">Bio-Telemetry &bull; Evidence CDSS &bull; Invoicing</p>
+                            <p class="panel-subtitle">Vitals &bull; Treatment Protocol &bull; Billing</p>
                         </div>
                         <span class="dossier-status-pill" id="dossier-status-pill">SELECT A PATIENT</span>
                     </div>
@@ -844,13 +844,13 @@
                             </div>
                         </div>
 
-                        <!-- Clinical Decision Support (CDSS) -->
+                        <!-- Clinical Care Guidelines -->
                         <div class="dossier-card">
                             <div class="card-section-title">
                                 <span id="cdss-protocol-title">CLINICAL CARE PATHWAY & PROTOCOL MILESTONES</span>
-                                <span class="cdss-guideline-badge">CDSS EVIDENCE-BASED</span>
+                                <span class="cdss-guideline-badge">CLINICAL GUIDELINES</span>
                             </div>
-                            <p class="cdss-subtitle">Interactive guideline milestones backed by polymorphic C++ algorithms. Click any item to check.</p>
+                            <p class="cdss-subtitle">Recommended clinical protocol steps for this condition. Click any item to check off.</p>
                             <div class="cdss-protocol-list" id="cdss-protocol-list">
                                 <!-- Populated dynamically -->
                             </div>
@@ -1003,14 +1003,14 @@
                     <!-- Right: Quick Facilities Directory & System Log -->
                     <div class="admin-card">
                         <h3>📋 FACILITY INVENTORY &amp; STATUS LOG</h3>
-                        <p class="panel-subtitle" style="margin-bottom:14px;">Real-time infrastructure summary serialized by C++ engine.</p>
+                        <p class="panel-subtitle" style="margin-bottom:14px;">Real-time infrastructure overview and status logs.</p>
                         
                         <div class="admin-stat-summary" id="admin-facility-stats">
                             <!-- Populated dynamically via JS -->
                         </div>
 
                         <div class="admin-log-box" id="admin-log-stream">
-                            <div class="log-entry mono">[SYSTEM] C++17 Crow REST Engine operational on port 8080.</div>
+                            <div class="log-entry mono">[SYSTEM] Hospital management core operational on port 8080.</div>
                             <div class="log-entry mono">[CONFIG] 5 Multi-Floor Infrastructure profiles loaded.</div>
                             <div class="log-entry mono">[ROSTER] 7 Specialist physicians active on duty roster.</div>
                         </div>
@@ -1068,7 +1068,7 @@
                         <input type="radio" name="auth-role" value="doctor">
                         <div class="role-card-inner">
                             <strong>ATTENDING DOCTOR</strong>
-                            <small>Clinical Dossier, CDSS Milestones, Rx Orders, Discharge</small>
+                            <small>Patient Chart, Treatment Guidelines, Rx Orders, Discharge</small>
                         </div>
                     </label>
                 </div>
@@ -1096,7 +1096,7 @@
             <div class="modal-header">
                 <div>
                     <h3>REGISTER NEW EMERGENCY PATIENT</h3>
-                    <p class="modal-subtitle">Defensive Vitals Validation &bull; Polymorphic Subclass Intake</p>
+                    <p class="modal-subtitle">Patient Registration &bull; Clinical Vitals Verification</p>
                 </div>
                 <button class="modal-close-btn" onclick="closeModal('register-modal')">&times;</button>
             </div>
@@ -1214,7 +1214,7 @@
                 </div>
 
                 <!-- Vitals Entry -->
-                <div class="vitals-input-heading">CLINICAL VITAL SIGNS (DEFENSIVE VALIDATION)</div>
+                <div class="vitals-input-heading">CLINICAL VITAL SIGNS</div>
                 <div class="vitals-input-grid">
                     <div class="form-group">
                         <label>Heart Rate (BPM)</label>
@@ -1522,6 +1522,6 @@
         </div>
     </div>
 
-    <script src="app.js?v=12.0"></script>
+    <script src="app.js?v=13.2"></script>
 </body>
 </html>
