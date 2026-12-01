@@ -2405,15 +2405,17 @@ function openCabinAllocationModal(bedId) {
 async function allocatePatientToCabinDirect(patientId, bedId) {
     try {
         closeModal("allocate-cabin-modal");
-        const resp = await fetch("/api/admit", {
+        const resp = await fetch(`${API_BASE}/api/admit`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ patientId: patientId, bayId: bedId })
+            body: JSON.stringify({ patientId: patientId, bedId: bedId })
         });
         const data = await resp.json();
-        if (resp.ok) {
+        if (resp.ok && data.success) {
             showAlert(`✅ Patient #${patientId} admitted to ${bedId} successfully!`);
-            await fetchAllData();
+            pushSystemActivity("ADMIT", `Patient #${patientId} allocated to ${bedId}`, "success", patientId);
+            await fetchFloorsData();
+            fetchSystemTelemetry();
         } else {
             showAlert(`❌ Admission failed: ${data.error || 'Server rejected allocation'}`);
         }
