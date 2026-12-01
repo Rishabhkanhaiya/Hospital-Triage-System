@@ -155,7 +155,7 @@ async function fetchSystemTelemetry() {
 // ============================================================================
 function switchView(viewName) {
     // Normalize aliases for backward compatibility
-    if (viewName === "command") viewName = "patients";
+    if (viewName === "command" || viewName === "floorplan" || viewName === "tower") viewName = "patients";
     if (viewName === "floors" || viewName === "admin" || viewName === "diseases") viewName = "settings";
     if (viewName === "report") {
         downloadAuditTxtFile();
@@ -3522,26 +3522,71 @@ function closeModal(id) {
     }
 }
 
-function showAlert(msg) {
-    showCodeBlueAlert(msg, false);
+function showAlert(msg, type = "info") {
+    showToast(msg, type);
 }
 
-function showCodeBlueAlert(msg, isCodeBlue = true) {
-    const banner = document.getElementById("code-blue-banner");
-    const textEl = document.getElementById("alert-text");
-    if (!banner || !textEl) return;
-    textEl.innerHTML = `<strong>${isCodeBlue ? 'CODE BLUE ALERT:' : 'STATUS:'}</strong> ${escapeHtml(msg)}`;
-    banner.classList.remove("hidden");
-
-    if (state.activeAlertTimeout) clearTimeout(state.activeAlertTimeout);
-    state.activeAlertTimeout = setTimeout(() => {
-        banner.classList.add("hidden");
-    }, 7000);
+function showCodeBlueAlert(msg) {
+    showToast(msg, "error");
 }
 
 function dismissAlert() {
-    const banner = document.getElementById("code-blue-banner");
-    if (banner) banner.classList.add("hidden");
+    const container = document.getElementById("toast-container");
+    if (container) container.innerHTML = "";
+}
+
+function showToast(msg, type = "info") {
+    if (!msg) return;
+    let container = document.getElementById("toast-container");
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "toast-container";
+        container.className = "toast-container";
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement("div");
+    let toastClass = "toast-info";
+    let icon = "🔔";
+
+    const msgLower = String(msg).toLowerCase();
+    if (type === "error" || msgLower.includes("error") || msgLower.includes("fail") || msgLower.includes("critical") || msgLower.includes("code blue")) {
+        toastClass = "toast-error";
+        icon = "⚠️";
+    } else if (type === "success" || msgLower.includes("success") || msgLower.includes("completed") || msgLower.includes("admitted") || msgLower.includes("approved")) {
+        toastClass = "toast-success";
+        icon = "✅";
+    } else if (type === "warning" || msgLower.includes("warning") || msgLower.includes("notice") || msgLower.includes("standby")) {
+        toastClass = "toast-warning";
+        icon = "⚡";
+    } else if (msgLower.includes("download")) {
+        toastClass = "toast-info";
+        icon = "📥";
+    } else if (msgLower.includes("chat") || msgLower.includes("message")) {
+        toastClass = "toast-info";
+        icon = "💬";
+    }
+
+    toast.className = `toast-item ${toastClass}`;
+    toast.innerHTML = `
+        <span class="toast-icon">${icon}</span>
+        <div class="toast-body">${escapeHtml(msg)}</div>
+        <button class="toast-close-btn" title="Dismiss" onclick="this.closest('.toast-item').remove()">&times;</button>
+    `;
+
+    container.appendChild(toast);
+
+    // Keep max 4 toasts visible at a time
+    while (container.children.length > 4) {
+        container.removeChild(container.firstChild);
+    }
+
+    setTimeout(() => {
+        toast.classList.add("toast-closing");
+        setTimeout(() => {
+            if (toast.parentNode) toast.remove();
+        }, 250);
+    }, 4000);
 }
 
 function escapeHtml(str) {

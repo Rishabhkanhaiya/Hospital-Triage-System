@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Medicare - Hospital Command Center & Clinical Dashboard</title>
-    <link rel="stylesheet" href="style.css?v=14.0">
+    <link rel="stylesheet" href="style.css?v=14.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -167,15 +167,6 @@
                 </div>
             </div>
         </header>
-
-        <!-- Code Blue Alert Banner -->
-        <div id="code-blue-banner" class="alert-banner hidden">
-            <div class="alert-content">
-                <span class="dot dot-red"></span>
-                <div id="alert-text"><strong>CODE BLUE ALERT:</strong> Acute patient decompensation simulated.</div>
-            </div>
-            <button class="alert-close" onclick="dismissAlert()">&times;</button>
-        </div>
 
         <!-- =============================================================== -->
         <!-- VIEW 1: EXACT MEDICARE HOSPITAL DASHBOARD (DEFAULT VIEW)        -->
@@ -1484,6 +1475,9 @@
         </div>
     </div>
 
-    <script src="app.js?v=14.0"></script>
+    <!-- Non-Intrusive Floating Toast Notifications Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="app.js?v=14.1"></script>
 </body>
 </html>
