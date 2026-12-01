@@ -2142,27 +2142,45 @@ function selectPatient(patientId) {
 function renderDossier(p) {
     if (!p) return;
 
+    const inQueue = (p.assignedBay === "Waiting Queue" || !p.assignedBay || p.assignedBay === "None");
     const statusPill = document.getElementById("dossier-status-pill");
     if (statusPill) {
-        const inQueue = (p.assignedBay === "Waiting Queue");
         statusPill.textContent = inQueue ? "IN WAITING QUEUE" : `ADMITTED IN ${p.assignedBay}`;
-        statusPill.style.background = inQueue ? "#F8FAFC" : "#F1F5F9";
-        statusPill.style.color = "#0F172A";
+        statusPill.style.background = inQueue ? "#F0FDFA" : "#F1F5F9";
+        statusPill.style.color = inQueue ? "#008B94" : "#0F172A";
     }
 
     const initials = p.name ? p.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2) : "PT";
-    document.getElementById("hero-avatar").textContent = initials;
-    document.getElementById("hero-id").textContent = `ID #${p.id}`;
-    document.getElementById("hero-cat").textContent = p.category;
-    document.getElementById("hero-name").textContent = `${p.name} (${p.age}y / ${p.gender})`;
-    document.getElementById("hero-complaint").textContent = p.chiefComplaint;
+    const heroAvatar = document.getElementById("hero-avatar");
+    if (heroAvatar) heroAvatar.textContent = initials;
+    const heroId = document.getElementById("hero-id");
+    if (heroId) heroId.textContent = `ID #${p.id}`;
+    const heroCat = document.getElementById("hero-cat");
+    if (heroCat) heroCat.textContent = p.category || "General";
+    const heroName = document.getElementById("hero-name");
+    if (heroName) heroName.textContent = `${p.name} (${p.age}y / ${p.gender})`;
+    const heroComplaint = document.getElementById("hero-complaint");
+    if (heroComplaint) heroComplaint.textContent = p.chiefComplaint || "General triage evaluation";
 
-    // Smart Clinical Admission Recommendation in Dossier
+    // Smart Cabin Admission Card
     const admissionCard = document.getElementById("dossier-admission-card");
+    const suggTitle = document.getElementById("dossier-sugg-title");
+    const suggBadge = document.getElementById("dossier-sugg-badge");
+    const bedEl = document.getElementById("dossier-sugg-bed");
+    const flrEl = document.getElementById("dossier-sugg-floor");
+    const docEl = document.getElementById("dossier-sugg-doc");
+    const availEl = document.getElementById("dossier-sugg-bed-avail");
+    const btnBedText = document.getElementById("dossier-btn-bed-text");
+    const btnAdmit = document.getElementById("btn-dossier-approve-admit");
+
     if (admissionCard) {
-        const inQueue = (p.assignedBay === "Waiting Queue" || !p.assignedBay || p.assignedBay === "None");
+        admissionCard.style.display = "block";
         if (inQueue) {
-            admissionCard.style.display = "block";
+            if (suggTitle) suggTitle.textContent = "CABIN ALLOCATION";
+            if (suggBadge) {
+                suggBadge.textContent = "RECOMMENDED";
+                suggBadge.className = "badge-status-ready";
+            }
             fetch(`${API_BASE}/api/recommend-cabin`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -2171,34 +2189,47 @@ function renderDossier(p) {
             .then(r => r.json())
             .then(rec => {
                 state.selectedPatientRecommendation = rec;
-                const bedEl = document.getElementById("dossier-sugg-bed");
-                const flrEl = document.getElementById("dossier-sugg-floor");
-                const docEl = document.getElementById("dossier-sugg-doc");
-                const availEl = document.getElementById("dossier-sugg-bed-avail");
-                const ratEl = document.getElementById("dossier-sugg-rationale");
-                const btnBedText = document.getElementById("dossier-btn-bed-text");
-                const btnAdmit = document.getElementById("btn-dossier-approve-admit");
-
-                if (bedEl) bedEl.textContent = `${rec.bedId} (${rec.section || ''})`;
-                if (flrEl) flrEl.textContent = rec.floorName || `Floor ${rec.floor}`;
-                if (docEl) docEl.textContent = `${rec.doctor} (${rec.department || ''})`;
+                if (bedEl) bedEl.innerHTML = `<strong class="text-teal font-bold">${rec.bedId}</strong> <small style="color:var(--text-muted); font-weight:500;">(${rec.section || 'Standard'})</small>`;
+                let floorClean = rec.floorName || `Floor ${rec.floor}`;
+                floorClean = floorClean.replace("Comprehensive Stroke & Neuro-Trauma Wing", "Neuro & Stroke")
+                                       .replace("Acute Resuscitation & Trauma Center", "Trauma Center")
+                                       .replace("Pediatric Inpatient & Isolation Pavilion", "Pediatrics Wing")
+                                       .replace("General Inpatient & Observation Unit", "Observation Unit");
+                if (flrEl) flrEl.textContent = floorClean;
+                if (docEl) docEl.textContent = rec.doctor ? `${rec.doctor}` : "--";
                 if (availEl) {
-                    availEl.textContent = rec.isBedVacant ? "Vacant & Prepared" : "Beds Occupied (Queue Priority)";
+                    availEl.textContent = rec.isBedVacant ? "Vacant & Prepared" : "Cabins Full (Queue Priority)";
                     availEl.className = rec.isBedVacant ? "badge-growth-green" : "sugg-status-tag occupied";
                 }
-                if (ratEl) ratEl.textContent = rec.rationale || "Algorithmic match based on clinical category and ESI severity.";
-                if (btnBedText) btnBedText.textContent = rec.bedId;
+                if (btnBedText) btnBedText.textContent = rec.bedId || "Cabin";
                 if (btnAdmit) {
+                    btnAdmit.style.display = "block";
                     btnAdmit.disabled = !rec.isBedVacant;
                     btnAdmit.innerHTML = rec.isBedVacant ? `✅ Staff Approve: Admit to <strong>${rec.bedId}</strong>` : `⚠️ All Matching Cabins Occupied`;
                 }
             })
             .catch(() => {});
         } else {
-            admissionCard.style.display = "none";
+            // Already Admitted
+            if (suggTitle) suggTitle.textContent = "CURRENT ADMISSION";
+            if (suggBadge) {
+                suggBadge.textContent = "ACTIVE INPATIENT";
+                suggBadge.className = "badge-growth-green";
+            }
+            if (bedEl) bedEl.textContent = p.assignedBay;
+            if (flrEl) flrEl.textContent = p.preferredWard || "Inpatient Ward";
+            if (docEl) docEl.textContent = p.assignedDoctor || "Attending Specialist";
+            if (availEl) {
+                availEl.textContent = "Occupied & Monitored";
+                availEl.className = "badge-growth-green";
+            }
+            if (btnAdmit) {
+                btnAdmit.style.display = "none";
+            }
         }
     }
 
+    // ESI & NEWS2 Acuity
     const isHighWeight = (p.esiTier === 1 || p.news2 >= 7);
     const esiLabel = document.getElementById("dossier-esi-label");
     if (esiLabel) {
@@ -2206,7 +2237,8 @@ function renderDossier(p) {
     }
 
     const news2Score = p.news2 || 0;
-    document.getElementById("dossier-news2-score").textContent = `${news2Score} / 20`;
+    const news2El = document.getElementById("dossier-news2-score");
+    if (news2El) news2El.textContent = `${news2Score} / 20`;
     const pct = Math.min(100, Math.round((news2Score / 20) * 100));
     const fillBar = document.getElementById("news2-meter-fill");
     if (fillBar) {
@@ -2214,122 +2246,19 @@ function renderDossier(p) {
         fillBar.style.background = (news2Score >= 7) ? "var(--dot-red)" : "var(--color-dark)";
     }
 
-    // Trajectory & Risk
-    const trajBadge = document.getElementById("dossier-trajectory-badge");
-    const trajText = document.getElementById("dossier-trajectory-text");
-    const mortVal = document.getElementById("dossier-mortality-val");
-    const mortFill = document.getElementById("dossier-mortality-fill");
-
-    const risk = p.mortalityRisk || 0;
-    if (mortVal) mortVal.textContent = `${risk.toFixed(1)}%`;
-    if (mortFill) {
-        mortFill.style.width = `${Math.min(100, risk)}%`;
-        mortFill.style.background = (risk >= 50) ? "var(--dot-red)" : "var(--color-dark)";
-    }
-    const trajectory = p.trajectory || "STABLE PHYSIOLOGY (Low Risk)";
-    if (trajBadge) trajBadge.textContent = trajectory.split("(")[0].trim();
-    if (trajText) trajText.textContent = trajectory;
-
     // Vitals Tiles
-    setVitalTile("hr", p.vitals.heartRate, "BPM", p.vitals.heartRate > 110 ? "Tachycardia Alert" : (p.vitals.heartRate < 50 ? "Bradycardia Alert" : "Ref: 60-100"));
-    setVitalTile("bp", `${p.vitals.systolicBP}/${p.vitals.diastolicBP}`, "mmHg", p.vitals.systolicBP <= 90 ? "Hypotension Alert" : (p.vitals.systolicBP >= 160 ? "Hypertension Alert" : "Ref: 120/80"));
-    setVitalTile("spo2", `${p.vitals.spo2}%`, "O2", p.vitals.spo2 <= 92 ? "Hypoxia Critical" : "Ref: 95-100%");
-    setVitalTile("rr", p.vitals.respRate, "bpm", p.vitals.respRate >= 24 ? "Tachypnea Alert" : (p.vitals.respRate <= 10 ? "Bradypnea Alert" : "Ref: 12-20"));
-    setVitalTile("temp", p.vitals.temperatureC.toFixed(1), "°C", p.vitals.temperatureC >= 38.5 ? "Hyperpyrexia" : (p.vitals.temperatureC <= 35.5 ? "Hypothermia" : "Ref: 36.5-37.5"));
-    document.getElementById("v-wait").textContent = p.waitTimeMinutes || 0;
-
-    // Trends
-    const trendsContainer = document.getElementById("dossier-trends-container");
-    if (trendsContainer && p.trends && p.trends.length > 0) {
-        trendsContainer.innerHTML = p.trends.map(t => `
-            <div class="trend-cell ${t.offsetMinutes === 0 ? 'current' : ''}">
-                <div class="trend-time">${t.offsetMinutes === 0 ? 'NOW' : t.offsetMinutes + 'm'}</div>
-                <div class="trend-metrics">
-                    <div class="trend-row-item"><span>HR:</span><strong>${t.hr}</strong></div>
-                    <div class="trend-row-item"><span>BP:</span><strong>${t.sbp}</strong></div>
-                    <div class="trend-row-item"><span>SpO2:</span><strong>${t.spo2}%</strong></div>
-                    <div class="trend-row-item"><span>RR:</span><strong>${t.rr}</strong></div>
-                </div>
-            </div>
-        `).join("");
+    if (p.vitals) {
+        setVitalTile("hr", p.vitals.heartRate, "BPM", p.vitals.heartRate > 110 ? "Tachycardia Alert" : (p.vitals.heartRate < 50 ? "Bradycardia Alert" : "Ref: 60-100"));
+        setVitalTile("bp", `${p.vitals.systolicBP}/${p.vitals.diastolicBP}`, "mmHg", p.vitals.systolicBP <= 90 ? "Hypotension Alert" : (p.vitals.systolicBP >= 160 ? "Hypertension Alert" : "Ref: 120/80"));
+        setVitalTile("spo2", `${p.vitals.spo2}%`, "O2", p.vitals.spo2 <= 92 ? "Hypoxia Critical" : "Ref: 95-100%");
+        setVitalTile("rr", p.vitals.respRate, "bpm", p.vitals.respRate >= 24 ? "Tachypnea Alert" : (p.vitals.respRate <= 10 ? "Bradypnea Alert" : "Ref: 12-20"));
+        setVitalTile("temp", (p.vitals.temperatureC !== undefined && p.vitals.temperatureC !== null) ? Number(p.vitals.temperatureC).toFixed(1) : "--", "°C", p.vitals.temperatureC >= 38.5 ? "Hyperpyrexia" : (p.vitals.temperatureC <= 35.5 ? "Hypothermia" : "Ref: 36.5-37.5"));
     }
+    const waitEl = document.getElementById("v-wait");
+    if (waitEl) waitEl.textContent = p.waitTimeMinutes || 0;
 
-    document.getElementById("spec-ward").textContent = p.preferredWard;
-    document.getElementById("spec-bay").textContent = p.assignedBay || "Waiting Queue";
-    document.getElementById("spec-doctor").textContent = p.assignedDoctor || "Unassigned";
-
-    let extraText = "Standard physiological monitoring";
-    if (p.category === "Cardiology") {
-        extraText = `Troponin-I: ${p.troponinLevel || 0.0} ng/mL ${p.stElevation ? "• [STEMI ST-ELEVATION]" : ""}`;
-    } else if (p.category === "Trauma Surgery") {
-        extraText = `GCS Score: ${p.gcsScore || 15}/15 ${p.activeHemorrhage ? "• [ACTIVE ARTERIAL BLEED]" : ""}`;
-    } else if (p.category === "Pediatrics") {
-        extraText = `Weight: ${p.weightKg || 15} kg • Guardian: ${p.guardianName || "Parent"}`;
-    } else if (p.category === "Neurology & Stroke") {
-        extraText = `NIHSS: ${p.nihssScore || 18} • Onset: ${p.onsetMinutes || 90}m • tPA Candidate: ${p.tpaCandidate ? "YES" : "NO"}`;
-    } else if (p.category === "Pulmonology") {
-        extraText = `Peak Flow: ${p.peakFlow || 35}% • Stridor: ${p.wheezingPresent ? "YES" : "NO"}`;
-    }
-    document.getElementById("spec-extra-val").textContent = extraText;
-
-    // CDSS Milestones
-    const protoContainer = document.getElementById("cdss-protocol-list");
-    const protoTitle = document.getElementById("cdss-protocol-title");
-    if (protoTitle) {
-        if (p.category === "Cardiology") protoTitle.textContent = "AHA/ACC STEMI REPERFUSION BUNDLE";
-        else if (p.category === "Trauma Surgery") protoTitle.textContent = "ATLS LEVEL-1 RESUSCITATION BUNDLE";
-        else if (p.category === "Pediatrics") protoTitle.textContent = "PALS / BROSELOW PEDIATRIC BUNDLE";
-        else if (p.category === "Neurology & Stroke") protoTitle.textContent = "AHA/ASA ACUTE ISCHEMIC STROKE BUNDLE";
-        else if (p.category === "Pulmonology") protoTitle.textContent = "GINA SEVERE ACUTE ASTHMA/ARDS BUNDLE";
-        else protoTitle.textContent = "SURVIVING SEPSIS 1-HOUR BUNDLE";
-    }
-
-    if (protoContainer && p.protocols && p.protocols.length > 0) {
-        protoContainer.innerHTML = p.protocols.map(m => `
-            <div class="cdss-milestone-item ${m.completed ? 'completed' : ''}" onclick="toggleMilestone(${p.id}, ${m.id})">
-                <input type="checkbox" class="cdss-checkbox" ${m.completed ? 'checked' : ''} onclick="event.stopPropagation(); toggleMilestone(${p.id}, ${m.id})">
-                <div class="cdss-milestone-text">
-                    <strong>${escapeHtml(m.title)}</strong> &bull; <small style="color:var(--text-secondary);">${escapeHtml(m.guideline)}</small>
-                    ${m.completed ? `<span style="font-weight:700; margin-left:6px; color:#059669;">&bull; Done</span>` : ''}
-                </div>
-            </div>
-        `).join("");
-    } else if (protoContainer) {
-        protoContainer.innerHTML = `<div style="color:var(--text-muted); font-size:11px; padding:8px;">No protocol milestones active.</div>`;
-    }
-
-    // Emergency Pharmacology
-    const pharmaTbody = document.getElementById("pharma-tbody");
-    if (pharmaTbody && p.drugs && p.drugs.length > 0) {
-        pharmaTbody.innerHTML = p.drugs.map(d => `
-            <tr>
-                <td><strong>${escapeHtml(d.name)}</strong></td>
-                <td>${escapeHtml(d.indication)}</td>
-                <td><strong class="mono">${d.calculatedDose} ${escapeHtml(d.unit)}</strong></td>
-                <td>${escapeHtml(d.route)}</td>
-                <td style="color:var(--text-secondary); font-size:10px;">${escapeHtml(d.instructions)}</td>
-            </tr>
-        `).join("");
-    } else if (pharmaTbody) {
-        pharmaTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:10px;">Standard emergency medications.</td></tr>`;
-    }
-
-    // Labs & Bill
-    document.getElementById("dossier-total-bill").textContent = `Total: $${p.billAmount.toFixed(2)}`;
-    const labsList = document.getElementById("dossier-labs-list");
-    if (p.orderedLabs && p.orderedLabs.length > 0) {
-        labsList.innerHTML = p.orderedLabs.map(l => `
-            <div class="lab-item-row">
-                <span><strong>${escapeHtml(l.test)}</strong></span>
-                <span class="mono" style="font-weight:700;">$${l.cost.toFixed(2)}</span>
-            </div>
-        `).join("");
-    } else {
-        labsList.innerHTML = `<div class="no-labs-msg">No STAT tests ordered yet. Click buttons above.</div>`;
-    }
-
-    document.getElementById("btn-retriage-dossier").disabled = false;
-    document.getElementById("btn-admit-dossier").disabled = (p.assignedBay !== "Waiting Queue");
+    const btnRetriage = document.getElementById("btn-retriage-dossier");
+    if (btnRetriage) btnRetriage.disabled = false;
 }
 
 function setVitalTile(key, val, unit, statusText) {

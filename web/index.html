@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Medicare - Hospital Command Center & Clinical Dashboard</title>
-    <link rel="stylesheet" href="style.css?v=14.1">
+    <link rel="stylesheet" href="style.css?v=14.3">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -624,12 +624,12 @@
                     </div>
                 </section>
 
-                <!-- Column 3: Rich Patient Clinical Dossier -->
+                                <!-- Column 3: Patient Clinical Dossier -->
                 <section class="panel dossier-section">
                     <div class="panel-header">
                         <div>
                             <h2>PATIENT CLINICAL DOSSIER</h2>
-                            <p class="panel-subtitle">Vitals &bull; Treatment Protocol &bull; Billing</p>
+                            <p class="panel-subtitle">Vitals &bull; Cabin Status</p>
                         </div>
                         <span class="dossier-status-pill" id="dossier-status-pill">SELECT A PATIENT</span>
                     </div>
@@ -643,37 +643,36 @@
                                     <span class="patient-id-badge mono" id="hero-id">ID: --</span>
                                     <span class="patient-cat-badge" id="hero-cat">General</span>
                                 </div>
-                                <h3 class="hero-name" id="hero-name">Select a Patient or Bay</h3>
-                                <p class="hero-complaint" id="hero-complaint">Click any patient in the triage queue or an occupied bed to inspect their full chart.</p>
+                                <h3 class="hero-name" id="hero-name">Select a Patient</h3>
+                                <p class="hero-complaint" id="hero-complaint">Click any patient in the queue or floor plan to view their clinical chart.</p>
                             </div>
                         </div>
 
-                        <!-- Smart Cabin Admission Suggestion & 1-Click Staff Approval Card -->
+                        <!-- Smart Cabin Admission & Direct Bed Allocation Card -->
                         <div class="dossier-card dossier-admission-card" id="dossier-admission-card" style="display: none;">
                             <div class="card-section-title">
-                                <span>SMART CABIN ADMISSION RECOMMENDATION</span>
+                                <span id="dossier-sugg-title">CABIN ALLOCATION</span>
                                 <span class="badge-status-ready" id="dossier-sugg-badge">RECOMMENDED</span>
                             </div>
                             <div class="dossier-sugg-body">
-                                <div class="dossier-sugg-grid">
-                                    <div class="dossier-sugg-item">
-                                        <span class="sugg-label">Recommended Cabin:</span>
-                                        <strong class="text-teal font-bold" id="dossier-sugg-bed">ICU-1</strong>
+                                <div class="dossier-sugg-list">
+                                    <div class="dossier-sugg-row">
+                                        <span class="sugg-label">Cabin:</span>
+                                        <span class="sugg-val" id="dossier-sugg-bed"><strong class="text-teal font-bold">ICU-1</strong></span>
                                     </div>
-                                    <div class="dossier-sugg-item">
+                                    <div class="dossier-sugg-row">
                                         <span class="sugg-label">Floor &amp; Unit:</span>
-                                        <span id="dossier-sugg-floor">Floor 1 (Cardiac ICU)</span>
+                                        <span class="sugg-val" id="dossier-sugg-floor">Floor 1 (Cardiac ICU)</span>
                                     </div>
-                                    <div class="dossier-sugg-item">
-                                        <span class="sugg-label">Specialist Physician:</span>
-                                        <span id="dossier-sugg-doc">Dr. A. Kulkarni</span>
+                                    <div class="dossier-sugg-row">
+                                        <span class="sugg-label">Specialist:</span>
+                                        <span class="sugg-val" id="dossier-sugg-doc">Dr. A. Kulkarni</span>
                                     </div>
-                                    <div class="dossier-sugg-item">
+                                    <div class="dossier-sugg-row">
                                         <span class="sugg-label">Bay Readiness:</span>
                                         <span class="badge-growth-green" id="dossier-sugg-bed-avail">Vacant &amp; Prepared</span>
                                     </div>
                                 </div>
-                                <div class="dossier-sugg-rationale" id="dossier-sugg-rationale" style="display: none;"></div>
                                 <div class="dossier-sugg-actions">
                                     <button class="btn btn-teal btn-block" id="btn-dossier-approve-admit" onclick="approveSuggestedDossierAdmission()">
                                         ✅ Staff Approve: Admit to <span id="dossier-btn-bed-text">Cabin</span>
@@ -705,7 +704,7 @@
                             </div>
                         </div>
 
-                        <!-- Vital Signs Grid -->
+                        <!-- Vital Signs Grid (Clean 2-Column Responsive Grid) -->
                         <div class="dossier-card">
                             <div class="card-section-title">PATIENT VITAL SIGNS</div>
                             <div class="vitals-modern-grid">
@@ -747,102 +746,10 @@
                             </div>
                         </div>
 
-                        <!-- Specialized Subclass Properties -->
-                        <div class="dossier-card" id="special-subclass-card">
-                            <div class="card-section-title">SPECIALTY CLINICAL INDICATORS (HIERARCHICAL OOP)</div>
-                            <div class="special-properties-grid" id="special-properties-list">
-                                <div class="special-item">
-                                    <span class="special-key">Designated Ward:</span>
-                                    <span class="special-val" id="spec-ward">--</span>
-                                </div>
-                                <div class="special-item">
-                                    <span class="special-key">Current Location:</span>
-                                    <span class="special-val" id="spec-bay">Waiting Queue</span>
-                                </div>
-                                <div class="special-item">
-                                    <span class="special-key">Attending Physician:</span>
-                                    <span class="special-val" id="spec-doctor">Unassigned</span>
-                                </div>
-                                <div class="special-item">
-                                    <span class="special-key">Specialty Flags:</span>
-                                    <span class="special-val" id="spec-extra-val">None</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Clinical Care Guidelines -->
-                        <div class="dossier-card">
-                            <div class="card-section-title">
-                                <span id="cdss-protocol-title">CLINICAL CARE PATHWAY & PROTOCOL MILESTONES</span>
-                                <span class="cdss-guideline-badge">CLINICAL GUIDELINES</span>
-                            </div>
-                            <p class="cdss-subtitle">Recommended clinical protocol steps for this condition. Click any item to check off.</p>
-                            <div class="cdss-protocol-list" id="cdss-protocol-list">
-                                <!-- Populated dynamically -->
-                            </div>
-                        </div>
-
-                        <!-- Emergency Pharmacology -->
-                        <div class="dossier-card">
-                            <div class="card-section-title">
-                                <span>EMERGENCY PHARMACOLOGY & WEIGHT-BASED DOSING</span>
-                                <span class="pharma-badge">BROSELOW / ACLS</span>
-                            </div>
-                            <div class="pharma-table-responsive">
-                                <table class="pharma-table" id="pharma-table">
-                                    <thead>
-                                        <tr>
-                                            <th>DRUG</th>
-                                            <th>INDICATION</th>
-                                            <th>DOSE</th>
-                                            <th>ROUTE</th>
-                                            <th>INSTRUCTIONS</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="pharma-tbody">
-                                        <!-- Populated dynamically -->
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <!-- STAT Diagnostics -->
-                        <div class="dossier-card">
-                            <div class="card-section-title">
-                                <span>ORDER STAT DIAGNOSTIC LABS</span>
-                                <span class="running-total mono" id="dossier-total-bill">Total: $0.00</span>
-                            </div>
-
-                            <div class="quick-labs-grid">
-                                <button class="btn-lab" onclick="orderLabFromDossier('12-Lead Electrocardiogram (ECG)', 150)">
-                                    + 12-Lead ECG ($150)
-                                </button>
-                                <button class="btn-lab" onclick="orderLabFromDossier('Troponin-I High Sensitivity Panel', 220)">
-                                    + Troponin-I Panel ($220)
-                                </button>
-                                <button class="btn-lab" onclick="orderLabFromDossier('Emergency Whole-Body Trauma CT', 850)">
-                                    + Trauma CT Scan ($850)
-                                </button>
-                                <button class="btn-lab" onclick="orderLabFromDossier('Arterial Blood Gas (ABG) & Lactate', 180)">
-                                    + ABG & Lactate ($180)
-                                </button>
-                            </div>
-
-                            <div class="ordered-labs-container">
-                                <div class="ordered-labs-header">Ordered Diagnostics for Active Patient:</div>
-                                <div class="ordered-labs-list" id="dossier-labs-list">
-                                    <div class="no-labs-msg">No STAT tests ordered yet. Click buttons above.</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Dossier Actions -->
-                        <div class="dossier-actions-bar">
-                            <button class="btn btn-outline" id="btn-retriage-dossier" onclick="openRetriageModalForSelected()" disabled>
-                                🚨 Inject Crash Vitals
-                            </button>
-                            <button class="btn btn-teal" id="btn-admit-dossier" onclick="admitSelectedPatient()" disabled>
-                                🛏️ Admit to Recommended Bay
+                        <!-- Quick Patient Actions Bar -->
+                        <div class="dossier-actions-bar" id="dossier-actions-bar">
+                            <button class="btn btn-outline btn-block" id="btn-retriage-dossier" onclick="openRetriageModalForSelected()" disabled>
+                                🔄 Re-Triage Vitals
                             </button>
                         </div>
                     </div>
@@ -1478,6 +1385,6 @@
     <!-- Non-Intrusive Floating Toast Notifications Container -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=14.1"></script>
+    <script src="app.js?v=14.3"></script>
 </body>
 </html>
