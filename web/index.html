@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Medicare - Hospital Command Center & Clinical Dashboard</title>
-    <link rel="stylesheet" href="style.css?v=14.3">
+    <link rel="stylesheet" href="style.css?v=15.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -114,11 +114,12 @@
         <!-- Top Medicare Header matching image -->
         <header class="app-topbar">
             <!-- Left: Search Input -->
-            <div class="topbar-left-group">
+            <div class="topbar-left-group" style="position: relative;">
                 <div class="topbar-search-box">
-                    <input type="text" placeholder="Search" id="global-search-input" oninput="handleGlobalSearch(event)">
+                    <input type="text" placeholder="Search patient, cabin..." id="global-search-input" oninput="handleGlobalSearch(event)" onfocus="handleGlobalSearch(event)" autocomplete="off">
                     <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 </div>
+                <div id="global-search-results" class="global-search-dropdown hidden"></div>
             </div>
 
             <!-- Global KPI Ticker -->
@@ -141,29 +142,55 @@
                 </div>
             </div>
 
-            <!-- Right: Exact Utility Icons from Image (Dark, Bell, Chat, Flag, Fullscreen, Settings, Avatar) -->
-            <div class="topbar-right-group">
-                <button class="topbar-icon-btn" title="Dark / Light Mode" onclick="toggleThemeMode()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <!-- Right: Live Utility Controls (Theme, Notifications, Team Chat, Units, Fullscreen, Settings, Avatar) -->
+            <div class="topbar-right-group" style="position: relative;">
+                <button class="topbar-icon-btn" id="btn-theme-toggle" title="Toggle Dark / Light Mode" onclick="toggleThemeMode()">
+                    <svg id="theme-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                 </button>
-                <button class="topbar-icon-btn has-badge" title="Notifications" onclick="showAlert('🔔 System operational: 5 Floors, 16 Cabins, 7 Specialists active')">
+                <button class="topbar-icon-btn has-badge" id="btn-notifications-toggle" title="Live Clinical Notifications" onclick="toggleNotificationsPopover(event)">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                    <span class="topbar-badge-dot"></span>
+                    <span class="topbar-badge-dot" id="notif-badge-dot"></span>
                 </button>
-                <button class="topbar-icon-btn" title="Messages" onclick="showAlert('💬 Clinical triage chat online')">
+                <button class="topbar-icon-btn" id="btn-messages-toggle" title="Clinical Team Dispatch & Chat" onclick="toggleMessagesPopover(event)">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                 </button>
-                <div class="topbar-flag-badge" title="Region: US / International Standard">
-                    <span>🇺🇸</span>
-                </div>
+                <button class="topbar-icon-btn topbar-unit-btn" id="btn-unit-toggle" onclick="toggleUnitStandard()" title="Switch Clinical Temperature & Protocol Units (°C / °F)">
+                    <span id="unit-toggle-label">INTL °C</span>
+                </button>
                 <button class="topbar-icon-btn" title="Toggle Fullscreen" onclick="toggleFullScreen()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
                 </button>
                 <button class="topbar-icon-btn" title="Hospital Settings" onclick="switchView('settings')">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
                 </button>
-                <div class="topbar-doctor-avatar" onclick="openLoginModal()" title="Dr. Rishabh Joshi / Chief Administrator">
+                <div class="topbar-doctor-avatar" id="topbar-avatar-wrap" onclick="openLoginModal()" title="Dr. Rishabh Joshi / Chief Administrator">
                     <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=100&auto=format&fit=crop&q=80" alt="Avatar">
+                </div>
+
+                <!-- Live Notifications Popover -->
+                <div id="notifications-popover" class="topbar-popover hidden" onclick="event.stopPropagation()">
+                    <div class="popover-header">
+                        <span class="popover-title">🔔 Live Clinical Alerts</span>
+                        <button class="btn-card-link" onclick="clearAllNotifications()">Clear Read</button>
+                    </div>
+                    <div class="popover-body" id="notifications-list-body">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Live Team Dispatch Messages Popover -->
+                <div id="messages-popover" class="topbar-popover hidden" onclick="event.stopPropagation()">
+                    <div class="popover-header">
+                        <span class="popover-title">💬 Clinical Team Dispatch</span>
+                        <span class="badge-growth-green" id="chat-online-badge">Live Shift</span>
+                    </div>
+                    <div class="popover-body chat-messages-body" id="team-chat-messages">
+                        <!-- Dynamically populated -->
+                    </div>
+                    <form class="popover-chat-form" onsubmit="sendTeamChatMessage(event)">
+                        <input type="text" id="team-chat-input" placeholder="Send handoff note or order..." autocomplete="off" required>
+                        <button type="submit" class="btn btn-teal btn-xs">Send</button>
+                    </form>
                 </div>
             </div>
         </header>
@@ -176,8 +203,8 @@
                 <!-- Greeting Header Banner -->
                 <div class="dashboard-banner-row">
                     <div class="banner-greeting">
-                        <h2>Welcome Back, Dr. Rishabh Joshi! <span class="wave-emoji">👋</span></h2>
-                        <p class="banner-subtext">Clinical Command Center &bull; Hospital Management System Active &bull; <a href="javascript:void(0)" onclick="switchView('patients')">Inspect Live Triage Queue</a></p>
+                        <h2 id="dashboard-greeting-title">Welcome Back, Dr. Rishabh Joshi! <span class="wave-emoji">👋</span></h2>
+                        <p class="banner-subtext" id="dashboard-greeting-sub">Clinical Command Center &bull; Hospital Management System Active &bull; <a href="javascript:void(0)" onclick="switchView('patients')">Inspect Live Triage Queue</a></p>
                     </div>
                     <div class="banner-actions">
                         <div class="custom-select-wrap">
@@ -191,7 +218,7 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
                             <span>Auto-Fill Cabins (Priority)</span>
                         </button>
-                        <button class="btn btn-teal btn-import" onclick="loadDemoCases()">
+                        <button class="btn btn-teal btn-import" onclick="openImportPatientsModal()" title="Import Patient Batch (CSV / JSON) or Load Intake Cohort">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                             <span>Import</span>
                         </button>
@@ -328,7 +355,7 @@
                         <div class="med-card-header">
                             <span class="stat-card-title">Specialty Patient Distribution</span>
                             <div class="custom-select-wrap">
-                                <select class="select-pill-sm" onchange="updateDashboardCharts(this.value)">
+                                <select id="dashboard-dept-filter" class="select-pill-sm" onchange="filterDashboardDeptChart(this.value)">
                                     <option value="all">All Specialties</option>
                                     <option value="admitted">Admitted Only</option>
                                     <option value="queue">Queue Only</option>
@@ -435,9 +462,11 @@
                         <div class="med-card-header">
                             <span class="stat-card-title">Multi-Floor Facility &amp; Bed Status</span>
                             <div class="custom-select-wrap">
-                                <select class="select-pill-sm" onchange="switchView('settings')">
+                                <select id="dashboard-floor-filter" class="select-pill-sm" onchange="filterDashboardFloorChart(this.value)">
                                     <option value="all">Floors 0 - 4</option>
-                                    <option value="manage">Manage Cabins</option>
+                                    <option value="critical">Critical Wings (F0-F1)</option>
+                                    <option value="general">General Wards (F2-F4)</option>
+                                    <option value="settings">Manage Cabins...</option>
                                 </select>
                             </div>
                         </div>
@@ -748,8 +777,11 @@
 
                         <!-- Quick Patient Actions Bar -->
                         <div class="dossier-actions-bar" id="dossier-actions-bar">
-                            <button class="btn btn-outline btn-block" id="btn-retriage-dossier" onclick="openRetriageModalForSelected()" disabled>
+                            <button class="btn btn-outline" id="btn-retriage-dossier" onclick="openRetriageModalForSelected()" disabled>
                                 🔄 Re-Triage Vitals
+                            </button>
+                            <button class="btn btn-outline-danger" id="btn-discharge-dossier" onclick="dischargeSelectedDossierPatient()" style="display: none;">
+                                🏁 Discharge Patient
                             </button>
                         </div>
                     </div>
@@ -884,21 +916,21 @@
             <form onsubmit="handleLoginSubmit(event)">
                 <div class="role-selector-cards">
                     <label class="role-card-option">
-                        <input type="radio" name="auth-role" value="admin" checked>
+                        <input type="radio" name="auth-role" value="admin" checked onchange="syncLoginRoleUsername('admin')">
                         <div class="role-card-inner">
                             <strong>CHIEF ADMINISTRATOR (DR. RISHABH JOSHI)</strong>
                             <small>Floor &amp; Cabin Settings, Shift Scheduler, System Audit</small>
                         </div>
                     </label>
                     <label class="role-card-option">
-                        <input type="radio" name="auth-role" value="staff">
+                        <input type="radio" name="auth-role" value="staff" onchange="syncLoginRoleUsername('staff')">
                         <div class="role-card-inner">
                             <strong>TRIAGE STAFF / NURSE</strong>
                             <small>Patient Intake, Vitals Re-triage, Bay Allocation</small>
                         </div>
                     </label>
                     <label class="role-card-option">
-                        <input type="radio" name="auth-role" value="doctor">
+                        <input type="radio" name="auth-role" value="doctor" onchange="syncLoginRoleUsername('doctor')">
                         <div class="role-card-inner">
                             <strong>ATTENDING DOCTOR</strong>
                             <small>Patient Chart, Treatment Guidelines, Rx Orders, Discharge</small>
@@ -1382,9 +1414,41 @@
         </div>
     </div>
 
+    <!-- Modal 8: Import Clinical Patient Records (CSV / JSON / Ambulance Intake) -->
+    <div class="modal-backdrop" id="import-patients-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div>
+                    <h3>📥 IMPORT CLINICAL PATIENT RECORDS</h3>
+                    <p class="modal-subtitle">Batch Register from CSV / JSON File or Admit Standard Ambulance Cohort</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('import-patients-modal')">&times;</button>
+            </div>
+            <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="import-section-box">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">1. Upload Hospital Intake File (.csv or .json)</div>
+                    <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 10px;">Columns: <code>name,age,gender,category,complaint,hr,sbp,dbp,spo2,rr,temp</code></p>
+                    <input type="file" id="import-patient-file" accept=".csv,.json" onchange="handlePatientFileUpload(event)" style="font-size: 12px; width: 100%;">
+                    <div style="margin-top: 8px; display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-xs btn-outline" onclick="downloadSamplePatientCsv()">⬇️ Download CSV Template</button>
+                    </div>
+                </div>
+
+                <div class="import-section-box" style="border-top: 1px solid var(--color-border); padding-top: 14px;">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">2. Standard Acute Ambulance Intake Wave</div>
+                    <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 10px;">Reset and admit a curated 5-patient acute emergency cohort across Cardiology, Trauma, Pediatrics, Neurology, and Pulmonology.</p>
+                    <button type="button" class="btn btn-teal btn-block" onclick="executeAmbulanceCohortImport()">🚑 Admit Standard Acute Intake Cohort</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('import-patients-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Non-Intrusive Floating Toast Notifications Container -->
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="app.js?v=14.3"></script>
+    <script src="app.js?v=15.0"></script>
 </body>
 </html>

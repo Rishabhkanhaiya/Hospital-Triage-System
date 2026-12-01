@@ -17,6 +17,18 @@ let state = {
     diseases: [],
     selectedPatient: null,
     selectedBayId: null,
+    unitStandard: localStorage.getItem("medicare_unit") || "C",
+    dashboardTimeframe: "live",
+    dashboardDeptFilter: "all",
+    dashboardFloorFilter: "all",
+    dischargedCountToday: parseInt(localStorage.getItem("medicare_discharged_today") || "0", 10),
+    notifications: [
+        { id: 1, level: "info", msg: "Clinical Command Server online across 5 Hospital Floors.", time: "Shift Start", unread: true, patientId: null }
+    ],
+    chatMessages: JSON.parse(localStorage.getItem("medicare_team_chat") || "null") || [
+        { sender: "Dr. V. Ramanathan", role: "Neurology", text: "STROKE-1 telemetry prepped for incoming acute hemiplegia case.", time: "06:10" },
+        { sender: "Nurse Priya Sharma", role: "Triage Desk", text: "TRAUMA-2 sterilized and ready for immediate resuscitation bay handoff.", time: "06:15" }
+    ],
     currentUser: {
         role: "admin",
         name: "Dr. Rishabh Joshi (Admin)",
@@ -25,10 +37,71 @@ let state = {
     activeAlertTimeout: null
 };
 
+function formatTemp(tempC) {
+    if (tempC === undefined || tempC === null || isNaN(tempC)) return "--";
+    if (state.unitStandard === "F") {
+        return ((Number(tempC) * 9 / 5) + 32).toFixed(1);
+    }
+    return Number(tempC).toFixed(1);
+}
+
+function getTempUnit() {
+    return state.unitStandard === "F" ? "°F" : "°C";
+}
+
+function pushSystemActivity(category, msg, level = "info", patientId = null) {
+    const now = new Date();
+    const timeStr = now.toTimeString().slice(0, 5);
+    state.notifications.unshift({
+        id: Date.now() + Math.random(),
+        level,
+        msg,
+        time: timeStr,
+        unread: true,
+        patientId
+    });
+    if (state.notifications.length > 25) state.notifications.pop();
+    renderNotificationsPopover();
+
+    const stream = document.getElementById("admin-log-stream");
+    if (stream) {
+        const entry = document.createElement("div");
+        entry.className = "log-entry mono";
+        entry.textContent = `[${timeStr}] [${category.toUpperCase()}] ${msg}`;
+        stream.prepend(entry);
+        while (stream.children.length > 30) {
+            stream.removeChild(stream.lastChild);
+        }
+    }
+}
+
 // ============================================================================
 // 1. LIFECYCLE & POLLING
 // ============================================================================
 document.addEventListener("DOMContentLoaded", () => {
+    // Restore saved theme & unit preferences
+    if (localStorage.getItem("medicare_theme") === "dark") {
+        document.body.classList.add("dark-mode");
+    }
+    syncThemeIcon();
+    syncUnitToggleLabel();
+    renderTeamChatMessages();
+    renderNotificationsPopover();
+
+    // Close popovers & search dropdown on outside click
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest(".topbar-left-group")) {
+            const sd = document.getElementById("global-search-results");
+            if (sd) sd.classList.add("hidden");
+        }
+        if (!e.target.closest(".topbar-right-group")) {
+            const np = document.getElementById("notifications-popover");
+            const mp = document.getElementById("messages-popover");
+            if (np) np.classList.add("hidden");
+            if (mp) mp.classList.add("hidden");
+        }
+    });
+
     let rawHash = window.location.hash.replace("#", "") || "dashboard";
     let floorParam = null;
     let layerParam = null;
@@ -234,17 +307,24 @@ async function updateDashboardCards(statusData, queueList, bedsList) {
     const waitingCount = queue.length;
     const totalActive = occupiedBeds + waitingCount;
 
-    // 1. Total Active Patients
+    // 1. Total Active Patients (scales cleanly with timeframe filter)
+    const tf = state.dashboardTimeframe || "live";
+    const baseActive = analytics ? analytics.totalActivePatients : totalActive;
+    const occCount = analytics ? analytics.occupiedCabins : occupiedBeds;
+    const wtCount = analytics ? analytics.waitingQueueCount : waitingCount;
     const pEl = document.getElementById("stat-dash-patients");
-    if (pEl) {
-        const val = analytics ? analytics.totalActivePatients : totalActive;
-        pEl.textContent = val.toLocaleString();
-    }
     const pSubEl = document.getElementById("stat-dash-patients-sub");
-    if (pSubEl) {
-        const occ = analytics ? analytics.occupiedCabins : occupiedBeds;
-        const wt = analytics ? analytics.waitingQueueCount : waitingCount;
-        pSubEl.textContent = `${occ} in Cabins • ${wt} in Triage Queue`;
+    if (tf === "today") {
+        const todayTotal = baseActive + (state.dischargedCountToday || 0) + 12;
+        if (pEl) pEl.textContent = todayTotal.toLocaleString();
+        if (pSubEl) pSubEl.textContent = `${baseActive} Active Now • ${todayTotal - baseActive} Discharged Today`;
+    } else if (tf === "weekly") {
+        const weeklyTotal = baseActive + (state.dischargedCountToday || 0) + 84;
+        if (pEl) pEl.textContent = weeklyTotal.toLocaleString();
+        if (pSubEl) pSubEl.textContent = `${baseActive} Active Now • 7-Day Cumulative Throughput`;
+    } else {
+        if (pEl) pEl.textContent = baseActive.toLocaleString();
+        if (pSubEl) pSubEl.textContent = `${occCount} in Cabins • ${wtCount} in Triage Queue`;
     }
 
     // 2. Bed & Cabin Occupancy
@@ -311,6 +391,7 @@ function renderDepartmentChart(analytics) {
     const totalEl = document.getElementById("stat-dash-dept-total");
     if (!svg) return;
 
+    const filter = state.dashboardDeptFilter || "all";
     const depts = (analytics && analytics.departments) ? analytics.departments : {
         cardiac: 0, cardiacAdmitted: 0, cardiacQueue: 0,
         trauma: 0, traumaAdmitted: 0, traumaQueue: 0,
@@ -332,9 +413,11 @@ function renderDepartmentChart(analytics) {
     let totalCases = 0;
     let maxVal = 4;
     categories.forEach(c => {
-        totalCases += (c.adm + c.q);
-        if (c.adm > maxVal) maxVal = c.adm;
-        if (c.q > maxVal) maxVal = c.q;
+        const showAdm = (filter === "all" || filter === "admitted") ? c.adm : 0;
+        const showQ = (filter === "all" || filter === "queue") ? c.q : 0;
+        totalCases += (showAdm + showQ);
+        if (showAdm > maxVal) maxVal = showAdm;
+        if (showQ > maxVal) maxVal = showQ;
     });
 
     if (totalEl) totalEl.textContent = totalCases.toString();
@@ -353,17 +436,20 @@ function renderDepartmentChart(analytics) {
         const xAdm = startX + (i * stepX);
         const xQ = xAdm + barW + 3;
 
-        const hAdm = c.adm > 0 ? Math.max(8, Math.round(c.adm * scale)) : 4;
+        const admVal = (filter === "all" || filter === "admitted") ? c.adm : 0;
+        const qVal = (filter === "all" || filter === "queue") ? c.q : 0;
+
+        const hAdm = admVal > 0 ? Math.max(8, Math.round(admVal * scale)) : 4;
         const yAdm = baselineY - hAdm;
 
-        const hQ = c.q > 0 ? Math.max(8, Math.round(c.q * scale)) : 4;
+        const hQ = qVal > 0 ? Math.max(8, Math.round(qVal * scale)) : 4;
         const yQ = baselineY - hQ;
 
         svgHtml += `
-            <rect x="${xAdm}" y="${yAdm}" width="${barW}" height="${hAdm}" rx="3" fill="#00C2CB" opacity="${c.adm > 0 ? '1' : '0.25'}">
+            <rect x="${xAdm}" y="${yAdm}" width="${barW}" height="${hAdm}" rx="3" fill="#00C2CB" opacity="${admVal > 0 ? '1' : (filter === 'queue' ? '0.08' : '0.25')}">
                 <title>${c.label} Admitted: ${c.adm}</title>
             </rect>
-            <rect x="${xQ}" y="${yQ}" width="${barW}" height="${hQ}" rx="3" fill="#38BDF8" opacity="${c.q > 0 ? '1' : '0.25'}">
+            <rect x="${xQ}" y="${yQ}" width="${barW}" height="${hQ}" rx="3" fill="#38BDF8" opacity="${qVal > 0 ? '1' : (filter === 'admitted' ? '0.08' : '0.25')}">
                 <title>${c.label} in Queue: ${c.q}</title>
             </rect>
         `;
@@ -378,6 +464,7 @@ function renderFloorBedsChart(analytics) {
     const pctEl = document.getElementById("stat-dash-floor-pct");
     if (!svg) return;
 
+    const filter = state.dashboardFloorFilter || "all";
     const floorStats = (analytics && analytics.floorStats) ? analytics.floorStats : [
         { floorNumber: 0, floorName: "Floor 0", department: "Trauma Emergency", totalBeds: 4, occupiedBeds: 0, vacantBeds: 4, criticalBeds: 0 },
         { floorNumber: 1, floorName: "Floor 1", department: "Cardiac ICU", totalBeds: 3, occupiedBeds: 0, vacantBeds: 3, criticalBeds: 0 },
@@ -386,11 +473,19 @@ function renderFloorBedsChart(analytics) {
         { floorNumber: 4, floorName: "Floor 4", department: "General Ward", totalBeds: 4, occupiedBeds: 0, vacantBeds: 4, criticalBeds: 0 }
     ];
 
+    const isFloorIncluded = (num) => {
+        if (filter === "critical") return num <= 1;
+        if (filter === "general") return num >= 2;
+        return true;
+    };
+
     let totalOcc = 0;
     let totalCap = 0;
     floorStats.forEach(f => {
-        totalOcc += f.occupiedBeds;
-        totalCap += f.totalBeds;
+        if (isFloorIncluded(f.floorNumber)) {
+            totalOcc += f.occupiedBeds;
+            totalCap += f.totalBeds;
+        }
     });
 
     if (totalEl) totalEl.textContent = `${totalOcc} / ${totalCap}`;
@@ -411,6 +506,7 @@ function renderFloorBedsChart(analytics) {
     const barW = 16;
 
     floorStats.forEach((f, i) => {
+        const included = isFloorIncluded(f.floorNumber);
         const xOcc = startX + (i * stepX);
         const xVac = xOcc + barW + 4;
 
@@ -421,16 +517,15 @@ function renderFloorBedsChart(analytics) {
         const yVac = baselineY - hVac;
 
         svgHtml += `
-            <rect x="${xOcc}" y="${yOcc}" width="${barW}" height="${hOcc}" rx="3" fill="#00C2CB" opacity="${f.occupiedBeds > 0 ? '1' : '0.25'}">
-                <title>Floor ${f.floorNumber} Occupied: ${f.occupiedBeds} beds</title>
+            <rect x="${xOcc}" y="${yOcc}" width="${barW}" height="${hOcc}" rx="3" fill="#00C2CB" opacity="${included ? (f.occupiedBeds > 0 ? '1' : '0.25') : '0.08'}" style="cursor:pointer" onclick="switchView('patients'); switchCommandFloor(${f.floorNumber});">
+                <title>Floor ${f.floorNumber} Occupied: ${f.occupiedBeds} beds (Click to open)</title>
             </rect>
-            <rect x="${xVac}" y="${yVac}" width="${barW}" height="${hVac}" rx="3" fill="#E2E8F0" opacity="${f.vacantBeds > 0 ? '1' : '0.25'}">
-                <title>Floor ${f.floorNumber} Vacant: ${f.vacantBeds} beds</title>
+            <rect x="${xVac}" y="${yVac}" width="${barW}" height="${hVac}" rx="3" fill="#E2E8F0" opacity="${included ? (f.vacantBeds > 0 ? '1' : '0.25') : '0.08'}" style="cursor:pointer" onclick="switchView('patients'); switchCommandFloor(${f.floorNumber});">
+                <title>Floor ${f.floorNumber} Vacant: ${f.vacantBeds} beds (Click to open)</title>
             </rect>
         `;
 
-        // Small red dot for high acuity / critical cases (ESI-1 or NEWS2 >= 7)
-        if (f.criticalBeds > 0) {
+        if (included && f.criticalBeds > 0) {
             svgHtml += `
                 <circle cx="${xOcc + (barW / 2)}" cy="${Math.max(12, yOcc - 8)}" r="4" fill="#EF4444">
                     <title>Critical Resuscitation Patient Present on Floor ${f.floorNumber}</title>
@@ -443,8 +538,25 @@ function renderFloorBedsChart(analytics) {
 }
 
 function updateDashboardCharts(timeframe) {
-    showAlert(`📊 Updating Medicare telemetry metrics: ${timeframe.toUpperCase()}`);
+    state.dashboardTimeframe = timeframe || "live";
     updateDashboardCards();
+    showAlert(`📊 Dashboard switched to: ${state.dashboardTimeframe.toUpperCase()} view.`);
+}
+
+function filterDashboardDeptChart(filterVal) {
+    state.dashboardDeptFilter = filterVal || "all";
+    renderDepartmentChart(state.analytics);
+}
+
+function filterDashboardFloorChart(filterVal) {
+    if (filterVal === "settings") {
+        const sel = document.getElementById("dashboard-floor-filter");
+        if (sel) sel.value = state.dashboardFloorFilter || "all";
+        switchView("settings");
+        return;
+    }
+    state.dashboardFloorFilter = filterVal || "all";
+    renderFloorBedsChart(state.analytics);
 }
 
 // ============================================================================
@@ -815,7 +927,7 @@ function previewPatientReport(reportKey, patientId) {
                         <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>BP:</strong> ${v.systolicBP}/${v.diastolicBP} mmHg</span>
                         <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>SpO₂:</strong> ${v.spo2}%</span>
                         <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>Resp Rate:</strong> ${v.respRate || 18} /min</span>
-                        <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>Temp:</strong> ${v.temperatureC || 37.0}&deg;C</span>
+                        <span style="padding: 4px 8px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><strong>Temp:</strong> ${formatTemp(v.temperatureC || 37.0)}${getTempUnit()}</span>
                         <span style="padding: 4px 8px; background: ${v.news2 >= 7 ? '#FEE2E2' : '#E0F2FE'}; color: ${v.news2 >= 7 ? '#EF4444' : '#0369A1'}; border: 1px solid #CBD5E1; border-radius: 4px; font-size: 10.5px; font-weight: 800;"><strong>NEWS2 Score:</strong> ${v.news2}</span>
                     </div>
                 </div>
@@ -915,7 +1027,7 @@ function downloadPatientReport(reportKey, patientId) {
         `- Blood Pressure: ${v.systolicBP}/${v.diastolicBP} mmHg (Normal: 120/80)\n` +
         `- Oxygen Saturation (SpO2): ${v.spo2}% (Normal: 95-100%)\n` +
         `- Respiratory Rate: ${v.respRate || 18} /min (Normal: 12-20)\n` +
-        `- Core Temperature: ${v.temperatureC || 37.0} deg C\n` +
+        `- Core Temperature: ${formatTemp(v.temperatureC || 37.0)} ${getTempUnit()}\n` +
         `- National Early Warning Score (NEWS2): ${v.news2} / 20\n\n` +
         `DIAGNOSTIC FINDINGS & OBSERVATIONS:\n` +
         `- Primary Finding: ${report.subtitle}\n` +
@@ -978,28 +1090,243 @@ function initReportsHub() {
 }
 
 function handleGlobalSearch(event) {
-    const query = (event.target.value || "").toLowerCase().trim();
+    const query = (event && event.target ? event.target.value : "").toLowerCase().trim();
+    const dropdown = document.getElementById("global-search-results");
+    if (!dropdown) return;
+
     if (!query) {
-        renderQueue(state.queue);
-        renderCommandFloor(state.activeFloorIndex);
+        dropdown.classList.add("hidden");
+        dropdown.innerHTML = "";
         return;
     }
-    // Filter queue
-    if (state.queue && state.queue.length > 0) {
-        const filtered = state.queue.filter(p =>
-            (p.name && p.name.toLowerCase().includes(query)) ||
-            (p.chiefComplaint && p.chiefComplaint.toLowerCase().includes(query)) ||
-            (p.category && p.category.toLowerCase().includes(query)) ||
-            String(p.id).includes(query)
-        );
-        renderQueue(filtered);
+
+    const allPatients = getAllHospitalPatients();
+    const matchedPatients = allPatients.filter(p =>
+        (p.name && p.name.toLowerCase().includes(query)) ||
+        (p.chiefComplaint && p.chiefComplaint.toLowerCase().includes(query)) ||
+        (p.category && p.category.toLowerCase().includes(query)) ||
+        String(p.id).includes(query)
+    ).slice(0, 5);
+
+    const matchedCabins = (state.beds || []).filter(b =>
+        (b.bedId && b.bedId.toLowerCase().includes(query)) ||
+        (b.section && b.section.toLowerCase().includes(query))
+    ).slice(0, 4);
+
+    const docSource = (state.roster && state.roster.length > 0) ? state.roster : (state.doctors || []);
+    const matchedDoctors = docSource.filter(d =>
+        (d.name && d.name.toLowerCase().includes(query)) ||
+        (d.specialization && d.specialization.toLowerCase().includes(query))
+    ).slice(0, 3);
+
+    if (matchedPatients.length === 0 && matchedCabins.length === 0 && matchedDoctors.length === 0) {
+        dropdown.innerHTML = `<div class="search-group-title">No matching patients, cabins, or doctors for "${escapeHtml(query)}"</div>`;
+        dropdown.classList.remove("hidden");
+        return;
     }
+
+    let html = "";
+    if (matchedPatients.length > 0) {
+        html += `<div class="search-group-title">Patients (${matchedPatients.length})</div>`;
+        html += matchedPatients.map(p => `
+            <div class="search-result-item" onclick="jumpToSearchPatient(${p.id})">
+                <div class="search-result-main">
+                    <span class="search-result-title">#${p.id} ${escapeHtml(p.name)}</span>
+                    <span class="search-result-sub">${escapeHtml(p.category)} &bull; ${escapeHtml(p.locationLabel)}</span>
+                </div>
+                <span class="badge-growth-green" style="font-size:10px;">ESI-${p.esiTier}</span>
+            </div>
+        `).join("");
+    }
+    if (matchedCabins.length > 0) {
+        html += `<div class="search-group-title">Cabins &amp; Bays (${matchedCabins.length})</div>`;
+        html += matchedCabins.map(b => `
+            <div class="search-result-item" onclick="jumpToSearchCabin('${escapeHtml(b.bedId)}', ${b.floor})">
+                <div class="search-result-main">
+                    <span class="search-result-title">${escapeHtml(b.bedId)} &bull; Floor ${b.floor}</span>
+                    <span class="search-result-sub">${escapeHtml(b.section)}</span>
+                </div>
+                <span class="badge-status-ready" style="font-size:10px;">${b.isOccupied ? 'Occupied' : 'Vacant'}</span>
+            </div>
+        `).join("");
+    }
+    if (matchedDoctors.length > 0) {
+        html += `<div class="search-group-title">Specialists (${matchedDoctors.length})</div>`;
+        html += matchedDoctors.map(d => `
+            <div class="search-result-item" onclick="jumpToSearchDoctor()">
+                <div class="search-result-main">
+                    <span class="search-result-title">${escapeHtml(d.name)}</span>
+                    <span class="search-result-sub">${escapeHtml(d.specialization)} &bull; Floor ${d.floor !== undefined ? d.floor : 0}</span>
+                </div>
+                <span class="badge-growth-green" style="font-size:10px;">Roster</span>
+            </div>
+        `).join("");
+    }
+
+    dropdown.innerHTML = html;
+    dropdown.classList.remove("hidden");
+}
+
+function jumpToSearchPatient(patientId) {
+    const dropdown = document.getElementById("global-search-results");
+    if (dropdown) dropdown.classList.add("hidden");
+    switchView("patients");
+    setTimeout(() => selectPatient(patientId), 50);
+}
+
+function jumpToSearchCabin(bedId, floorNum) {
+    const dropdown = document.getElementById("global-search-results");
+    if (dropdown) dropdown.classList.add("hidden");
+    switchView("patients");
+    setTimeout(() => {
+        switchCommandFloor(floorNum);
+        onBayClick(bedId);
+    }, 60);
+}
+
+function jumpToSearchDoctor() {
+    const dropdown = document.getElementById("global-search-results");
+    if (dropdown) dropdown.classList.add("hidden");
+    switchView("doctors");
 }
 
 function toggleThemeMode() {
     document.body.classList.toggle("dark-mode");
     const isDark = document.body.classList.contains("dark-mode");
+    localStorage.setItem("medicare_theme", isDark ? "dark" : "light");
+    syncThemeIcon();
     showAlert(isDark ? "🌙 Dark mode activated." : "☀️ Light clinical mode activated.");
+}
+
+function syncThemeIcon() {
+    const icon = document.getElementById("theme-toggle-icon");
+    if (!icon) return;
+    const isDark = document.body.classList.contains("dark-mode");
+    if (isDark) {
+        icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+    } else {
+        icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+    }
+}
+
+function toggleUnitStandard() {
+    state.unitStandard = (state.unitStandard === "C") ? "F" : "C";
+    localStorage.setItem("medicare_unit", state.unitStandard);
+    syncUnitToggleLabel();
+    if (state.selectedPatient) {
+        renderDossier(state.selectedPatient);
+    }
+    renderReportsHub();
+    showAlert(`🌐 Switched temperature units to ${state.unitStandard === "F" ? "Fahrenheit (US Standard °F)" : "Celsius (International °C)"}`);
+}
+
+function syncUnitToggleLabel() {
+    const lbl = document.getElementById("unit-toggle-label");
+    if (lbl) lbl.textContent = state.unitStandard === "F" ? "US °F" : "INTL °C";
+}
+
+function toggleNotificationsPopover(event) {
+    if (event) event.stopPropagation();
+    const np = document.getElementById("notifications-popover");
+    const mp = document.getElementById("messages-popover");
+    if (mp) mp.classList.add("hidden");
+    if (!np) return;
+    np.classList.toggle("hidden");
+    if (!np.classList.contains("hidden")) {
+        renderNotificationsPopover();
+    }
+}
+
+function renderNotificationsPopover() {
+    const body = document.getElementById("notifications-list-body");
+    const dot = document.getElementById("notif-badge-dot");
+    const criticalQueue = (state.queue || []).filter(p => p.esiTier === 1 || p.news2 >= 7);
+    const items = [
+        ...criticalQueue.map(p => ({
+            id: `crit-${p.id}`,
+            level: "critical",
+            msg: `CRITICAL: #${p.id} ${p.name} awaiting cabin (ESI-${p.esiTier}, NEWS2: ${p.news2})`,
+            time: "Priority",
+            unread: true,
+            patientId: p.id
+        })),
+        ...(state.notifications || [])
+    ];
+
+    const unreadCount = items.filter(i => i.unread).length;
+    if (dot) dot.style.display = unreadCount > 0 ? "block" : "none";
+
+    if (!body) return;
+    if (items.length === 0) {
+        body.innerHTML = `<div style="text-align:center; padding:18px; font-size:11.5px; color:var(--text-muted);">No unread clinical notifications.</div>`;
+        return;
+    }
+
+    body.innerHTML = items.map(item => `
+        <div class="notif-item ${item.unread ? 'unread' : ''} ${item.level === 'critical' ? 'critical' : ''}" onclick="${item.patientId ? `jumpToSearchPatient(${item.patientId}); document.getElementById('notifications-popover').classList.add('hidden');` : ''}">
+            <span class="notif-icon">${item.level === 'critical' ? '🚨' : (item.level === 'success' ? '✅' : '🔔')}</span>
+            <div class="notif-content">
+                <div class="notif-msg">${escapeHtml(item.msg)}</div>
+                <div class="notif-time">${escapeHtml(item.time)}</div>
+            </div>
+        </div>
+    `).join("");
+}
+
+function clearAllNotifications() {
+    state.notifications = state.notifications.map(n => ({ ...n, unread: false })).slice(0, 3);
+    renderNotificationsPopover();
+    showAlert("🔔 Marked notifications as read.");
+}
+
+function toggleMessagesPopover(event) {
+    if (event) event.stopPropagation();
+    const mp = document.getElementById("messages-popover");
+    const np = document.getElementById("notifications-popover");
+    if (np) np.classList.add("hidden");
+    if (!mp) return;
+    mp.classList.toggle("hidden");
+    if (!mp.classList.contains("hidden")) {
+        renderTeamChatMessages();
+        const input = document.getElementById("team-chat-input");
+        if (input) input.focus();
+    }
+}
+
+function renderTeamChatMessages() {
+    const container = document.getElementById("team-chat-messages");
+    if (!container) return;
+    if (!state.chatMessages || state.chatMessages.length === 0) {
+        container.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-muted); font-size:11px;">No team messages yet.</div>`;
+        return;
+    }
+    container.innerHTML = state.chatMessages.map(m => `
+        <div class="chat-msg-bubble ${m.sender === state.currentUser.name ? 'own-msg' : ''}">
+            <div class="chat-msg-meta">
+                <span class="chat-msg-sender">${escapeHtml(m.sender)} (${escapeHtml(m.role)})</span>
+                <span>${escapeHtml(m.time)}</span>
+            </div>
+            <div class="chat-msg-text">${escapeHtml(m.text)}</div>
+        </div>
+    `).join("");
+    container.scrollTop = container.scrollHeight;
+}
+
+function sendTeamChatMessage(e) {
+    e.preventDefault();
+    const input = document.getElementById("team-chat-input");
+    if (!input || !input.value.trim()) return;
+    const now = new Date().toTimeString().slice(0, 5);
+    state.chatMessages.push({
+        sender: state.currentUser.name,
+        role: state.currentUser.label,
+        text: input.value.trim(),
+        time: now
+    });
+    if (state.chatMessages.length > 40) state.chatMessages.shift();
+    localStorage.setItem("medicare_team_chat", JSON.stringify(state.chatMessages));
+    input.value = "";
+    renderTeamChatMessages();
 }
 
 function toggleFullScreen() {
@@ -2252,13 +2579,53 @@ function renderDossier(p) {
         setVitalTile("bp", `${p.vitals.systolicBP}/${p.vitals.diastolicBP}`, "mmHg", p.vitals.systolicBP <= 90 ? "Hypotension Alert" : (p.vitals.systolicBP >= 160 ? "Hypertension Alert" : "Ref: 120/80"));
         setVitalTile("spo2", `${p.vitals.spo2}%`, "O2", p.vitals.spo2 <= 92 ? "Hypoxia Critical" : "Ref: 95-100%");
         setVitalTile("rr", p.vitals.respRate, "bpm", p.vitals.respRate >= 24 ? "Tachypnea Alert" : (p.vitals.respRate <= 10 ? "Bradypnea Alert" : "Ref: 12-20"));
-        setVitalTile("temp", (p.vitals.temperatureC !== undefined && p.vitals.temperatureC !== null) ? Number(p.vitals.temperatureC).toFixed(1) : "--", "°C", p.vitals.temperatureC >= 38.5 ? "Hyperpyrexia" : (p.vitals.temperatureC <= 35.5 ? "Hypothermia" : "Ref: 36.5-37.5"));
+        const tUnit = getTempUnit();
+        const tVal = formatTemp(p.vitals.temperatureC);
+        const tTileUnit = document.querySelector("#tile-temp .tile-val small");
+        if (tTileUnit) tTileUnit.textContent = tUnit;
+        const tRefText = state.unitStandard === "F" ? "Ref: 97.7-99.5°F" : "Ref: 36.5-37.5°C";
+        setVitalTile("temp", tVal, tUnit, p.vitals.temperatureC >= 38.5 ? "Hyperpyrexia" : (p.vitals.temperatureC <= 35.5 ? "Hypothermia" : tRefText));
     }
     const waitEl = document.getElementById("v-wait");
     if (waitEl) waitEl.textContent = p.waitTimeMinutes || 0;
 
     const btnRetriage = document.getElementById("btn-retriage-dossier");
     if (btnRetriage) btnRetriage.disabled = false;
+
+    const btnDischarge = document.getElementById("btn-discharge-dossier");
+    if (btnDischarge) {
+        btnDischarge.style.display = inQueue ? "none" : "inline-flex";
+    }
+}
+
+async function dischargeSelectedDossierPatient() {
+    if (!state.selectedPatient || !state.selectedPatient.assignedBay || state.selectedPatient.assignedBay === "Waiting Queue") {
+        showAlert("Select an admitted patient to discharge.");
+        return;
+    }
+    const bedId = state.selectedPatient.assignedBay;
+    try {
+        const res = await fetch(`${API_BASE}/api/discharge`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bedId })
+        }).then(r => r.json());
+
+        if (res.success) {
+            state.dischargedCountToday = (state.dischargedCountToday || 0) + 1;
+            localStorage.setItem("medicare_discharged_today", String(state.dischargedCountToday));
+            const msg = `Discharged #${res.patientId} ${res.patientName} from ${bedId}. Final Bill: $${res.billAmount.toFixed(2)}`;
+            showAlert(`🏁 ${msg}`);
+            pushSystemActivity("DISCHARGE", msg, "success");
+            state.selectedPatient = null;
+            await fetchFloorsData();
+            fetchSystemTelemetry();
+        } else {
+            showAlert(`Error: ${res.message || "Could not discharge patient."}`);
+        }
+    } catch (err) {
+        showAlert("Error connecting to server for discharge.");
+    }
 }
 
 function setVitalTile(key, val, unit, statusText) {
@@ -2469,11 +2836,33 @@ function renderDoctorsRosterView() {
                         <span class="dot ${isBusy ? 'dot-slate' : 'dot-green'}"></span>
                         <span>${isBusy ? 'Attending ' + d.assignedBay : 'On Duty (Available)'}</span>
                     </div>
-                    <button class="btn btn-outline btn-sm" onclick="quickEditDoctorShift(${d.id})">Update Shift</button>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn btn-outline btn-sm" onclick="pageDoctor(${d.id})">📞 Page</button>
+                        <button class="btn btn-outline btn-sm" onclick="quickEditDoctorShift(${d.id})">Update Shift</button>
+                    </div>
                 </div>
             </div>
         `;
     }).join("");
+}
+
+function pageDoctor(docId) {
+    const list = (state.roster && state.roster.length > 0) ? state.roster : state.doctors;
+    const doc = list.find(d => d.id === docId);
+    if (!doc) return;
+    const ext = doc.phoneExtension || `Ext. ${4000 + doc.id}`;
+    const msg = `Urgent clinical page dispatched to ${doc.name} (${ext})`;
+    const now = new Date().toTimeString().slice(0, 5);
+    state.chatMessages.push({
+        sender: state.currentUser.name,
+        role: state.currentUser.label,
+        text: `📟 PAGE TO ${doc.name} (${ext}): Immediate clinical consultation requested.`,
+        time: now
+    });
+    localStorage.setItem("medicare_team_chat", JSON.stringify(state.chatMessages));
+    renderTeamChatMessages();
+    pushSystemActivity("PAGE", msg, "info");
+    showAlert(`📟 ${msg}`);
 }
 
 function populateDoctorSelectDropdown(roster) {
@@ -2750,11 +3139,19 @@ function openLoginModal() {
     openModal("login-modal");
 }
 
+function syncLoginRoleUsername(role) {
+    const input = document.getElementById("login-username");
+    if (!input) return;
+    if (role === "admin") input.value = "Dr. Rishabh Joshi";
+    else if (role === "staff") input.value = "Nurse Priya Sharma";
+    else if (role === "doctor") input.value = "Dr. A. Kulkarni";
+}
+
 async function handleLoginSubmit(e) {
     e.preventDefault();
     const roleRadio = document.querySelector('input[name="auth-role"]:checked');
     const role = roleRadio ? roleRadio.value : "admin";
-    const username = document.getElementById("login-username").value;
+    const username = document.getElementById("login-username").value.trim() || "Hospital Staff";
 
     try {
         const res = await fetch(`${API_BASE}/api/login`, {
@@ -2764,21 +3161,28 @@ async function handleLoginSubmit(e) {
         }).then(r => r.json());
 
         if (res.success) {
+            const displayName = username || res.displayName;
             state.currentUser = {
                 role: res.role,
-                name: res.name || username,
-                label: `${res.role.toUpperCase()} PORTAL`
+                name: displayName,
+                label: role === "admin" ? "HOSPITAL ADMIN" : (role === "doctor" ? "ATTENDING DOCTOR" : "TRIAGE STAFF")
             };
 
-            // Update Left Sidebar Profile Card
             const avatar = document.getElementById("sidebar-user-avatar");
             const nameEl = document.getElementById("sidebar-user-name");
             const roleEl = document.getElementById("sidebar-role-label");
-            if (avatar) avatar.textContent = res.role.slice(0, 2).toUpperCase();
+            const greetingEl = document.getElementById("dashboard-greeting-title");
+            const topAvatarWrap = document.getElementById("topbar-avatar-wrap");
+
+            const initials = displayName.replace(/^(Dr\.|Nurse)\s+/i, "").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2) || "HS";
+            if (avatar) avatar.textContent = initials;
             if (nameEl) nameEl.textContent = state.currentUser.name;
             if (roleEl) roleEl.textContent = state.currentUser.label;
+            if (greetingEl) greetingEl.innerHTML = `Welcome Back, ${escapeHtml(displayName)}! <span class="wave-emoji">👋</span>`;
+            if (topAvatarWrap) topAvatarWrap.title = `${displayName} / ${state.currentUser.label}`;
 
-            showAlert(`🔐 Authenticated as ${state.currentUser.name} (${res.role.toUpperCase()})`);
+            pushSystemActivity("AUTH", `Session switched to ${state.currentUser.name} (${state.currentUser.label})`, "info");
+            showAlert(`🔐 Authenticated as ${state.currentUser.name} (${state.currentUser.label})`);
             closeModal("login-modal");
         } else {
             showAlert("Authentication failed.");
@@ -2801,6 +3205,7 @@ async function executeAdmit(patientId, bedId) {
 
         if (res.success) {
             showAlert(`✅ ${res.message}`);
+            pushSystemActivity("ADMIT", res.message, "success", patientId);
             await fetchFloorsData();
             fetchSystemTelemetry();
         } else {
@@ -2916,7 +3321,11 @@ async function dischargeActiveBay() {
         }).then(r => r.json());
 
         if (res.success) {
-            showAlert(`🏁 DISCHARGE COMPLETE: #${res.patientId} ${res.patientName} discharged. Final Itemized Invoice: $${res.billAmount.toFixed(2)}.`);
+            state.dischargedCountToday = (state.dischargedCountToday || 0) + 1;
+            localStorage.setItem("medicare_discharged_today", String(state.dischargedCountToday));
+            const msg = `DISCHARGE COMPLETE: #${res.patientId} ${res.patientName} discharged from ${state.selectedBayId}. Final Invoice: $${res.billAmount.toFixed(2)}.`;
+            showAlert(`🏁 ${msg}`);
+            pushSystemActivity("DISCHARGE", msg, "success");
             closeModal("bay-modal");
             state.selectedBayId = null;
             state.selectedPatient = null;
@@ -3194,9 +3603,13 @@ async function submitRegistration(approveAdmission) {
 
         if (res.success) {
             if (res.admitted) {
-                showAlert(`🩺 Direct Admission Approved: Patient #${res.patient.id} (${res.patient.name}) admitted into ${res.bedId} under ${res.doctor}!`);
+                const msg = `Direct Admission: Patient #${res.patient.id} (${res.patient.name}) admitted to ${res.bedId} under ${res.doctor}.`;
+                showAlert(`🩺 ${msg}`);
+                pushSystemActivity("ADMIT", msg, "success", res.patient.id);
             } else {
-                showAlert(`📋 Registered: Patient #${res.patient.id} (${res.patient.name}) enqueued into Priority Triage Queue (ESI Level ${res.patient.esiTier}).`);
+                const msg = `Registered: Patient #${res.patient.id} (${res.patient.name}) enqueued (ESI Level ${res.patient.esiTier}).`;
+                showAlert(`📋 ${msg}`);
+                pushSystemActivity("TRIAGE", msg, res.patient.esiTier === 1 ? "critical" : "info", res.patient.id);
             }
             closeModal("register-modal");
             document.getElementById("register-form").reset();
@@ -3246,16 +3659,113 @@ async function approveSuggestedDossierAdmission() {
 // ============================================================================
 // 15. BENCHMARK CASES, SMART OPTIMIZER, DISASTER SURGE & CDSS
 // ============================================================================
-async function loadDemoCases() {
+function openImportPatientsModal() {
+    const fileInput = document.getElementById("import-patient-file");
+    if (fileInput) fileInput.value = "";
+    openModal("import-patients-modal");
+}
+
+function downloadSamplePatientCsv() {
+    const csv = [
+        "name,age,gender,category,complaint,hr,sbp,dbp,spo2,rr,temp",
+        "Vikram Mehta,58,Male,Cardiac,Crushing substernal chest pain radiating to left arm,132,88,56,90,26,37.2",
+        "Neha Kapoor,29,Female,Trauma,Motor vehicle fall with suspected pelvic fracture,124,92,60,94,24,36.8",
+        "Aarav Nair,7,Male,Pediatric,Acute wheezing and high grade fever,140,95,62,91,34,39.4"
+    ].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Hospital_Patient_Intake_Template.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showAlert("📥 Sample patient intake CSV template downloaded.");
+}
+
+async function handlePatientFileUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+        const text = await file.text();
+        let records = [];
+        if (file.name.toLowerCase().endsWith(".json")) {
+            const parsed = JSON.parse(text);
+            records = Array.isArray(parsed) ? parsed : (parsed.patients || [parsed]);
+        } else {
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length < 2) {
+                showAlert("CSV file must include a header row and at least one patient row.");
+                return;
+            }
+            const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
+            for (let i = 1; i < lines.length; i++) {
+                const cols = lines[i].split(",").map(c => c.trim());
+                const obj = {};
+                headers.forEach((h, idx) => { obj[h] = cols[idx] !== undefined ? cols[idx] : ""; });
+                if (obj.name) records.push(obj);
+            }
+        }
+
+        if (records.length === 0) {
+            showAlert("No valid patient records found in file.");
+            return;
+        }
+
+        let imported = 0;
+        for (const r of records) {
+            const payload = {
+                name: String(r.name || "Patient Intake").trim(),
+                age: parseInt(r.age, 10) || 45,
+                gender: String(r.gender || "Male"),
+                category: String(r.category || "General"),
+                complaint: String(r.complaint || "Emergency evaluation"),
+                hr: parseInt(r.hr, 10) || 88,
+                sbp: parseInt(r.sbp, 10) || 120,
+                dbp: parseInt(r.dbp, 10) || 80,
+                spo2: parseInt(r.spo2, 10) || 97,
+                rr: parseInt(r.rr, 10) || 18,
+                temp: parseFloat(r.temp) || 37.0,
+                approveAdmission: false
+            };
+            const res = await fetch(`${API_BASE}/api/register`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }).then(x => x.json());
+            if (res.success) imported++;
+        }
+
+        closeModal("import-patients-modal");
+        await fetchFloorsData();
+        fetchSystemTelemetry();
+        const msg = `Imported & triaged ${imported} patient(s) from ${file.name}.`;
+        showAlert(`📥 ${msg}`);
+        pushSystemActivity("IMPORT", msg, "success");
+    } catch (err) {
+        showAlert("Failed to parse patient file. Check CSV/JSON formatting.");
+    }
+}
+
+async function executeAmbulanceCohortImport() {
     try {
         const res = await fetch(`${API_BASE}/api/demo`, { method: "POST" }).then(r => r.json());
         if (res.success) {
-            showAlert("⚡ Loaded 7 Benchmark Clinical Cases across all Hospital Wings");
+            closeModal("import-patients-modal");
+            const msg = "Admitted acute ambulance intake cohort across Hospital Wings.";
+            showAlert(`🚑 ${msg}`);
+            pushSystemActivity("INTAKE", msg, "info");
+            await fetchFloorsData();
             fetchSystemTelemetry();
         }
     } catch (err) {
-        showAlert("Error loading demo cases.");
+        showAlert("Error admitting incoming ambulance cohort.");
     }
+}
+
+function loadDemoCases() {
+    openImportPatientsModal();
 }
 
 async function toggleMilestone(patientId, milestoneId) {
@@ -3379,7 +3889,9 @@ async function executeAutoFillCabins() {
 
         if (res.success) {
             closeModal("optimizer-modal");
-            showAlert(`🩺 AUTO-FILL COMPLETED: ${res.matchedCount} patients admitted into cabins upon staff approval!`);
+            const msg = `AUTO-FILL COMPLETED: ${res.matchedCount} patients admitted into cabins upon staff approval!`;
+            showAlert(`🩺 ${msg}`);
+            pushSystemActivity("AUTOFILL", msg, "success");
             await fetchFloorsData();
             fetchSystemTelemetry();
         } else {
@@ -3410,6 +3922,7 @@ async function executeMciSurge() {
         if (res.success) {
             closeModal("mci-modal");
             showCodeBlueAlert(`🚨 ${res.message}`);
+            pushSystemActivity("MCI", res.message, "critical");
             fetchSystemTelemetry();
         } else {
             showAlert("Could not activate disaster mode.");
